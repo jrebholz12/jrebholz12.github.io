@@ -62,6 +62,7 @@ export function buildItems(entries, overrides = {}, staples = []) {
       amountLabel: partsLabel(parts),
       computedLabel: partsLabel(parts),
       displayName: displayName(item.name, parts),
+      computedName: displayName(item.name, parts),
       from: [...item.from].map(([title, times]) => ({ title, times })),
       section: sectionFor(item.key, item.name, overrides),
       state: stapleSet.has(item.key) ? 'have' : 'need',
@@ -155,6 +156,9 @@ export function mergeWithPrevious(fresh, previous = []) {
       sectionMoved: before.sectionMoved ?? false,
       amountLabel: keepAmount ? before.amountLabel : item.amountLabel,
       amountEdited: keepAmount,
+      // A renamed item keeps its new name ("parmesan" → "parmesan, block").
+      displayName: before.nameEdited ? before.displayName : item.displayName,
+      nameEdited: before.nameEdited ?? false,
     };
   });
   return [...kept, ...previous.filter((i) => i.manual)];

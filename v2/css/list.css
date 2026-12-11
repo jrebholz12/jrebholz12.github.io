@@ -35,6 +35,7 @@
   text-align: left; color: inherit; font: inherit; cursor: pointer; border-radius: 4px;
 }
 .item-open:hover .item-text { text-decoration: underline dotted; text-underline-offset: 3px; }
+.inline-edit { flex: 1; min-width: 0; min-height: 40px; font-size: 17px; }
 .item-text { font-size: 17px; line-height: 24px; overflow-wrap: anywhere; }
 .item-amount { font-weight: 600; color: var(--ink-soft); }
 .item-from { display: block; font-size: 13px; line-height: 18px; font-style: italic; color: var(--ink-soft); }

@@ -15,6 +15,8 @@ import { unitLabel } from '../lib/units.js';
 initHeader();
 
 const $ = (sel) => document.querySelector(sel);
+const EDIT_ICON =
+  '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>';
 const HOME_ICON =
   '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>';
 
@@ -170,18 +172,69 @@ function itemElement(item) {
   have.setAttribute('aria-label', `Have ${item.displayName} at home`);
   have.addEventListener('click', () => update(item, { state: 'have', reviewed: true }));
 
-  row.append(label, editableText(item), have);
+  row.append(label, editableText(item), have, moreButton(item));
   return row;
 }
 
+/** Tapping an item's words turns them into a text box: type the change, press Enter. */
 function editableText(item) {
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'item-open';
-  button.setAttribute('aria-label', `Edit ${item.displayName}`);
+  button.setAttribute('aria-label', `Change ${item.displayName}`);
   button.append(itemText(item));
-  button.addEventListener('click', () => openEdit(item));
+  button.addEventListener('click', () => startInlineEdit(item, button));
   return button;
+}
+
+function startInlineEdit(item, button) {
+  const original = [item.amountLabel, item.displayName].filter(Boolean).join(' ');
+  const input = document.createElement('input');
+  input.className = 'field inline-edit';
+  input.value = original;
+  input.setAttribute('aria-label', `Change ${item.displayName}. Press Enter to save, Escape to cancel.`);
+  button.replaceWith(input);
+  input.focus();
+  input.select();
+
+  let finished = false;
+  const finish = (save) => {
+    if (finished) return;
+    finished = true;
+    const text = input.value.trim();
+    if (save && text && text !== original) {
+      const parsed = parseIngredientLine(text) || { amountText: '', unit: '', name: text };
+      const amountLabel = parsed.amountText
+        ? [parsed.amountText, unitLabel(parsed.unit, parsed.amount)].filter(Boolean).join(' ')
+        : '';
+      const name = parsed.name || text;
+      item.amountLabel = amountLabel;
+      item.displayName = name;
+      if (item.manual) item.name = name;
+      else {
+        item.amountEdited = amountLabel !== item.computedLabel;
+        item.nameEdited = name !== (item.computedName ?? name);
+      }
+      queueSave();
+    }
+    render();
+  };
+  input.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter') { event.preventDefault(); finish(true); }
+    if (event.key === 'Escape') { event.preventDefault(); finish(false); }
+  });
+  input.addEventListener('blur', () => finish(true));
+}
+
+/** The "more" button: store section, always on hand, take it off the list. */
+function moreButton(item) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'edit-btn';
+  b.innerHTML = EDIT_ICON;
+  b.setAttribute('aria-label', `More options for ${item.displayName}`);
+  b.addEventListener('click', () => openEdit(item));
+  return b;
 }
 
 /** Items the guide couldn't place get one-tap section buttons. */
@@ -226,7 +279,7 @@ function haveElement(item) {
   need.textContent = 'Need it';
   need.setAttribute('aria-label', `Need ${item.displayName} after all`);
   need.addEventListener('click', () => update(item, { state: 'need' }));
-  row.append(text, need);
+  row.append(text, need, moreButton(item));
   return row;
 }
 
