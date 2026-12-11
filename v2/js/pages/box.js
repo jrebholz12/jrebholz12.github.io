@@ -204,7 +204,8 @@ function rowElement(row, index) {
   wrap.append(
     // Example text only on the first row, so it doesn't look like real amounts.
     make('amountText', 'Amount', { placeholder: index === 0 ? '1 1/2' : '' }),
-    make('unit', 'Unit', { list: 'unit-options', placeholder: index === 0 ? 'cup' : '' }),
+    // A counted item ("3 limes") has no unit; showing "each" in grey makes that clear.
+    make('unit', 'Unit', { list: 'unit-options', placeholder: row.name ? 'each' : index === 0 ? 'cup' : '' }),
     make('name', 'Ingredient', { placeholder: index === 0 ? 'arborio rice' : '' }),
     remove,
   );
