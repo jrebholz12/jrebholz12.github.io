@@ -356,10 +356,6 @@ let editing = null;
 function openEdit(item) {
   editing = item;
   $('[data-edit-title]').textContent = capitalize(item.displayName);
-  $('[data-edit-name-wrap]').hidden = !item.manual;
-  $('#edit-name').value = item.name;
-  $('#edit-amount').value = item.amountLabel || '';
-  $('[data-edit-amount-hint]').hidden = !item.amountEdited;
   $('#edit-section').value = item.section;
   $('[data-edit-remember]').hidden = item.manual;
   $('[data-edit-staple-wrap]').hidden = item.manual;
@@ -371,15 +367,6 @@ $('[data-edit-form]').addEventListener('submit', async (event) => {
   event.preventDefault();
   const item = editing;
   $('[data-edit]').close();
-  if (item.manual) {
-    const name = $('#edit-name').value.trim() || item.name;
-    Object.assign(item, { name, displayName: name });
-  }
-  const amount = $('#edit-amount').value.trim();
-  if (amount !== (item.amountLabel || '')) {
-    item.amountLabel = amount;
-    item.amountEdited = !item.manual && amount !== item.computedLabel;
-  }
   if ($('#edit-section').value !== item.section) await moveItem(item, $('#edit-section').value);
   if (!item.manual) {
     const want = $('#edit-staple').checked;
