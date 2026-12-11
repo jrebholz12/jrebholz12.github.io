@@ -30,6 +30,32 @@ export function ingredientKey(name) {
   return { key, display };
 }
 
+// Names that mean the same thing, so they land on one line. Written as matching keys
+// (lower case, each word singular — "cilantro leaves" is "cilantro leave").
+export const SAME_AS = {
+  'parmesan cheese': 'parmesan', 'grated parmesan': 'parmesan', 'grated parmesan cheese': 'parmesan',
+  'parmigiano reggiano': 'parmesan', 'parmigiano-reggiano': 'parmesan', 'parmigiano-reggiano cheese': 'parmesan',
+  'cheddar cheese': 'cheddar', 'sharp cheddar': 'cheddar', 'sharp cheddar cheese': 'cheddar',
+  'shredded cheddar': 'cheddar', 'shredded cheddar cheese': 'cheddar',
+  'mozzarella cheese': 'mozzarella', 'shredded mozzarella': 'mozzarella', 'shredded mozzarella cheese': 'mozzarella',
+  'feta cheese': 'feta', 'crumbled feta': 'feta', 'monterey jack cheese': 'monterey jack',
+  'pepper jack cheese': 'pepper jack', 'swiss cheese': 'swiss', 'provolone cheese': 'provolone',
+  'ricotta cheese': 'ricotta', 'gruyere cheese': 'gruyere',
+  'scallion': 'green onion', 'spring onion': 'green onion',
+  'cilantro leave': 'cilantro', 'fresh cilantro': 'cilantro',
+  'fresh parsley': 'parsley', 'flat-leaf parsley': 'parsley', 'italian parsley': 'parsley',
+  'fresh basil': 'basil', 'basil leave': 'basil', 'fresh ginger': 'ginger', 'fresh mint': 'mint',
+  'large egg': 'egg', 'clove garlic': 'garlic', 'clove of garlic': 'garlic', 'garlic clove': 'garlic',
+  'extra virgin olive oil': 'olive oil', 'extra-virgin olive oil': 'olive oil', 'evoo': 'olive oil',
+  'all-purpose flour': 'flour', 'all purpose flour': 'flour',
+  'granulated sugar': 'sugar', 'white sugar': 'sugar',
+  'unsalted butter': 'butter', 'salted butter': 'butter',
+  'chicken stock': 'chicken broth', 'vegetable stock': 'vegetable broth', 'beef stock': 'beef broth',
+  'ground black pepper': 'black pepper', 'freshly ground black pepper': 'black pepper',
+  'garbanzo bean': 'chickpea', 'heavy whipping cream': 'heavy cream', 'whipping cream': 'heavy cream',
+  'half n half': 'half and half', 'half-and-half': 'half and half',
+};
+
 /**
  * Builds the list. `entries` is [{ recipe, times }]; returns items:
  * { id, key, name, parts: [{ amount, unit }], amountLabel, from: [{ title, times }], section, state }
@@ -39,11 +65,13 @@ export function buildItems(entries, overrides = {}, staples = []) {
   for (const { recipe, times } of entries) {
     for (const ing of recipe.ingredients || []) {
       if (!ing.name?.trim()) continue;
-      const { key, display } = ingredientKey(ing.name);
-      if (!key) continue;
+      const own = ingredientKey(ing.name);
+      if (!own.key) continue;
+      const key = SAME_AS[own.key] ?? own.key;
       let item = byKey.get(key);
       if (!item) {
-        item = { key, name: display, amounts: [], from: new Map() };
+        // A merged name is shown as what it merged into ("parmesan cheese" shows as "parmesan").
+        item = { key, name: key === own.key ? own.display : key, amounts: [], from: new Map() };
         byKey.set(key, item);
       }
       item.amounts.push({ amount: ing.amount == null ? null : ing.amount * times, unit: ing.unit || '' });
