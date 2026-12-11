@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cookbook · RebzList</title>
+  <link rel="icon" href="../icons/rebzlistlogo2.ico">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,400&family=Lora:ital,wght@0,400;0,600;1,400&family=Special+Elite&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/base.css">
+</head>
+<body>
+  <div class="page">
+    <header id="site-header" data-page="cookbook"></header>
+    <main>
+      <section class="card ruled" aria-live="polite">
+        <h2>Cookbook</h2>
+        <div data-signed-out hidden>
+          <p>Sign in with your RebzList account to see your recipes.</p>
+          <button class="btn" type="button" data-sign-in>Sign in</button>
+        </div>
+        <p data-loading>Checking your account…</p>
+        <div data-signed-in hidden>
+          <p data-count></p>
+          <p class="muted">This is the preview of the new RebzList. The big-photo cookbook arrives in phase 3. Nothing here changes your saved recipes.</p>
+        </div>
+      </section>
+    </main>
+  </div>
+  <script type="module">
+    import { initHeader, openSignIn } from './js/ui/header.js';
+    import { onUser } from './js/auth.js';
+    import { getLegacyRecipes } from './js/data/legacy.js';
+
+    initHeader();
+
+    const $ = (sel) => document.querySelector(sel);
+    $('[data-sign-in]').addEventListener('click', openSignIn);
+
+    onUser(async (user) => {
+      $('[data-loading]').hidden = true;
+      $('[data-signed-out]').hidden = !!user;
+      $('[data-signed-in]').hidden = !user;
+      if (!user) return;
+      const count = $('[data-count]');
+      count.textContent = 'Looking for your recipes…';
+      try {
+        const recipes = await getLegacyRecipes(user.uid);
+        count.textContent = recipes.length === 1
+          ? 'Connected. Found 1 recipe in your account.'
+          : `Connected. Found ${recipes.length} recipes in your account.`;
+      } catch (error) {
+        console.error(error);
+        count.textContent = 'Signed in, but your recipes couldn’t be read. This usually means the Firestore security rules need updating.';
+      }
+    });
+  </script>
+</body>
+</html>

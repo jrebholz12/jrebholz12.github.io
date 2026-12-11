@@ -1,0 +1,26 @@
+# RebzList v2
+
+The rebuilt site. It runs alongside the current site at rebzlist.com/v2 and uses the same Firebase project.
+
+## Files
+
+| File | Job |
+| --- | --- |
+| `index.html`, `box.html`, `list.html` | Cookbook, Recipe Box and Grocery List pages |
+| `css/base.css` | Colors, fonts, header, buttons, cards and dialogs |
+| `js/firebase.js` | Connects to Firebase, in one place |
+| `js/auth.js` | Sign in, sign up, sign out, password reset |
+| `js/data/profile.js` | The family name (`users/{uid}`) |
+| `js/data/legacy.js` | Reads the old site's recipes; never writes |
+| `js/ui/header.js` | Shared header, tabs, sign-in and account windows |
+
+Pages only call the `data/` files to read or write Firestore.
+
+## Progress
+
+- [x] Phase 1: foundation (header, look, Firebase, sign-in)
+- [ ] Phase 2: Recipe Box
+- [ ] Phase 3: Cookbook
+- [ ] Phase 4: Grocery list
+- [ ] Phase 5: Recipe card
+- [ ] Phase 6: polish and switch over

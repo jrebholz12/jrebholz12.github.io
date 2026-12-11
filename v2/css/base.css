@@ -1,0 +1,219 @@
+/* RebzList v2 — shared look: colors, type, header, buttons, cards, dialogs. */
+
+:root {
+  --paper: #EFE5CF;        /* page background */
+  --card: #FFFDF6;         /* index card */
+  --kraft: #E2D3B5;        /* inactive tabs, photo slots */
+  --line: #C9D8E8;         /* blue ruled lines */
+  --rule: #C8553D;         /* red top rule */
+  --accent: #B5462F;       /* buttons */
+  --accent-ink: #8E3A26;   /* links, outlined buttons */
+  --ink: #2B2A28;          /* body text */
+  --ink-soft: #5A4A36;     /* labels, meta */
+  --border: #CDBB98;
+  --pen: #2E4A7A;          /* "handwritten" notes */
+
+  --font-display: 'Fraunces', Georgia, serif;
+  --font-body: 'Lora', Georgia, serif;
+  --font-label: 'Special Elite', 'Courier New', monospace;
+
+  --shadow: 0 1px 2px rgba(60, 40, 20, .18), 0 10px 28px rgba(60, 40, 20, .12);
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+a { color: var(--accent-ink); }
+a:hover { color: #6E2B1B; }
+
+.page {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 40px 56px 64px;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+/* ---------- Header ---------- */
+
+.site-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+  border-bottom: 2px dashed var(--border);
+  padding-bottom: 20px;
+}
+
+.brand { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1 1 420px; }
+
+.brand-top { flex: 1 0 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: -16px; }
+
+.eyebrow {
+  margin: 0;
+  font-family: var(--font-label);
+  font-size: 14px;
+  letter-spacing: 2px;
+  color: var(--ink-soft);
+}
+
+/* The family name can be any length: shrink on small screens, wrap evenly, never overflow. */
+.site-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: clamp(28px, 3.6vw, 46px);
+  line-height: 1.15;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.tabs { display: flex; gap: 6px; align-items: flex-end; overflow-x: auto; }
+
+.tab {
+  font-family: var(--font-label);
+  font-size: 15px;
+  text-decoration: none;
+  color: var(--ink);
+  background: var(--kraft);
+  padding: 12px 20px;
+  border-radius: 10px 10px 0 0;
+  white-space: nowrap;
+}
+.tab:hover { color: var(--ink); background: #D8C7A5; }
+.tab[aria-current="page"] { color: #fff; background: var(--accent); padding: 16px 22px; }
+
+.account-button {
+  font-family: var(--font-label);
+  font-size: 14px;
+  color: var(--accent-ink);
+  background: none;
+  border: 0;
+  min-height: 44px;
+  padding: 0 4px;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+/* ---------- Buttons and fields ---------- */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 22px;
+  border-radius: 24px;
+  border: 2px solid var(--accent);
+  background: var(--accent);
+  color: #fff;
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-size: 16px;
+  text-decoration: none;
+  cursor: pointer;
+}
+.btn:hover { color: #fff; background: #9E3C27; }
+.btn-outline { background: var(--card); color: var(--accent-ink); }
+.btn-outline:hover { background: #F7EBDD; color: var(--accent-ink); }
+.btn-quiet { background: var(--card); color: var(--ink); border-color: var(--border); }
+.btn-quiet:hover { background: #F3EBDA; color: var(--ink); }
+.btn-link {
+  background: none; border: 0; padding: 0; min-height: 44px;
+  color: var(--accent-ink); font: inherit; text-decoration: underline; cursor: pointer;
+}
+
+.label { font-family: var(--font-label); font-size: 13px; color: var(--ink-soft); }
+
+.field {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--card);
+  font-family: var(--font-body);
+  font-size: 16px;
+  color: var(--ink);
+}
+.field:focus, .btn:focus-visible, .tab:focus-visible, .btn-link:focus-visible, .account-button:focus-visible {
+  outline: 3px solid #E7A98F;
+  outline-offset: 2px;
+}
+
+.stack { display: flex; flex-direction: column; gap: 6px; }
+
+/* ---------- Cards ---------- */
+
+.card {
+  background: var(--card);
+  border-radius: 6px;
+  border-top: 3px solid var(--rule);
+  box-shadow: var(--shadow);
+  padding: 28px 36px 32px;
+}
+
+.ruled { background-image: repeating-linear-gradient(transparent 0 31px, var(--line) 31px 32px); }
+
+.card h2 {
+  margin: 0 0 8px;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 30px;
+  line-height: 1.2;
+}
+
+.muted { color: var(--ink-soft); }
+
+/* ---------- Dialogs ---------- */
+
+dialog {
+  border: 0;
+  border-top: 3px solid var(--rule);
+  border-radius: 6px;
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+  padding: 28px 32px;
+  width: min(420px, calc(100vw - 32px));
+}
+dialog::backdrop { background: rgba(43, 42, 40, .45); }
+
+.dialog-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px; }
+.dialog-head h2 { margin: 0; font-family: var(--font-display); font-weight: 600; font-size: 26px; }
+
+.close-x {
+  width: 44px; height: 44px; border: 0; background: none; cursor: pointer;
+  color: var(--accent-ink); display: inline-flex; align-items: center; justify-content: center;
+}
+
+.dialog-form { display: flex; flex-direction: column; gap: 14px; }
+
+.message { margin: 0; font-size: 15px; }
+.message:empty { display: none; }
+.message.error { color: #9B2C1A; }
+.message.success { color: #3F5A2E; }
+
+[hidden] { display: none !important; }
+
+/* ---------- Phones ---------- */
+
+@media (max-width: 720px) {
+  .page { padding: 20px 16px 40px; gap: 20px; }
+  .site-header { align-items: stretch; }
+  .tabs { width: 100%; }
+  .tab { flex: 1; text-align: center; padding: 12px 10px; font-size: 14px; }
+  .tab[aria-current="page"] { padding: 14px 10px; }
+  .card { padding: 22px 20px 24px; }
+}
