@@ -9,52 +9,53 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,400&family=Lora:ital,wght@0,400;0,600;1,400&family=Special+Elite&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/cookbook.css">
 </head>
 <body>
   <div class="page">
     <header id="site-header" data-page="cookbook"></header>
-    <main>
-      <section class="card ruled" aria-live="polite">
-        <h2>Cookbook</h2>
-        <div data-signed-out hidden>
-          <p>Sign in with your RebzList account to see your recipes.</p>
-          <button class="btn" type="button" data-sign-in>Sign in</button>
-        </div>
-        <p data-loading>Checking your account…</p>
-        <div data-signed-in hidden>
-          <p data-count></p>
-          <p class="muted">This is the preview of the new RebzList. The big-photo cookbook arrives in phase 3. Nothing here changes your saved recipes.</p>
-        </div>
-      </section>
+
+    <p data-loading>Opening your cookbook…</p>
+
+    <section class="card ruled" data-signed-out hidden>
+      <h2>Cookbook</h2>
+      <p>Sign in with your RebzList account to see your recipes.</p>
+      <button class="btn" type="button" data-sign-in>Sign in</button>
+    </section>
+
+    <section class="finder" aria-label="Find a recipe" data-signed-in hidden>
+      <div class="finder-row">
+        <label class="label" for="find">Find</label>
+        <input class="field search" id="find" type="search" placeholder="Ingredient, title, cuisine..." autocomplete="off">
+        <label class="label" for="sort">Sort</label>
+        <select class="field" id="sort">
+          <option value="shuffle">Shuffle</option>
+          <option value="az">A to Z</option>
+          <option value="newest">Newest first</option>
+          <option value="oldest">Oldest first</option>
+        </select>
+      </div>
+      <div class="finder-row" role="group" aria-label="Cuisine" data-cuisines>
+        <span class="label">Cuisine</span>
+      </div>
+    </section>
+
+    <section class="menu-card" aria-labelledby="menu-title" data-signed-in hidden>
+      <div class="stack">
+        <h2 id="menu-title">Current menu</h2>
+        <p class="menu-meta" data-menu-meta></p>
+      </div>
+      <ol class="menu-list" data-menu-list></ol>
+      <p class="menu-empty" data-menu-empty>Nothing on the menu yet. Tap “Add to menu” on any recipe below.</p>
+      <a class="btn" href="list.html" data-make-list>Make my grocery list</a>
+    </section>
+
+    <main data-signed-in hidden>
+      <p class="grid-note" data-grid-note role="status"></p>
+      <section class="recipe-grid" aria-label="Recipes" data-grid></section>
     </main>
   </div>
-  <script type="module">
-    import { initHeader, openSignIn } from './js/ui/header.js';
-    import { onUser } from './js/auth.js';
-    import { getLegacyRecipes } from './js/data/legacy.js';
 
-    initHeader();
-
-    const $ = (sel) => document.querySelector(sel);
-    $('[data-sign-in]').addEventListener('click', openSignIn);
-
-    onUser(async (user) => {
-      $('[data-loading]').hidden = true;
-      $('[data-signed-out]').hidden = !!user;
-      $('[data-signed-in]').hidden = !user;
-      if (!user) return;
-      const count = $('[data-count]');
-      count.textContent = 'Looking for your recipes…';
-      try {
-        const recipes = await getLegacyRecipes(user.uid);
-        count.textContent = recipes.length === 1
-          ? 'Connected. Found 1 recipe in your account.'
-          : `Connected. Found ${recipes.length} recipes in your account.`;
-      } catch (error) {
-        console.error(error);
-        count.textContent = 'Signed in, but your recipes couldn’t be read. This usually means the Firestore security rules need updating.';
-      }
-    });
-  </script>
+  <script type="module" src="js/pages/cookbook.js"></script>
 </body>
 </html>

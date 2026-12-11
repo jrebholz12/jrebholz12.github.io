@@ -1,0 +1,283 @@
+// Cookbook page: browse recipe cards by photo, search and filter, and build the current menu.
+
+import { initHeader, openSignIn } from '../ui/header.js';
+import { onUser } from '../auth.js';
+import { listRecipes, safeUrl, copyLegacyRecipesOnce } from '../data/recipes.js';
+import { getMenu, saveMenu } from '../data/menu.js';
+
+initHeader();
+
+const $ = (sel) => document.querySelector(sel);
+const SORT_KEY = 'rebzlist.cookbookSort';
+
+let uid = null;
+let recipes = [];
+let menu = [];            // [{ recipeId, times }]
+let shuffleOrder = new Map(); // recipe id → random rank, fixed until the next shuffle
+let cuisine = '';         // '' means all
+
+// ---------- Start ----------
+
+$('[data-sign-in]').addEventListener('click', openSignIn);
+
+try {
+  const saved = localStorage.getItem(SORT_KEY);
+  if (saved) $('#sort').value = saved;
+} catch { /* storage can be unavailable; shuffle is fine */ }
+
+onUser(async (user) => {
+  uid = user?.uid ?? null;
+  $('[data-loading]').hidden = true;
+  $('[data-signed-out]').hidden = !!user;
+  document.querySelectorAll('[data-signed-in]').forEach((el) => { el.hidden = !user; });
+  if (!user) return;
+
+  try {
+    await copyLegacyRecipesOnce(uid);
+  } catch (error) {
+    console.error('Copying old recipes failed', error);
+  }
+  try {
+    [recipes, menu] = await Promise.all([listRecipes(uid), getMenu(uid)]);
+  } catch (error) {
+    console.error(error);
+    $('[data-grid-note]').textContent = 'Your recipes couldn’t be loaded. Check your connection and reload.';
+    return;
+  }
+  // Drop menu entries for recipes that have since been deleted.
+  const ids = new Set(recipes.map((r) => r.id));
+  menu = menu.filter((m) => ids.has(m.recipeId));
+  reshuffle();
+  renderCuisines();
+  renderMenu();
+  renderGrid();
+});
+
+// ---------- Finding and sorting ----------
+
+$('#find').addEventListener('input', renderGrid);
+$('#sort').addEventListener('change', () => {
+  try { localStorage.setItem(SORT_KEY, $('#sort').value); } catch { /* ignore */ }
+  if ($('#sort').value === 'shuffle') reshuffle();
+  renderGrid();
+});
+
+function reshuffle() {
+  shuffleOrder = new Map(recipes.map((r) => [r.id, Math.random()]));
+}
+
+function renderCuisines() {
+  const box = $('[data-cuisines]');
+  box.querySelectorAll('.chip').forEach((c) => c.remove());
+  const names = [...new Set(recipes.map((r) => r.cuisine).filter(Boolean))]
+    .sort((a, b) => a.localeCompare(b));
+  box.hidden = names.length < 2;
+  for (const name of ['', ...names]) {
+    const chip = document.createElement('button');
+    chip.type = 'button';
+    chip.className = 'chip';
+    chip.textContent = name || 'All';
+    chip.setAttribute('aria-pressed', String(name === cuisine));
+    chip.addEventListener('click', () => {
+      cuisine = name;
+      box.querySelectorAll('.chip').forEach((c) => c.setAttribute('aria-pressed', String(c === chip)));
+      renderGrid();
+    });
+    box.append(chip);
+  }
+}
+
+/** Every word typed must appear in the title, cuisine, source or an ingredient. */
+function matches(recipe, words) {
+  if (cuisine && recipe.cuisine.toLowerCase() !== cuisine.toLowerCase()) return false;
+  if (!words.length) return true;
+  const haystack = [recipe.title, recipe.cuisine, recipe.source, ...(recipe.ingredients || []).map((i) => i.name)]
+    .join(' ')
+    .toLowerCase();
+  return words.every((w) => haystack.includes(w));
+}
+
+function sorted(list) {
+  const time = (r) => r.createdAt?.toMillis?.() ?? 0;
+  const by = {
+    shuffle: (a, b) => (shuffleOrder.get(a.id) ?? 0) - (shuffleOrder.get(b.id) ?? 0),
+    az: (a, b) => a.title.localeCompare(b.title, undefined, { sensitivity: 'base' }),
+    newest: (a, b) => time(b) - time(a),
+    oldest: (a, b) => time(a) - time(b),
+  }[$('#sort').value] ?? (() => 0);
+  return [...list].sort(by);
+}
+
+// ---------- The recipe grid ----------
+
+function renderGrid() {
+  const words = $('#find').value.toLowerCase().split(/\s+/).filter(Boolean);
+  const shown = sorted(recipes.filter((r) => matches(r, words)));
+  const note = $('[data-grid-note]');
+
+  if (!recipes.length) {
+    note.replaceChildren('Your cookbook is empty. ', link('Add your first recipe card', 'box.html?new'), '.');
+  } else if (!shown.length) {
+    note.textContent = 'No recipes match that. Try fewer words or another cuisine.';
+  } else {
+    note.textContent = shown.length === recipes.length ? '' : `Showing ${shown.length} of ${recipes.length} recipes.`;
+  }
+
+  $('[data-grid]').replaceChildren(...shown.map(cardElement));
+}
+
+function cardElement(recipe) {
+  const card = document.createElement('article');
+  card.className = 'recipe-card';
+  card.dataset.id = recipe.id;
+  const href = `box.html?id=${encodeURIComponent(recipe.id)}`; // becomes the recipe card view in phase 5
+
+  const photo = document.createElement('a');
+  photo.className = 'recipe-photo';
+  photo.href = href;
+  photo.tabIndex = -1; // the title link below is the one keyboard users get
+  photo.setAttribute('aria-hidden', 'true');
+  const url = safeUrl(recipe.photoUrl);
+  if (url) {
+    const img = new Image();
+    img.src = url;
+    img.alt = '';
+    img.loading = 'lazy';
+    img.decoding = 'async';
+    img.onerror = () => img.replaceWith(fallback(recipe.title));
+    photo.append(img);
+  } else {
+    photo.append(fallback(recipe.title));
+  }
+
+  const lines = document.createElement('div');
+  lines.className = 'recipe-lines';
+
+  const title = link(recipe.title, href);
+  title.className = 'recipe-title';
+
+  const meta = document.createElement('p');
+  meta.className = 'recipe-meta';
+  meta.textContent = [
+    recipe.cuisine,
+    recipe.servings ? `serves ${recipe.servings}` : '',
+    recipe.source ? `from ${recipe.source}` : '',
+  ].filter(Boolean).join(' · ');
+
+  const actions = document.createElement('div');
+  actions.className = 'recipe-actions';
+  renderActions(actions, recipe);
+
+  lines.append(title, meta, actions);
+  card.append(photo, lines);
+  return card;
+}
+
+function fallback(title) {
+  const div = document.createElement('div');
+  div.className = 'photo-fallback';
+  div.textContent = title;
+  return div;
+}
+
+function renderActions(box, recipe) {
+  const entry = menu.find((m) => m.recipeId === recipe.id);
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'menu-btn';
+  button.setAttribute('aria-pressed', String(!!entry));
+  button.textContent = entry ? 'On the menu' : 'Add to menu';
+  button.setAttribute('aria-label', entry ? `Remove ${recipe.title} from the menu` : `Add ${recipe.title} to the menu`);
+  button.addEventListener('click', () => setTimes(recipe.id, entry ? 0 : 1));
+  box.replaceChildren(button);
+
+  if (!entry) return;
+  const stepper = document.createElement('div');
+  stepper.className = 'stepper';
+  stepper.setAttribute('role', 'group');
+  stepper.setAttribute('aria-label', `How many times ${recipe.title} is on the menu`);
+  const minus = stepButton('−', `One fewer ${recipe.title}`, () => setTimes(recipe.id, entry.times - 1));
+  const count = document.createElement('output');
+  count.textContent = `×${entry.times}`;
+  const plus = stepButton('+', `One more ${recipe.title}`, () => setTimes(recipe.id, entry.times + 1));
+  stepper.append(minus, count, plus);
+  box.append(stepper);
+}
+
+function stepButton(text, label, onClick) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.textContent = text;
+  b.setAttribute('aria-label', label);
+  b.addEventListener('click', onClick);
+  return b;
+}
+
+// ---------- The current menu ----------
+
+async function setTimes(recipeId, times) {
+  const before = menu.map((m) => ({ ...m }));
+  const entry = menu.find((m) => m.recipeId === recipeId);
+  if (times <= 0) menu = menu.filter((m) => m.recipeId !== recipeId);
+  else if (entry) entry.times = Math.min(times, 20);
+  else menu.push({ recipeId, times });
+  refreshMenuViews(recipeId);
+  try {
+    await saveMenu(uid, menu);
+  } catch (error) {
+    console.error(error);
+    menu = before; // put it back the way it was
+    refreshMenuViews(recipeId);
+    $('[data-grid-note]').textContent = 'Couldn’t update the menu just now. Check your connection and try again.';
+  }
+}
+
+function refreshMenuViews(recipeId) {
+  renderMenu();
+  // Update just the changed card, so the grid doesn't jump around.
+  const recipe = recipes.find((r) => r.id === recipeId);
+  const actions = document.querySelector(`.recipe-card[data-id="${CSS.escape(recipeId)}"] .recipe-actions`);
+  if (recipe && actions) renderActions(actions, recipe);
+}
+
+function renderMenu() {
+  const list = $('[data-menu-list]');
+  const items = menu
+    .map((m) => ({ ...m, recipe: recipes.find((r) => r.id === m.recipeId) }))
+    .filter((m) => m.recipe);
+  list.replaceChildren(...items.map(({ recipe, times }) => {
+    const li = document.createElement('li');
+    const name = document.createElement('span');
+    name.textContent = recipe.title;
+    if (times > 1) {
+      const t = document.createElement('span');
+      t.className = 'menu-times';
+      t.textContent = `×${times}`;
+      name.append(t);
+    }
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'btn-link';
+    remove.style.fontSize = '14px';
+    remove.style.fontStyle = 'normal';
+    remove.textContent = 'Remove';
+    remove.setAttribute('aria-label', `Remove ${recipe.title} from the menu`);
+    remove.addEventListener('click', () => setTimes(recipe.id, 0));
+    li.append(name, remove);
+    return li;
+  }));
+  const dinners = items.reduce((n, m) => n + m.times, 0);
+  list.hidden = !items.length;
+  $('[data-menu-empty]').hidden = !!items.length;
+  $('[data-make-list]').hidden = !items.length;
+  $('[data-menu-meta]').textContent = items.length
+    ? `${items.length} recipe${items.length === 1 ? '' : 's'} · ${dinners} dinner${dinners === 1 ? '' : 's'}`
+    : '';
+}
+
+function link(text, href) {
+  const a = document.createElement('a');
+  a.href = href;
+  a.textContent = text;
+  return a;
+}
