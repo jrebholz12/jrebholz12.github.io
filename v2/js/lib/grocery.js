@@ -60,6 +60,7 @@ export function buildItems(entries, overrides = {}, staples = []) {
       name: item.name,
       parts,
       amountLabel: partsLabel(parts),
+      computedLabel: partsLabel(parts),
       displayName: displayName(item.name, parts),
       from: [...item.from].map(([title, times]) => ({ title, times })),
       section: sectionFor(item.key, item.name, overrides),
@@ -144,7 +145,17 @@ export function mergeWithPrevious(fresh, previous = []) {
   const kept = fresh.map((item) => {
     const before = old.get(item.key);
     if (!before) return item;
-    return { ...item, state: before.state, reviewed: before.reviewed ?? false, section: before.sectionMoved ? before.section : item.section, sectionMoved: before.sectionMoved ?? false };
+    // A hand-edited amount stays until the recipes change that item's amount.
+    const keepAmount = before.amountEdited && before.computedLabel === item.computedLabel;
+    return {
+      ...item,
+      state: before.state,
+      reviewed: before.reviewed ?? false,
+      section: before.sectionMoved ? before.section : item.section,
+      sectionMoved: before.sectionMoved ?? false,
+      amountLabel: keepAmount ? before.amountLabel : item.amountLabel,
+      amountEdited: keepAmount,
+    };
   });
   return [...kept, ...previous.filter((i) => i.manual)];
 }

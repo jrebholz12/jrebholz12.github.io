@@ -28,12 +28,17 @@
 }
 
 .item { display: flex; align-items: flex-start; gap: 6px; padding: 6px 0; border-bottom: 1px solid #EFE7D6; }
-.item-check { flex: 1; display: flex; align-items: flex-start; gap: 12px; cursor: pointer; padding-top: 4px; min-height: 36px; }
-.item-check input { width: 22px; height: 22px; margin: 1px 0 0; accent-color: var(--accent); flex-shrink: 0; }
+.item-box { flex-shrink: 0; width: 40px; height: 40px; margin: -4px 0 0 -9px; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.item-box input { width: 22px; height: 22px; margin: 0; accent-color: var(--accent); cursor: pointer; }
+.item-open {
+  flex: 1; min-width: 0; min-height: 36px; padding: 4px 6px 4px 0; border: 0; background: none;
+  text-align: left; color: inherit; font: inherit; cursor: pointer; border-radius: 4px;
+}
+.item-open:hover .item-text { text-decoration: underline dotted; text-underline-offset: 3px; }
 .item-text { font-size: 17px; line-height: 24px; overflow-wrap: anywhere; }
 .item-amount { font-weight: 600; color: var(--ink-soft); }
 .item-from { display: block; font-size: 13px; line-height: 18px; font-style: italic; color: var(--ink-soft); }
-.item.got .item-text { text-decoration: line-through; color: #7A6B57; }
+.item.got .item-text, .item.got .item-open:hover .item-text { text-decoration: line-through; color: #7A6B57; }
 
 .pill {
   flex-shrink: 0; display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px;
@@ -47,7 +52,7 @@
 }
 .edit-btn:hover { background: #F3EBDA; color: var(--ink); }
 
-.quick-sections { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 4px 0 4px 34px; }
+.quick-sections { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 4px 0 4px 31px; }
 .quick-sections .item-from { display: inline; margin-right: 4px; }
 .sect-chip {
   min-height: 36px; padding: 0 12px; border: 1px solid var(--accent); border-radius: 18px;
@@ -106,7 +111,7 @@
 @media print {
   body { background: #fff; }
   .page { padding: 0; }
-  #site-header, .no-print, [data-loading], .pill, .edit-btn, .quick-sections { display: none !important; }
+  #site-header, .no-print, [data-loading], .pill, .quick-sections { display: none !important; }
   .list-sheet { box-shadow: none; border-top: 0; padding: 0; }
   .sections { grid-template-columns: repeat(2, 1fr); gap: 16px 32px; }
   .item { break-inside: avoid; }

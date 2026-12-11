@@ -7,16 +7,14 @@ import { onUser } from '../auth.js';
 import { listRecipes } from '../data/recipes.js';
 import { getMenu } from '../data/menu.js';
 import { getList, saveList, getListSettings, saveSectionOverride, setStaple } from '../data/grocery.js';
-import { buildItems, mergeWithPrevious, fromLabel, listAsText } from '../lib/grocery.js';
-import { SECTIONS, sectionLabel, guessSection } from '../lib/sections.js';
+import { buildItems, mergeWithPrevious, fromLabel, listAsText, ingredientKey } from '../lib/grocery.js';
+import { SECTIONS, sectionLabel, sectionFor } from '../lib/sections.js';
 import { parseIngredientLine, formatAmount } from '../lib/quantity.js';
 import { unitLabel } from '../lib/units.js';
 
 initHeader();
 
 const $ = (sel) => document.querySelector(sel);
-const EDIT_ICON =
-  '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';
 const HOME_ICON =
   '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>';
 
@@ -154,13 +152,15 @@ function itemElement(item) {
   const row = document.createElement('div');
   row.className = `item${item.state === 'got' ? ' got' : ''}`;
 
+  // The checkbox marks it in the cart; tapping the words opens the editor (amount, section…).
   const label = document.createElement('label');
-  label.className = 'item-check';
+  label.className = 'item-box';
   const box = document.createElement('input');
   box.type = 'checkbox';
   box.checked = item.state === 'got';
+  box.setAttribute('aria-label', `In the cart: ${item.displayName}`);
   box.addEventListener('change', () => update(item, { state: box.checked ? 'got' : 'need' }));
-  label.append(box, itemText(item));
+  label.append(box);
 
   const have = document.createElement('button');
   have.type = 'button';
@@ -170,8 +170,18 @@ function itemElement(item) {
   have.setAttribute('aria-label', `Have ${item.displayName} at home`);
   have.addEventListener('click', () => update(item, { state: 'have', reviewed: true }));
 
-  row.append(label, have, editButton(item));
+  row.append(label, editableText(item), have);
   return row;
+}
+
+function editableText(item) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'item-open';
+  button.setAttribute('aria-label', `Edit ${item.displayName}`);
+  button.append(itemText(item));
+  button.addEventListener('click', () => openEdit(item));
+  return button;
 }
 
 /** Items the guide couldn't place get one-tap section buttons. */
@@ -202,14 +212,13 @@ function otherItemElement(item) {
 function haveElement(item) {
   const row = document.createElement('div');
   row.className = 'item';
-  const text = itemText(item);
-  text.style.flex = '1';
-  text.style.paddingTop = '4px';
+  const text = editableText(item);
   if (item.staple) {
     const tag = document.createElement('span');
     tag.className = 'staple-tag';
     tag.textContent = 'Always on hand';
-    text.insertBefore(tag, text.querySelector('.item-from'));
+    const words = text.querySelector('.item-text');
+    words.insertBefore(tag, words.querySelector('.item-from'));
   }
   const need = document.createElement('button');
   need.type = 'button';
@@ -217,18 +226,8 @@ function haveElement(item) {
   need.textContent = 'Need it';
   need.setAttribute('aria-label', `Need ${item.displayName} after all`);
   need.addEventListener('click', () => update(item, { state: 'need' }));
-  row.append(text, need, editButton(item));
+  row.append(text, need);
   return row;
-}
-
-function editButton(item) {
-  const b = document.createElement('button');
-  b.type = 'button';
-  b.className = 'edit-btn';
-  b.innerHTML = EDIT_ICON;
-  b.setAttribute('aria-label', `Edit ${item.displayName}`);
-  b.addEventListener('click', () => openEdit(item));
-  return b;
 }
 
 // ---------- Changes ----------
@@ -241,10 +240,11 @@ function update(item, changes) {
 
 async function moveItem(item, section) {
   update(item, { section, sectionMoved: true });
-  if (item.manual) return;
-  overrides[item.key] = section;
+  const key = item.manual ? ingredientKey(item.name).key : item.key;
+  if (!key) return;
+  overrides[key] = section;
   try {
-    await saveSectionOverride(uid, item.key, section);
+    await saveSectionOverride(uid, key, section);
     toast(`${capitalize(item.displayName)} will go in ${sectionLabel(section)} from now on.`);
   } catch (error) {
     console.error(error);
@@ -263,7 +263,8 @@ $('[data-add]').addEventListener('submit', (event) => {
   const id = `m-${Date.now().toString(36)}`;
   list.items.push({
     id, key: id, name, displayName: name, amountLabel, parts: [], from: [],
-    section: $('#add-section').value || guessSection(name), state: 'need', manual: true, sectionMoved: true,
+    section: $('#add-section').value || sectionFor(ingredientKey(name).key, name, overrides),
+    state: 'need', manual: true, sectionMoved: true,
   });
   $('#add-item').value = '';
   render();
@@ -304,6 +305,8 @@ function openEdit(item) {
   $('[data-edit-title]').textContent = capitalize(item.displayName);
   $('[data-edit-name-wrap]').hidden = !item.manual;
   $('#edit-name').value = item.name;
+  $('#edit-amount').value = item.amountLabel || '';
+  $('[data-edit-amount-hint]').hidden = !item.amountEdited;
   $('#edit-section').value = item.section;
   $('[data-edit-remember]').hidden = item.manual;
   $('[data-edit-staple-wrap]').hidden = item.manual;
@@ -318,6 +321,11 @@ $('[data-edit-form]').addEventListener('submit', async (event) => {
   if (item.manual) {
     const name = $('#edit-name').value.trim() || item.name;
     Object.assign(item, { name, displayName: name });
+  }
+  const amount = $('#edit-amount').value.trim();
+  if (amount !== (item.amountLabel || '')) {
+    item.amountLabel = amount;
+    item.amountEdited = !item.manual && amount !== item.computedLabel;
   }
   if ($('#edit-section').value !== item.section) await moveItem(item, $('#edit-section').value);
   if (!item.manual) {
