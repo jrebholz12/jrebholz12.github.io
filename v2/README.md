@@ -12,6 +12,10 @@ The rebuilt site. It runs alongside the current site at rebzlist.com/v2 and uses
 | `js/auth.js` | Sign in, sign up, sign out, password reset |
 | `js/data/profile.js` | The family name (`users/{uid}`) |
 | `js/data/legacy.js` | Reads the old site's recipes; never writes |
+| `js/data/recipes.js` | Recipe cards (`users/{uid}/recipes`), and the one-time copy from the old site |
+| `js/lib/units.js` | The master list of units, their spellings and conversions |
+| `js/lib/quantity.js` | Reads and writes amounts and whole ingredient lines |
+| `js/pages/box.js`, `css/box.css` | The Recipe Box page |
 | `js/ui/header.js` | Shared header, tabs, sign-in and account windows |
 
 Pages only call the `data/` files to read or write Firestore.
@@ -19,7 +23,7 @@ Pages only call the `data/` files to read or write Firestore.
 ## Progress
 
 - [x] Phase 1: foundation (header, look, Firebase, sign-in)
-- [ ] Phase 2: Recipe Box
+- [x] Phase 2: Recipe Box (photo uploads later)
 - [ ] Phase 3: Cookbook
 - [ ] Phase 4: Grocery list
 - [ ] Phase 5: Recipe card
