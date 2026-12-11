@@ -33,6 +33,7 @@
           <option value="az">A to Z</option>
           <option value="newest">Newest first</option>
           <option value="oldest">Oldest first</option>
+          <option value="cuisine">By cuisine</option>
         </select>
       </div>
       <div class="finder-row" role="group" aria-label="Cuisine" data-cuisines>
@@ -54,6 +55,20 @@
       <p class="grid-note" data-grid-note role="status"></p>
       <section class="recipe-grid" aria-label="Recipes" data-grid></section>
     </main>
+
+    <aside class="menu-float" aria-label="Current menu" data-menu-float hidden>
+      <div class="float-panel" data-float-panel id="float-panel" hidden>
+        <ol class="menu-list" data-float-list></ol>
+      </div>
+      <div class="float-bar">
+        <button class="float-toggle" type="button" data-float-toggle aria-expanded="false" aria-controls="float-panel">
+          <span class="float-title">Current menu</span>
+          <span class="menu-meta" data-float-count></span>
+          <span class="float-see" data-float-toggle-text>See menu</span>
+        </button>
+        <a class="btn" href="list.html">Make my grocery list</a>
+      </div>
+    </aside>
   </div>
 
   <script type="module" src="js/pages/cookbook.js"></script>

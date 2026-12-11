@@ -104,6 +104,11 @@ function sorted(list) {
     az: (a, b) => a.title.localeCompare(b.title, undefined, { sensitivity: 'base' }),
     newest: (a, b) => time(b) - time(a),
     oldest: (a, b) => time(a) - time(b),
+    // Cuisine A to Z (recipes with no cuisine last), then title A to Z within each.
+    cuisine: (a, b) =>
+      (!a.cuisine - !b.cuisine) ||
+      a.cuisine.localeCompare(b.cuisine, undefined, { sensitivity: 'base' }) ||
+      a.title.localeCompare(b.title, undefined, { sensitivity: 'base' }),
   }[$('#sort').value] ?? (() => 0);
   return [...list].sort(by);
 }
@@ -123,7 +128,20 @@ function renderGrid() {
     note.textContent = shown.length === recipes.length ? '' : `Showing ${shown.length} of ${recipes.length} recipes.`;
   }
 
-  $('[data-grid]').replaceChildren(...shown.map(cardElement));
+  // Sorted by cuisine: a heading starts each cuisine's group.
+  const nodes = [];
+  let group = null;
+  for (const recipe of shown) {
+    if ($('#sort').value === 'cuisine' && recipe.cuisine.toLowerCase() !== group) {
+      group = recipe.cuisine.toLowerCase();
+      const h = document.createElement('h2');
+      h.className = 'cuisine-heading';
+      h.textContent = recipe.cuisine || 'No cuisine';
+      nodes.push(h);
+    }
+    nodes.push(cardElement(recipe));
+  }
+  $('[data-grid]').replaceChildren(...nodes);
 }
 
 function cardElement(recipe) {
@@ -241,39 +259,71 @@ function refreshMenuViews(recipeId) {
 }
 
 function renderMenu() {
-  const list = $('[data-menu-list]');
   const items = menu
     .map((m) => ({ ...m, recipe: recipes.find((r) => r.id === m.recipeId) }))
     .filter((m) => m.recipe);
-  list.replaceChildren(...items.map(({ recipe, times }) => {
-    const li = document.createElement('li');
-    const name = document.createElement('span');
-    name.textContent = recipe.title;
-    if (times > 1) {
-      const t = document.createElement('span');
-      t.className = 'menu-times';
-      t.textContent = `×${times}`;
-      name.append(t);
-    }
-    const remove = document.createElement('button');
-    remove.type = 'button';
-    remove.className = 'btn-link';
-    remove.style.fontSize = '14px';
-    remove.style.fontStyle = 'normal';
-    remove.textContent = 'Remove';
-    remove.setAttribute('aria-label', `Remove ${recipe.title} from the menu`);
-    remove.addEventListener('click', () => setTimes(recipe.id, 0));
-    li.append(name, remove);
-    return li;
-  }));
-  const dinners = items.reduce((n, m) => n + m.times, 0);
-  list.hidden = !items.length;
+  for (const list of [$('[data-menu-list]'), $('[data-float-list]')]) {
+    list.replaceChildren(...items.map(menuLine));
+    list.hidden = !items.length;
+  }
+  // Repeats show as ×2 on their line, so the count is simply how many recipes.
+  const count = items.length ? `${items.length} recipe${items.length === 1 ? '' : 's'}` : '';
+  $('[data-menu-meta]').textContent = count;
+  $('[data-float-count]').textContent = count;
   $('[data-menu-empty]').hidden = !!items.length;
   $('[data-make-list]').hidden = !items.length;
-  $('[data-menu-meta]').textContent = items.length
-    ? `${items.length} recipe${items.length === 1 ? '' : 's'} · ${dinners} dinner${dinners === 1 ? '' : 's'}`
-    : '';
+  hasMenu = items.length > 0;
+  updateFloat();
 }
+
+function menuLine({ recipe, times }) {
+  const li = document.createElement('li');
+  const name = document.createElement('span');
+  name.textContent = recipe.title;
+  if (times > 1) {
+    const t = document.createElement('span');
+    t.className = 'menu-times';
+    t.textContent = `×${times}`;
+    name.append(t);
+  }
+  const remove = document.createElement('button');
+  remove.type = 'button';
+  remove.className = 'btn-link menu-remove';
+  remove.textContent = 'Remove';
+  remove.setAttribute('aria-label', `Remove ${recipe.title} from the menu`);
+  remove.addEventListener('click', () => setTimes(recipe.id, 0));
+  li.append(name, remove);
+  return li;
+}
+
+// ---------- Floating menu: appears once the menu card scrolls out of view ----------
+
+let hasMenu = false;
+let menuCardVisible = true;
+
+new IntersectionObserver(([entry]) => {
+  menuCardVisible = entry.isIntersecting;
+  updateFloat();
+}).observe($('.menu-card'));
+
+function updateFloat() {
+  const show = !!uid && hasMenu && !menuCardVisible;
+  $('[data-menu-float]').hidden = !show;
+  if (!show) setPanel(false);
+}
+
+function setPanel(open) {
+  $('[data-float-panel]').hidden = !open;
+  $('[data-float-toggle]').setAttribute('aria-expanded', String(open));
+  $('[data-float-toggle-text]').textContent = open ? 'Hide' : 'See menu';
+}
+
+$('[data-float-toggle]').addEventListener('click', () => {
+  setPanel($('[data-float-panel]').hidden);
+});
+document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape') setPanel(false);
+});
 
 function link(text, href) {
   const a = document.createElement('a');
