@@ -148,7 +148,7 @@ function cardElement(recipe) {
   const card = document.createElement('article');
   card.className = 'recipe-card';
   card.dataset.id = recipe.id;
-  const href = `box.html?id=${encodeURIComponent(recipe.id)}`; // becomes the recipe card view in phase 5
+  const href = `recipe.html?id=${encodeURIComponent(recipe.id)}`;
 
   const photo = document.createElement('a');
   photo.className = 'recipe-photo';

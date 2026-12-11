@@ -6,7 +6,7 @@ The rebuilt site. It runs alongside the current site at rebzlist.com/v2 and uses
 
 | File | Job |
 | --- | --- |
-| `index.html`, `box.html`, `list.html` | Cookbook, Recipe Box and Grocery List pages |
+| `index.html`, `box.html`, `list.html`, `recipe.html` | Cookbook, Recipe Box, Grocery List and recipe card pages |
 | `css/base.css` | Colors, fonts, header, buttons, cards and dialogs |
 | `js/firebase.js` | Connects to Firebase, in one place |
 | `js/auth.js` | Sign in, sign up, sign out, password reset |
@@ -23,6 +23,7 @@ The rebuilt site. It runs alongside the current site at rebzlist.com/v2 and uses
 | `js/lib/grocery.js` | Builds the list: scaling, merging, unit conversion |
 | `js/data/grocery.js` | The saved list, section corrections, and always-on-hand staples |
 | `js/pages/list.js`, `css/list.css` | The Grocery List page, including the pantry check |
+| `recipe.html`, `js/pages/recipe.js`, `css/recipe.css` | The recipe card: reading, servings scaling, printing |
 | `js/ui/header.js` | Shared header, tabs, sign-in and account windows |
 
 Pages only call the `data/` files to read or write Firestore.
@@ -33,5 +34,5 @@ Pages only call the `data/` files to read or write Firestore.
 - [x] Phase 2: Recipe Box (photo uploads later)
 - [x] Phase 3: Cookbook
 - [x] Phase 4: Grocery list
-- [ ] Phase 5: Recipe card
+- [x] Phase 5: Recipe card
 - [ ] Phase 6: polish and switch over
