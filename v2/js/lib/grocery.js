@@ -175,7 +175,7 @@ export function mergeWithPrevious(fresh, previous = []) {
     const before = old.get(item.key);
     if (!before) return item;
     // A hand-edited amount stays until the recipes change that item's amount.
-    const keepAmount = before.amountEdited && before.computedLabel === item.computedLabel;
+    const keepAmount = Boolean(before.amountEdited && before.computedLabel === item.computedLabel);
     return {
       ...item,
       state: before.state,

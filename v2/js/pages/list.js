@@ -67,7 +67,11 @@ onUser(async (user) => {
         recipes: entries.map((e) => ({ title: e.recipe.title, times: e.times })),
         items: mergeWithPrevious(buildItems(entries, overrides, [...staples]), saved?.items),
       };
-      await saveList(uid, list);
+      // If saving fails (say, a weak signal), still show the list; the next change saves again.
+      saveList(uid, list).catch((error) => {
+        console.error(error);
+        $('[data-save-status]').textContent = 'Not saved yet. Check your connection; it will save with your next change.';
+      });
     }
   } catch (error) {
     console.error(error);

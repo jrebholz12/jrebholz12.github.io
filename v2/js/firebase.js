@@ -25,5 +25,7 @@ export const auth = getAuth(app);
 // Keeps a copy of your data in the browser, shared across open tabs, so pages load fast
 // and still show something if the connection drops.
 export const db = initializeFirestore(app, {
+  // Skip empty (undefined) values instead of refusing the whole save.
+  ignoreUndefinedProperties: true,
   localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
 });
