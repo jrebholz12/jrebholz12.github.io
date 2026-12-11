@@ -78,12 +78,6 @@
 .editor-actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; border-top: 1px dashed var(--border); padding-top: 20px; }
 .editor-actions .push-right { margin-left: auto; }
 
-.toast {
-  position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%);
-  background: var(--ink); color: #fff; padding: 12px 20px; border-radius: 24px;
-  font-size: 15px; box-shadow: var(--shadow); z-index: 10; max-width: calc(100vw - 32px);
-}
-
 @media (max-width: 720px) {
   .box-index { max-width: none; }
   .index-list { max-height: 260px; }
