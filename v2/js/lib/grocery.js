@@ -30,56 +30,22 @@ export function ingredientKey(name) {
   return { key, display };
 }
 
-// Names that mean the same thing, so they land on one line. Written as matching keys
-// (lower case, each word singular — "cilantro leaves" is "cilantro leave").
-export const SAME_AS = {
-  'parmesan cheese': 'parmesan', 'grated parmesan': 'parmesan', 'grated parmesan cheese': 'parmesan',
-  'parmigiano reggiano': 'parmesan', 'parmigiano-reggiano': 'parmesan', 'parmigiano-reggiano cheese': 'parmesan',
-  'cheddar cheese': 'cheddar', 'sharp cheddar': 'cheddar', 'sharp cheddar cheese': 'cheddar',
-  'shredded cheddar': 'cheddar', 'shredded cheddar cheese': 'cheddar',
-  'mozzarella cheese': 'mozzarella', 'shredded mozzarella': 'mozzarella', 'shredded mozzarella cheese': 'mozzarella',
-  'feta cheese': 'feta', 'crumbled feta': 'feta', 'monterey jack cheese': 'monterey jack',
-  'pepper jack cheese': 'pepper jack', 'swiss cheese': 'swiss', 'provolone cheese': 'provolone',
-  'ricotta cheese': 'ricotta', 'gruyere cheese': 'gruyere',
-  'scallion': 'green onion', 'spring onion': 'green onion',
-  'cilantro leave': 'cilantro', 'fresh cilantro': 'cilantro',
-  'fresh parsley': 'parsley', 'flat-leaf parsley': 'parsley', 'italian parsley': 'parsley',
-  'fresh basil': 'basil', 'basil leave': 'basil', 'fresh ginger': 'ginger', 'fresh mint': 'mint',
-  'large egg': 'egg', 'clove garlic': 'garlic', 'clove of garlic': 'garlic', 'garlic clove': 'garlic',
-  'extra virgin olive oil': 'olive oil', 'extra-virgin olive oil': 'olive oil', 'evoo': 'olive oil',
-  'all-purpose flour': 'flour', 'all purpose flour': 'flour',
-  'granulated sugar': 'sugar', 'white sugar': 'sugar',
-  'unsalted butter': 'butter', 'salted butter': 'butter',
-  'chicken stock': 'chicken broth', 'vegetable stock': 'vegetable broth', 'beef stock': 'beef broth',
-  'ground black pepper': 'black pepper', 'freshly ground black pepper': 'black pepper',
-  'garbanzo bean': 'chickpea', 'heavy whipping cream': 'heavy cream', 'whipping cream': 'heavy cream',
-  'half n half': 'half and half', 'half-and-half': 'half and half',
-};
-
-/** Where an ingredient key ends up: the account's own "combine with" first, then the built-in list. */
-export function resolveKey(key, aliases = {}) {
-  return aliases[key] ?? SAME_AS[key] ?? key;
-}
-
 /**
  * Builds the list. `entries` is [{ recipe, times }]; returns items:
  * { id, key, name, parts: [{ amount, unit }], amountLabel, from: [{ title, times }], section, state }
  */
-export function buildItems(entries, overrides = {}, staples = [], aliases = {}) {
+export function buildItems(entries, overrides = {}, staples = []) {
   const byKey = new Map();
   for (const { recipe, times } of entries) {
     for (const ing of recipe.ingredients || []) {
       if (!ing.name?.trim()) continue;
-      const own = ingredientKey(ing.name);
-      if (!own.key) continue;
-      const key = resolveKey(own.key, aliases);
+      const { key, display } = ingredientKey(ing.name);
+      if (!key) continue;
       let item = byKey.get(key);
       if (!item) {
-        // A combined item is named after what it was combined into.
-        item = { key, name: key === own.key ? own.display : key, amounts: [], from: new Map(), combined: new Set() };
+        item = { key, name: display, amounts: [], from: new Map() };
         byKey.set(key, item);
       }
-      if (aliases[own.key]) item.combined.add(own.key);
       item.amounts.push({ amount: ing.amount == null ? null : ing.amount * times, unit: ing.unit || '' });
       item.from.set(recipe.title, (item.from.get(recipe.title) ?? 0) + times);
     }
@@ -100,7 +66,6 @@ export function buildItems(entries, overrides = {}, staples = [], aliases = {}) 
       section: sectionFor(item.key, item.name, overrides),
       state: stapleSet.has(item.key) ? 'have' : 'need',
       staple: stapleSet.has(item.key),
-      combinedFrom: [...item.combined],
       manual: false,
     };
   });
