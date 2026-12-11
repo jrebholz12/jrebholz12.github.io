@@ -6,7 +6,7 @@ import { initHeader, openSignIn } from '../ui/header.js';
 import { onUser } from '../auth.js';
 import { listRecipes } from '../data/recipes.js';
 import { getMenu } from '../data/menu.js';
-import { getList, saveList, getListSettings, saveSectionOverride, setStaple } from '../data/grocery.js';
+import { getList, saveList, getListSettings, saveSectionOverride, setStaple, saveAliases } from '../data/grocery.js';
 import { buildItems, mergeWithPrevious, fromLabel, listAsText, ingredientKey } from '../lib/grocery.js';
 import { SECTIONS, sectionLabel, sectionFor } from '../lib/sections.js';
 import { parseIngredientLine, formatAmount } from '../lib/quantity.js';
@@ -22,6 +22,8 @@ let uid = null;
 let list = null;           // { items, recipes, signature }
 let staples = new Set();
 let overrides = {};
+let aliases = {};          // the account's "combine with" choices
+let entries = [];          // [{ recipe, times }] on the current menu
 
 // Section pickers
 for (const select of [$('#add-section'), $('#edit-section')]) {
@@ -49,9 +51,10 @@ onUser(async (user) => {
       listRecipes(uid), getMenu(uid), getList(uid), getListSettings(uid),
     ]);
     overrides = settings.overrides;
+    aliases = settings.aliases;
     staples = new Set(settings.staples);
 
-    const entries = menu
+    entries = menu
       .map((m) => ({ recipe: recipes.find((r) => r.id === m.recipeId), times: m.times }))
       .filter((e) => e.recipe);
     // When the menu or one of its recipes changes, the list is rebuilt, keeping what was already done.
@@ -63,7 +66,7 @@ onUser(async (user) => {
       list = {
         signature,
         recipes: entries.map((e) => ({ title: e.recipe.title, times: e.times })),
-        items: mergeWithPrevious(buildItems(entries, overrides, [...staples]), saved?.items),
+        items: mergeWithPrevious(buildItems(entries, overrides, [...staples], aliases), saved?.items),
       };
       await saveList(uid, list);
     }
@@ -311,6 +314,17 @@ function openEdit(item) {
   $('[data-edit-remember]').hidden = item.manual;
   $('[data-edit-staple-wrap]').hidden = item.manual;
   $('#edit-staple').checked = staples.has(item.key);
+
+  // "Combine with": any other recipe item on this list.
+  const others = list.items
+    .filter((i) => !i.manual && i !== item && i.state !== 'removed')
+    .sort((a, b) => a.displayName.localeCompare(b.displayName));
+  const combine = $('#edit-combine');
+  combine.replaceChildren(new Option('Keep separate', ''), ...others.map((i) => new Option(i.displayName, i.key)));
+  $('[data-edit-combine-wrap]').hidden = item.manual || !others.length;
+  const merged = item.combinedFrom || [];
+  $('[data-edit-separate-wrap]').hidden = !merged.length;
+  $('[data-edit-merged]').textContent = merged.length ? `Combined from: ${merged.join(', ')}` : '';
   $('[data-edit]').showModal();
 }
 
@@ -328,6 +342,11 @@ $('[data-edit-form]').addEventListener('submit', async (event) => {
     item.amountEdited = !item.manual && amount !== item.computedLabel;
   }
   if ($('#edit-section').value !== item.section) await moveItem(item, $('#edit-section').value);
+  const into = $('#edit-combine').value;
+  if (into && !item.manual) {
+    await combineItems(item, into);
+    return;
+  }
   if (!item.manual) {
     const want = $('#edit-staple').checked;
     if (want !== staples.has(item.key)) await toggleStaple(item, want);
@@ -355,6 +374,42 @@ async function toggleStaple(item, on) {
   } catch (error) {
     console.error(error);
   }
+}
+
+// ---------- Combining two items ----------
+
+async function combineItems(item, intoKey) {
+  // Point this item (and anything already combined into it) at the target.
+  const changes = { [item.key]: intoKey };
+  for (const [from, to] of Object.entries(aliases)) if (to === item.key) changes[from] = intoKey;
+  await applyAliases(changes);
+  const into = list.items.find((i) => i.key === intoKey);
+  toast(`${capitalize(item.displayName)} is now part of ${into?.displayName ?? intoKey}, on this list and future ones.`);
+}
+
+$('[data-edit-separate]').addEventListener('click', async () => {
+  const item = editing;
+  $('[data-edit]').close();
+  const changes = Object.fromEntries((item.combinedFrom || []).map((k) => [k, null]));
+  await applyAliases(changes);
+  toast('Separated again.');
+});
+
+async function applyAliases(changes) {
+  for (const [from, to] of Object.entries(changes)) {
+    if (to) aliases[from] = to;
+    else delete aliases[from];
+  }
+  try {
+    await saveAliases(uid, changes);
+  } catch (error) {
+    console.error(error);
+    toast('Couldn’t save that just now. Try again.');
+    return;
+  }
+  list.items = mergeWithPrevious(buildItems(entries, overrides, [...staples], aliases), list.items);
+  render();
+  queueSave();
 }
 
 // ---------- Pantry check ----------
