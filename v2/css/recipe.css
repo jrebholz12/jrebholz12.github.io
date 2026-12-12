@@ -47,7 +47,6 @@
 .ingredients { list-style: none; margin: 0; padding: 0; }
 .ingredients li { display: flex; gap: 14px; font-size: 17px; line-height: 32px; }
 .ingredients .amt { font-weight: 600; min-width: 104px; flex-shrink: 0; color: var(--ink-soft); }
-.ingredients .amt.changed { color: var(--accent-ink); }
 .scaled-note { margin: 6px 0 0; font-size: 14px; font-style: italic; color: var(--ink-soft); }
 
 .notes {

@@ -62,7 +62,9 @@ export const SAME_AS = {
  */
 export function buildItems(entries, overrides = {}, staples = []) {
   const byKey = new Map();
-  for (const { recipe, times } of entries) {
+  for (const { recipe, times, servings } of entries) {
+    // Servings picked on the recipe card scale the amounts (6 servings of a 4-serving recipe = ×1.5).
+    const scale = servings && recipe.servings ? servings / recipe.servings : 1;
     for (const ing of recipe.ingredients || []) {
       if (!ing.name?.trim()) continue;
       const own = ingredientKey(ing.name);
@@ -74,7 +76,7 @@ export function buildItems(entries, overrides = {}, staples = []) {
         item = { key, name: key === own.key ? own.display : key, amounts: [], from: new Map() };
         byKey.set(key, item);
       }
-      item.amounts.push({ amount: ing.amount == null ? null : ing.amount * times, unit: ing.unit || '' });
+      item.amounts.push({ amount: ing.amount == null ? null : ing.amount * times * scale, unit: ing.unit || '' });
       item.from.set(recipe.title, (item.from.get(recipe.title) ?? 0) + times);
     }
   }

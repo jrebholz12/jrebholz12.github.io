@@ -32,7 +32,8 @@ onUser(async (user) => {
     return showMessage('Couldn’t open this recipe', 'Check your connection and reload the page.');
   }
   if (!recipe) return showMessage('Recipe not found', 'It may have been deleted. Go back to the cookbook to pick another.');
-  servings = recipe.servings ?? null;
+  // Start at the serving size already on the menu, if one was picked there.
+  servings = menu.find((m) => m.recipeId === recipe.id)?.servings ?? recipe.servings ?? null;
   render();
 });
 
@@ -113,6 +114,7 @@ function renderAmounts() {
   $('[data-fewer]').disabled = !servings || servings <= 1;
   $('[data-reset]').hidden = factor === 1;
   $('[data-scaled-note]').hidden = factor === 1;
+  $('[data-scaled-note]').textContent = 'Amounts are changed for the servings you picked. Your saved card is unchanged.';
   $('[data-print-servings]').textContent = servings ? `Serves ${servings}` : '';
 
   $('[data-ingredients]').replaceChildren(...(recipe.ingredients || []).map((ing) => {
@@ -149,9 +151,14 @@ export function scaledAmount(ing, factor) {
   return [formatAmount(part.amount), unitLabel(part.unit, part.amount)].filter(Boolean).join(' ');
 }
 
-$('[data-fewer]').addEventListener('click', () => { servings = Math.max(1, servings - 1); renderAmounts(); });
-$('[data-more]').addEventListener('click', () => { servings = Math.min(99, servings + 1); renderAmounts(); });
-$('[data-reset]').addEventListener('click', () => { servings = recipe.servings; renderAmounts(); });
+function setServings(next) {
+  servings = next;
+  renderAmounts();
+  renderMenuControl();
+}
+$('[data-fewer]').addEventListener('click', () => setServings(Math.max(1, servings - 1)));
+$('[data-more]').addEventListener('click', () => setServings(Math.min(99, servings + 1)));
+$('[data-reset]').addEventListener('click', () => setServings(recipe.servings));
 $('[data-print]').addEventListener('click', () => window.print());
 
 // ---------- Menu ----------
@@ -167,14 +174,27 @@ function renderMenuControl() {
   button.setAttribute('aria-label', entry ? `Remove ${recipe.title} from the menu` : `Add ${recipe.title} to the menu`);
   button.addEventListener('click', () => setTimes(entry ? 0 : 1));
   box.replaceChildren(button);
+
+  // On the menu at a different serving size than shown here? Offer to update it.
+  const menuServings = entry?.servings ?? recipe.servings;
+  if (entry && recipe.servings && servings !== menuServings) {
+    const update = document.createElement('button');
+    update.type = 'button';
+    update.className = 'btn btn-outline';
+    update.textContent = `Use ${servings} servings on the menu`;
+    update.addEventListener('click', () => setTimes(entry.times));
+    box.append(update);
+  }
 }
 
 async function setTimes(times) {
   const before = menu.map((m) => ({ ...m }));
   const entry = menu.find((m) => m.recipeId === recipe.id);
+  // The serving size shown on the card goes onto the menu (left off when it's the recipe's own).
+  const picked = recipe.servings && servings !== recipe.servings ? servings : undefined;
   if (times <= 0) menu = menu.filter((m) => m.recipeId !== recipe.id);
-  else if (entry) entry.times = times;
-  else menu.push({ recipeId: recipe.id, times });
+  else if (entry) Object.assign(entry, { times, servings: picked });
+  else menu.push({ recipeId: recipe.id, times, servings: picked });
   renderMenuControl();
   try {
     await saveMenu(uid, menu);

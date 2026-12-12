@@ -1,5 +1,6 @@
 // The current menu: users/{uid}/menu/current = { items: [{ recipeId, times }], updatedAt }.
 // "times" is how many times that recipe is planned (Chicken Enchiladas ×2).
+// "servings" (optional) is a serving size picked on the recipe card; the grocery list scales to it.
 
 import { db } from '../firebase.js';
 import { doc, getDoc, setDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
@@ -17,6 +18,10 @@ export async function getMenu(uid) {
 export function saveMenu(uid, items) {
   const clean = items
     .filter((i) => i.times > 0)
-    .map((i) => ({ recipeId: i.recipeId, times: Math.min(Math.round(i.times), 20) }));
+    .map((i) => ({
+      recipeId: i.recipeId,
+      times: Math.min(Math.round(i.times), 20),
+      ...(i.servings > 0 ? { servings: Math.round(i.servings) } : {}),
+    }));
   return setDoc(menuRef(uid), { items: clean, updatedAt: serverTimestamp() });
 }
