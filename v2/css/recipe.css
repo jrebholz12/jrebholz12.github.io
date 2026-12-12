@@ -28,26 +28,12 @@
 }
 .recipe-meta { margin: 0; font-family: var(--font-label); font-size: 14px; color: var(--ink-soft); }
 
-.servings { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-.stepper {
-  display: inline-flex; align-items: center; height: 44px;
-  border: 2px solid var(--accent); border-radius: 22px; background: var(--card);
-}
-.stepper button {
-  width: 40px; height: 40px; border: 0; background: none; font-size: 20px; line-height: 1;
-  color: var(--accent-ink); cursor: pointer; border-radius: 20px;
-}
-.stepper button:hover { background: #F7EBDD; }
-.stepper button:disabled { color: #C9B9A0; cursor: default; background: none; }
-.stepper output { font-family: var(--font-label); font-size: 17px; min-width: 32px; text-align: center; }
-
 .card-section {
   margin: 0; font-family: var(--font-display); font-weight: 600; font-size: 26px; line-height: 32px; color: var(--accent-ink);
 }
 .ingredients { list-style: none; margin: 0; padding: 0; }
 .ingredients li { display: flex; gap: 14px; font-size: 17px; line-height: 32px; }
 .ingredients .amt { font-weight: 600; min-width: 104px; flex-shrink: 0; color: var(--ink-soft); }
-.scaled-note { margin: 6px 0 0; font-size: 14px; font-style: italic; color: var(--ink-soft); }
 
 .notes {
   margin: 0; white-space: pre-line; font-family: var(--font-display); font-style: italic;
@@ -63,8 +49,6 @@
 .menu-btn[aria-pressed="true"] { background: var(--card); color: var(--accent-ink); }
 [data-menu-control] { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 
-.print-only { display: none; }
-
 @media (max-width: 720px) {
   .recipe-photo-big { min-height: 0; aspect-ratio: 4 / 3; flex-basis: 100%; }
   .recipe-card-body { padding: 22px 20px 26px; border-left: 0; border-top: 3px solid var(--rule); }
@@ -75,7 +59,6 @@
   body { background: #fff; }
   .page { padding: 0; }
   #site-header, .no-print { display: none !important; }
-  .print-only { display: block; margin: 0; font-family: var(--font-label); font-size: 13px; }
   .recipe-sheet { box-shadow: none; display: block; }
   .recipe-photo-big { min-height: 0; height: 2.6in; }
   .recipe-card-body { border: 0; padding: 16px 0 0; background-image: none; }

@@ -1,12 +1,11 @@
-// Recipe card page: read a recipe, scale its servings, add it to the menu, print it.
+// Recipe card page: read a recipe, add it to the menu, print it.
 
 import { initHeader, openSignIn } from '../ui/header.js';
 import { onUser } from '../auth.js';
 import { getRecipe, safeUrl } from '../data/recipes.js';
 import { getMenu, saveMenu } from '../data/menu.js';
-import { formatAmount, parseAmount } from '../lib/quantity.js';
-import { unitLabel, unitKind } from '../lib/units.js';
-import { combine } from '../lib/grocery.js';
+import { parseAmount } from '../lib/quantity.js';
+import { unitLabel } from '../lib/units.js';
 
 initHeader();
 
@@ -15,7 +14,6 @@ const id = new URLSearchParams(location.search).get('id');
 
 let uid = null;
 let recipe = null;
-let servings = null; // what the person picked; starts at the recipe's own servings
 let menu = [];
 
 $('[data-sign-in]').addEventListener('click', openSignIn);
@@ -32,8 +30,6 @@ onUser(async (user) => {
     return showMessage('Couldn’t open this recipe', 'Check your connection and reload the page.');
   }
   if (!recipe) return showMessage('Recipe not found', 'It may have been deleted. Go back to the cookbook to pick another.');
-  // Start at the serving size already on the menu, if one was picked there.
-  servings = menu.find((m) => m.recipeId === recipe.id)?.servings ?? recipe.servings ?? null;
   render();
 });
 
@@ -73,11 +69,12 @@ function render() {
 
   $('[data-recipe-title]').textContent = recipe.title;
 
-  // Meta line: cuisine · from source (linked when there's an original)
+  // Meta line: cuisine · serves 4 · from source (linked when there's an original)
   const meta = $('[data-meta]');
   meta.replaceChildren();
   const bits = [];
   if (recipe.cuisine) bits.push(document.createTextNode(recipe.cuisine));
+  if (recipe.servings) bits.push(document.createTextNode(`serves ${recipe.servings}`));
   if (recipe.source || recipe.sourceUrl) {
     const from = document.createElement('span');
     from.append('from ');
@@ -96,8 +93,6 @@ function render() {
   }
   bits.forEach((b, i) => meta.append(...(i ? [' · ', b] : [b])));
 
-  // Servings
-  $('[data-servings-wrap]').hidden = !recipe.servings;
   $('[data-edit]').href = `box.html?id=${encodeURIComponent(recipe.id)}`;
 
   // Notes
@@ -109,19 +104,12 @@ function render() {
 }
 
 function renderAmounts() {
-  const factor = recipe.servings && servings ? servings / recipe.servings : 1;
-  $('[data-servings]').textContent = servings ?? '';
-  $('[data-fewer]').disabled = !servings || servings <= 1;
-  $('[data-reset]').hidden = factor === 1;
-  $('[data-scaled-note]').hidden = factor === 1;
-  $('[data-scaled-note]').textContent = 'Amounts are changed for the servings you picked. Your saved card is unchanged.';
-  $('[data-print-servings]').textContent = servings ? `Serves ${servings}` : '';
-
   $('[data-ingredients]').replaceChildren(...(recipe.ingredients || []).map((ing) => {
     const li = document.createElement('li');
     const amt = document.createElement('span');
-    amt.className = `amt${factor !== 1 && ing.amount != null ? ' changed' : ''}`;
-    amt.textContent = scaledAmount(ing, factor);
+    amt.className = 'amt';
+    // Shown as typed: "1 1/2 cups", "2 cans".
+    amt.textContent = [ing.amountText, unitLabel(ing.unit, ing.amount ?? parseAmount(ing.amountText).amount)].filter(Boolean).join(' ');
     const name = document.createElement('span');
     name.textContent = ing.name;
     li.append(amt, name);
@@ -129,36 +117,6 @@ function renderAmounts() {
   }));
 }
 
-/** The amount to show: as typed when unscaled; otherwise multiplied, as a fraction, in a sensible unit. */
-export function scaledAmount(ing, factor) {
-  if (factor === 1 || ing.amount == null) {
-    return [ing.amountText, unitLabel(ing.unit, ing.amount ?? parseAmount(ing.amountText).amount)].filter(Boolean).join(' ');
-  }
-  // A range like "2-3" scales both ends.
-  const range = String(ing.amountText).match(/^(.+?)\s*(?:-|–|to)\s*(.+)$/);
-  if (range) {
-    const low = parseAmount(range[1]).amount;
-    const high = parseAmount(range[2]).amount;
-    if (low != null && high != null) {
-      return [`${formatAmount(low * factor)}–${formatAmount(high * factor)}`, unitLabel(ing.unit, high * factor)].filter(Boolean).join(' ');
-    }
-  }
-  const kind = unitKind(ing.unit);
-  // Volumes and weights switch to the handiest unit (6 tsp shows as 2 tbsp).
-  const [part] = kind === 'volume' || kind === 'weight'
-    ? combine([{ amount: ing.amount * factor, unit: ing.unit }])
-    : [{ amount: ing.amount * factor, unit: ing.unit }];
-  return [formatAmount(part.amount), unitLabel(part.unit, part.amount)].filter(Boolean).join(' ');
-}
-
-function setServings(next) {
-  servings = next;
-  renderAmounts();
-  renderMenuControl();
-}
-$('[data-fewer]').addEventListener('click', () => setServings(Math.max(1, servings - 1)));
-$('[data-more]').addEventListener('click', () => setServings(Math.min(99, servings + 1)));
-$('[data-reset]').addEventListener('click', () => setServings(recipe.servings));
 $('[data-print]').addEventListener('click', () => window.print());
 
 // ---------- Menu ----------
@@ -175,26 +133,14 @@ function renderMenuControl() {
   button.addEventListener('click', () => setTimes(entry ? 0 : 1));
   box.replaceChildren(button);
 
-  // On the menu at a different serving size than shown here? Offer to update it.
-  const menuServings = entry?.servings ?? recipe.servings;
-  if (entry && recipe.servings && servings !== menuServings) {
-    const update = document.createElement('button');
-    update.type = 'button';
-    update.className = 'btn btn-outline';
-    update.textContent = `Use ${servings} servings on the menu`;
-    update.addEventListener('click', () => setTimes(entry.times));
-    box.append(update);
-  }
 }
 
 async function setTimes(times) {
   const before = menu.map((m) => ({ ...m }));
   const entry = menu.find((m) => m.recipeId === recipe.id);
-  // The serving size shown on the card goes onto the menu (left off when it's the recipe's own).
-  const picked = recipe.servings && servings !== recipe.servings ? servings : undefined;
   if (times <= 0) menu = menu.filter((m) => m.recipeId !== recipe.id);
-  else if (entry) Object.assign(entry, { times, servings: picked });
-  else menu.push({ recipeId: recipe.id, times, servings: picked });
+  else if (entry) entry.times = times;
+  else menu.push({ recipeId: recipe.id, times });
   renderMenuControl();
   try {
     await saveMenu(uid, menu);
@@ -202,5 +148,16 @@ async function setTimes(times) {
     console.error(error);
     menu = before;
     renderMenuControl();
+    return;
   }
+  // Added? Go straight back to the cookbook to keep picking.
+  if (times > 0) backToCookbook();
+}
+
+function backToCookbook() {
+  // Coming from the cookbook, going "back" keeps your place, search and filters there.
+  const from = document.referrer ? new URL(document.referrer) : null;
+  const fromCookbook = from && from.origin === location.origin && /\/v2\/(index\.html)?$/.test(from.pathname);
+  if (fromCookbook && history.length > 1) history.back();
+  else location.href = 'index.html';
 }

@@ -54,10 +54,10 @@ onUser(async (user) => {
     staples = new Set(settings.staples);
 
     const entries = menu
-      .map((m) => ({ recipe: recipes.find((r) => r.id === m.recipeId), times: m.times, servings: m.servings ?? null }))
+      .map((m) => ({ recipe: recipes.find((r) => r.id === m.recipeId), times: m.times }))
       .filter((e) => e.recipe);
     // When the menu or one of its recipes changes, the list is rebuilt, keeping what was already done.
-    const signature = JSON.stringify(entries.map((e) => [e.recipe.id, e.times, e.servings, e.recipe.updatedAt?.toMillis?.() ?? 0]));
+    const signature = JSON.stringify(entries.map((e) => [e.recipe.id, e.times, e.recipe.updatedAt?.toMillis?.() ?? 0]));
 
     if (saved && saved.signature === signature) {
       list = saved;

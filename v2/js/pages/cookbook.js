@@ -276,16 +276,10 @@ function renderMenu() {
   updateFloat();
 }
 
-function menuLine({ recipe, times, servings }) {
+function menuLine({ recipe, times }) {
   const li = document.createElement('li');
   const name = document.createElement('span');
   name.textContent = recipe.title;
-  if (servings && servings !== recipe.servings) {
-    const s = document.createElement('span');
-    s.className = 'menu-times';
-    s.textContent = `serves ${servings}`;
-    name.append(s);
-  }
   if (times > 1) {
     const t = document.createElement('span');
     t.className = 'menu-times';
