@@ -41,9 +41,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,400&family=Lora:ital,wght@0,400;0,600;1,400&family=Special+Elite&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../css/base.css?v=202612121302">
-  <link rel="stylesheet" href="css/themes.css?v=202612121302">
-  <link rel="stylesheet" href="css/cookbook.css?v=202612121302">
+  <link rel="stylesheet" href="../css/base.css?v=202612121313">
+  <link rel="stylesheet" href="css/themes.css?v=202612121313">
+  <link rel="stylesheet" href="css/cookbook.css?v=202612121313">
 </head>
 <body>
   <div class="page">
@@ -72,6 +72,24 @@
       <div class="install-actions">
         <button class="btn" type="button" data-install>Add</button>
         <button class="btn-link" type="button" data-install-dismiss>Not now</button>
+      </div>
+    </section>
+
+    <!-- Recipes other people sent to this account -->
+    <section class="inbox" data-inbox hidden aria-labelledby="inbox-title">
+      <h2 class="inbox-title" id="inbox-title">Sent to you</h2>
+      <ul class="inbox-list" data-inbox-list></ul>
+    </section>
+
+    <!-- Email not confirmed yet: recipes sent to it can't be shown -->
+    <section class="install-banner verify-banner" data-verify hidden aria-label="Confirm your email">
+      <div class="install-text">
+        <p class="install-title">Confirm your email</p>
+        <p class="install-sub" data-verify-sub>So family and friends can send you recipes.</p>
+      </div>
+      <div class="install-actions">
+        <button class="btn" type="button" data-verify-send>Send link</button>
+        <button class="btn-link" type="button" data-verify-dismiss>Not now</button>
       </div>
     </section>
 
@@ -156,6 +174,21 @@
     </aside>
   </div>
 
-  <script type="module" src="js/pages/cookbook.js?v=202612121302"></script>
+
+  <dialog class="inbox-preview" data-inbox-preview aria-labelledby="preview-title">
+    <div class="dialog-head">
+      <h2 id="preview-title" data-preview-title></h2>
+      <button type="button" class="close-x" data-preview-close aria-label="Close"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+    <p class="label" data-preview-meta></p>
+    <ul class="preview-ingredients" data-preview-ingredients></ul>
+    <p class="preview-notes" data-preview-notes></p>
+    <div class="inbox-actions">
+      <button class="btn" type="button" data-preview-save>Save to my box</button>
+      <button class="btn-link" type="button" data-preview-close>Close</button>
+    </div>
+  </dialog>
+
+  <script type="module" src="js/pages/cookbook.js?v=202612121313"></script>
 </body>
 </html>

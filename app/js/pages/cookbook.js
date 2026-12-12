@@ -1,7 +1,9 @@
 // Cookbook page: browse recipe cards by photo, search and filter, and build the current menu.
 
 import { initHeader, openSignIn, openSignUp } from '../ui/header.js';
-import { onUser } from '../auth.js';
+import { onUser, refreshVerified, sendVerification } from '../auth.js';
+import { listIncoming, acceptIncoming, declineIncoming } from '../data/sharing.js';
+import { unitLabel } from '../lib/units.js';
 import { listRecipes, safeUrl, copyLegacyRecipesOnce, addSampleRecipes } from '../data/recipes.js';
 import { getMenu, saveMenu } from '../data/menu.js';
 import { canInstall, install, onInstallChange } from '../ui/install.js';
@@ -52,6 +54,7 @@ onUser(async (user) => {
     console.error('Copying old recipes failed', error);
   }
   await loadCookbook();
+  loadInbox(user);
 });
 
 async function loadCookbook() {
@@ -440,4 +443,171 @@ $('[data-install]').addEventListener('click', async () => {
 $('[data-install-dismiss]').addEventListener('click', () => {
   try { localStorage.setItem(INSTALL_DISMISSED, '1'); } catch { /* ignore */ }
   refreshInstallBanner();
+});
+
+// ---------- Sent to you ----------
+
+const VERIFY_DISMISSED = 'rebzlist.verifyDismissed';
+let inbox = [];
+
+async function loadInbox(user) {
+  let verified = false;
+  try {
+    verified = await refreshVerified();
+  } catch (error) {
+    console.warn('Couldn’t check email confirmation', error);
+  }
+  let dismissed = false;
+  try { dismissed = !!localStorage.getItem(VERIFY_DISMISSED); } catch { /* ignore */ }
+  $('[data-verify]').hidden = verified || dismissed;
+  if (!verified) return renderInbox();
+  try {
+    inbox = await listIncoming(user);
+  } catch (error) {
+    console.error('Couldn’t load recipes sent to you', error);
+    inbox = [];
+  }
+  renderInbox();
+}
+
+function renderInbox() {
+  $('[data-inbox]').hidden = !inbox.length;
+  $('[data-inbox-list]').replaceChildren(...inbox.map(inboxItem));
+}
+
+function inboxItem(item) {
+  const li = document.createElement('li');
+  li.className = 'inbox-item';
+  const photo = safeUrl(item.recipe?.photoUrl);
+  const thumb = document.createElement(photo ? 'img' : 'div');
+  thumb.className = 'inbox-thumb';
+  if (photo) {
+    thumb.src = photo;
+    thumb.alt = '';
+    thumb.loading = 'lazy';
+  }
+  const text = document.createElement('div');
+  text.className = 'inbox-text';
+  const from = document.createElement('p');
+  from.className = 'inbox-from';
+  from.textContent = `From ${item.fromName || 'someone'}`;
+  const name = document.createElement('p');
+  name.className = 'inbox-name';
+  name.textContent = item.recipe?.title || 'A recipe';
+  text.append(from, name);
+  if (item.note) {
+    const note = document.createElement('p');
+    note.className = 'inbox-note';
+    note.textContent = `“${item.note}”`;
+    text.append(note);
+  }
+  const actions = document.createElement('div');
+  actions.className = 'inbox-actions';
+  const save = button('Save to my box', 'btn', () => saveIncoming(item, li));
+  const look = button('Have a look', 'btn-link', () => preview(item, li));
+  const no = button('No thanks', 'btn-link', () => decline(item, li));
+  actions.append(save, look, no);
+  li.append(thumb, text, actions);
+  return li;
+}
+
+function button(label, className, onClick) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = className;
+  b.textContent = label;
+  b.addEventListener('click', onClick);
+  return b;
+}
+
+async function saveIncoming(item, li) {
+  li.querySelectorAll('button').forEach((b) => { b.disabled = true; });
+  try {
+    const id = await acceptIncoming(uid, item);
+    inbox = inbox.filter((i) => i.id !== item.id);
+    const done = document.createElement('p');
+    done.className = 'inbox-done';
+    done.append(`Saved “${item.recipe?.title || 'the recipe'}” to your box. `);
+    const open = document.createElement('a');
+    open.href = `recipe.html?id=${encodeURIComponent(id)}`;
+    open.textContent = 'Open it';
+    done.append(open);
+    li.querySelector('.inbox-actions').replaceWith(done);
+    await loadCookbook();
+  } catch (error) {
+    console.error(error);
+    li.querySelectorAll('button').forEach((b) => { b.disabled = false; });
+    alertInline(li, 'Couldn’t save it just now. Check your connection and try again.');
+  }
+}
+
+async function decline(item, li) {
+  li.querySelectorAll('button').forEach((b) => { b.disabled = true; });
+  try {
+    await declineIncoming(item);
+    inbox = inbox.filter((i) => i.id !== item.id);
+    renderInbox();
+  } catch (error) {
+    console.error(error);
+    li.querySelectorAll('button').forEach((b) => { b.disabled = false; });
+    alertInline(li, 'Couldn’t remove it just now. Try again.');
+  }
+}
+
+function alertInline(li, text) {
+  li.querySelector('.message')?.remove();
+  const p = document.createElement('p');
+  p.className = 'message error';
+  p.style.flexBasis = '100%';
+  p.textContent = text;
+  li.append(p);
+}
+
+const previewDialog = $('[data-inbox-preview]');
+let previewing = null;
+function preview(item, li) {
+  previewing = { item, li };
+  const r = item.recipe || {};
+  $('[data-preview-title]').textContent = r.title || 'Recipe';
+  $('[data-preview-meta]').textContent = [r.cuisine, r.servings ? `Serves ${r.servings}` : '', `From ${item.fromName || 'someone'}`].filter(Boolean).join(' · ');
+  $('[data-preview-ingredients]').replaceChildren(...(r.ingredients || []).map((ing) => {
+    const line = document.createElement('li');
+    const unit = ing.unit ? unitLabel(ing.unit, ing.amount) : '';
+    line.textContent = [ing.amountText, unit, ing.name].filter(Boolean).join(' ');
+    return line;
+  }));
+  $('[data-preview-notes]').textContent = r.notes || '';
+  previewDialog.showModal();
+}
+previewDialog.querySelectorAll('[data-preview-close]').forEach((b) => b.addEventListener('click', () => previewDialog.close()));
+$('[data-preview-save]').addEventListener('click', () => {
+  previewDialog.close();
+  if (previewing) saveIncoming(previewing.item, previewing.li);
+});
+
+$('[data-verify-send]').addEventListener('click', async () => {
+  const sub = $('[data-verify-sub]');
+  $('[data-verify-send]').disabled = true;
+  try {
+    await sendVerification();
+    sub.textContent = 'Check your email for a link from RebzList (look in spam too). After you click it, come back here.';
+    $('[data-verify-send]').hidden = true;
+  } catch (error) {
+    console.error(error);
+    sub.textContent = error?.code === 'auth/too-many-requests'
+      ? 'A link was sent a moment ago. Check your email, or try again in a few minutes.'
+      : 'The link couldn’t be sent just now. Try again later.';
+    $('[data-verify-send]').disabled = false;
+  }
+});
+$('[data-verify-dismiss]').addEventListener('click', () => {
+  try { localStorage.setItem(VERIFY_DISMISSED, '1'); } catch { /* ignore */ }
+  $('[data-verify]').hidden = true;
+});
+
+// Coming back to the app after clicking the confirmation link in another tab or the mail app.
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && uid && !$('[data-verify]').hidden) {
+    import('../auth.js').then(({ currentUser }) => loadInbox(currentUser()));
+  }
 });

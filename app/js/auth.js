@@ -6,6 +6,7 @@ import {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
   sendPasswordResetEmail,
+  sendEmailVerification,
   signOut,
   setPersistence,
   browserLocalPersistence,
@@ -27,8 +28,31 @@ export function signIn(email, password) {
   return signInWithEmailAndPassword(auth, email.trim(), password);
 }
 
-export function signUp(email, password) {
-  return createUserWithEmailAndPassword(auth, email.trim(), password);
+export async function signUp(email, password) {
+  const cred = await createUserWithEmailAndPassword(auth, email.trim(), password);
+  sendVerification().catch(() => {}); // so family can send them recipes; not required to use the app
+  return cred;
+}
+
+/** Emails a link that confirms the address belongs to this person. */
+export async function sendVerification() {
+  const user = auth.currentUser;
+  if (!user) return;
+  try {
+    await sendEmailVerification(user, { url: `${location.origin}/app/` });
+  } catch (error) {
+    if (error?.code !== 'auth/unauthorized-continue-uri') throw error;
+    await sendEmailVerification(user); // this address isn't on Firebase's approved list; send a plain link
+  }
+}
+
+/** Checks whether the email was confirmed since sign-in (clicking the link doesn't tell an open page). */
+export async function refreshVerified() {
+  const user = auth.currentUser;
+  if (!user || user.emailVerified) return !!user?.emailVerified;
+  await user.reload();
+  if (auth.currentUser.emailVerified) await auth.currentUser.getIdToken(true); // so security rules see it
+  return auth.currentUser.emailVerified;
 }
 
 export function resetPassword(email) {

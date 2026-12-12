@@ -2,6 +2,8 @@
 
 import { initHeader, openSignIn } from '../ui/header.js';
 import { onUser } from '../auth.js';
+import { getProfile } from '../data/profile.js';
+import { sendRecipe, looksLikeEmail, normalEmail } from '../data/sharing.js';
 import { getRecipe, safeUrl } from '../data/recipes.js';
 import { getMenu, saveMenu } from '../data/menu.js';
 import { samplePhotoFor } from '../data/samples.js';
@@ -14,12 +16,14 @@ const $ = (sel) => document.querySelector(sel);
 const id = new URLSearchParams(location.search).get('id');
 
 let uid = null;
+let user = null;
 let recipe = null;
 let menu = [];
 
 $('[data-sign-in]').addEventListener('click', openSignIn);
 
-onUser(async (user) => {
+onUser(async (signedIn) => {
+  user = signedIn;
   uid = user?.uid ?? null;
   $('[data-loading]').hidden = true;
   if (!user) return showMessage('Recipe card', 'Sign in to see this recipe.', true);
@@ -176,4 +180,74 @@ function backToCookbook() {
   const fromCookbook = from && from.origin === location.origin && /\/app\/(index\.html)?$/.test(from.pathname);
   if (fromCookbook && history.length > 1) history.back();
   else location.href = './';
+}
+
+// ---------- Send to someone ----------
+
+const RECENT_KEY = 'rebzlist.sendRecent';
+const FROM_KEY = 'rebzlist.sendFrom';
+const sendDialog = $('[data-send]');
+const sendForm = $('[data-send-form]');
+const remember = (key, fallback) => { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; } };
+const store = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* private mode */ } };
+
+$('[data-send-open]').addEventListener('click', async () => {
+  if (!recipe || !user) return;
+  $('[data-send-what]').textContent = recipe.title;
+  $('#send-recent').replaceChildren(...remember(RECENT_KEY, []).map((e) => new Option(e)));
+  $('#send-note').value = '';
+  sendMessage('');
+  showSendForm(true);
+  let from = remember(FROM_KEY, '');
+  if (!from) {
+    const { familyName } = await getProfile(uid).catch(() => ({}));
+    from = familyName ? `The ${familyName} family` : '';
+  }
+  $('#send-from').value = from;
+  sendDialog.showModal();
+  $('#send-to').focus();
+});
+
+sendDialog.querySelectorAll('[data-send-close]').forEach((b) => b.addEventListener('click', () => sendDialog.close()));
+$('[data-send-again]').addEventListener('click', () => {
+  $('#send-to').value = '';
+  showSendForm(true);
+  $('#send-to').focus();
+});
+
+sendForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const to = normalEmail($('#send-to').value);
+  const fromName = $('#send-from').value.trim();
+  if (!looksLikeEmail(to)) return sendMessage('Enter their email address, like sue@example.com.', 'error', '#send-to');
+  if (to === normalEmail(user.email)) return sendMessage('That’s your own email. Enter the address of the person you’re sending to.', 'error', '#send-to');
+  if (!fromName) return sendMessage('Add who it’s from, so they know.', 'error', '#send-from');
+  const button = $('[data-send-submit]');
+  button.disabled = true;
+  sendMessage('Sending…');
+  try {
+    await sendRecipe(user, recipe, { toEmail: to, fromName, note: $('#send-note').value });
+    store(FROM_KEY, fromName);
+    store(RECENT_KEY, [to, ...remember(RECENT_KEY, []).filter((e) => e !== to)].slice(0, 8));
+    $('[data-send-done-text]').textContent = `Sent “${recipe.title}” to ${to}.`;
+    showSendForm(false);
+  } catch (error) {
+    console.error(error);
+    sendMessage('It couldn’t be sent just now. Check your connection and try again.', 'error');
+  } finally {
+    button.disabled = false;
+  }
+});
+
+function showSendForm(show) {
+  sendForm.hidden = !show;
+  $('[data-send-done]').hidden = show;
+  if (show) sendMessage('');
+}
+
+function sendMessage(text, kind = '', focus = '') {
+  const el = $('[data-send-message]');
+  el.textContent = text;
+  el.className = `message ${kind}`.trim();
+  if (focus) $(focus).focus();
 }

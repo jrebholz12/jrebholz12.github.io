@@ -5,7 +5,8 @@ import { onUser } from '../auth.js';
 import { listRecipes, saveRecipe, deleteRecipe, cleanRecipe, safeUrl, copyLegacyRecipesOnce } from '../data/recipes.js';
 import { parseIngredientLines } from '../lib/quantity.js';
 import { UNIT_SUGGESTIONS } from '../lib/units.js';
-import { shrinkPhoto, uploadPhoto, deletePhoto, findImageFile, PhotoError } from '../data/photos.js';
+import { shrinkPhoto, uploadPhoto, deletePhoto as deleteStoredPhoto, findImageFile, PhotoError } from '../data/photos.js';
+import { sharedPhotoPaths } from '../data/sharing.js';
 
 initHeader();
 
@@ -21,6 +22,12 @@ let current = blankRecipe(); // the card in the editor
 let savedSnapshot = '';    // what `current` looked like when last loaded or saved
 let unsavedUploads = new Set(); // photos uploaded for the open card but not saved with it yet
 let photoBusy = false;
+let keepPhotos = new Set(); // photos also showing in someone else's box (sent to them), never deleted
+
+/** Deletes a stored photo unless it was sent to someone along with a recipe. */
+function deletePhoto(path) {
+  if (path && !keepPhotos.has(path)) deleteStoredPhoto(path);
+}
 
 // Unit suggestions under every unit box
 $('#unit-options').append(...UNIT_SUGGESTIONS.map((u) => new Option(u)));
@@ -42,6 +49,7 @@ onUser(async (user) => {
     console.error('Copying old recipes failed', error);
     toast('Your old recipes couldn’t be copied over yet. They’re safe; try reloading.');
   }
+  keepPhotos = await sharedPhotoPaths(uid);
   await refreshList();
   const params = new URLSearchParams(location.search);
   const wanted = params.get('id') && recipes.find((r) => r.id === params.get('id'));

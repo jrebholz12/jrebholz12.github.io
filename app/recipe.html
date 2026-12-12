@@ -41,9 +41,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,400&family=Lora:ital,wght@0,400;0,600;1,400&family=Special+Elite&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../css/base.css?v=202612121302">
-  <link rel="stylesheet" href="css/themes.css?v=202612121302">
-  <link rel="stylesheet" href="css/recipe.css?v=202612121302">
+  <link rel="stylesheet" href="../css/base.css?v=202612121313">
+  <link rel="stylesheet" href="css/themes.css?v=202612121313">
+  <link rel="stylesheet" href="css/recipe.css?v=202612121313">
 </head>
 <body>
   <div class="page">
@@ -81,6 +81,7 @@
           <div class="recipe-buttons no-print">
             <div data-menu-control></div>
             <a class="btn btn-outline" data-edit href="#">Edit card</a>
+            <button class="btn btn-quiet" type="button" data-send-open>Send to someone</button>
             <button class="btn btn-quiet" type="button" data-print>Print</button>
           </div>
         </div>
@@ -88,6 +89,43 @@
     </main>
   </div>
 
-  <script type="module" src="js/pages/recipe.js?v=202612121302"></script>
+
+  <dialog class="send-dialog no-print" data-send aria-labelledby="send-title">
+    <div class="dialog-head">
+      <h2 id="send-title">Send this recipe</h2>
+      <button type="button" class="close-x" data-send-close aria-label="Close"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+    <form class="dialog-form" data-send-form novalidate>
+      <p class="send-what" data-send-what></p>
+      <div class="stack">
+        <label class="label" for="send-to">Their email</label>
+        <input class="field" id="send-to" type="email" inputmode="email" autocomplete="email" list="send-recent" required>
+        <datalist id="send-recent"></datalist>
+      </div>
+      <div class="stack">
+        <label class="label" for="send-from">From</label>
+        <input class="field" id="send-from" maxlength="60" placeholder="Mom, Aunt Sue, the Smiths…" required>
+      </div>
+      <div class="stack">
+        <label class="label" for="send-note">Note (optional)</label>
+        <textarea class="field send-note" id="send-note" maxlength="300" rows="2" placeholder="Double the garlic!"></textarea>
+      </div>
+      <p class="send-hint">It shows up in their Cookbook the next time they open RebzList, and they can save a copy to their own box. No account yet? It waits for them to sign up with this email. RebzList doesn’t email them, so let them know it’s coming.</p>
+      <p class="message" data-send-message role="status"></p>
+      <div class="send-buttons">
+        <button class="btn" type="submit" data-send-submit>Send recipe</button>
+        <button class="btn-link" type="button" data-send-close>Cancel</button>
+      </div>
+    </form>
+    <div class="send-done" data-send-done hidden>
+      <p class="send-done-text" data-send-done-text></p>
+      <div class="send-buttons">
+        <button class="btn" type="button" data-send-close>Done</button>
+        <button class="btn-link" type="button" data-send-again>Send to someone else</button>
+      </div>
+    </div>
+  </dialog>
+
+  <script type="module" src="js/pages/recipe.js?v=202612121313"></script>
 </body>
 </html>
