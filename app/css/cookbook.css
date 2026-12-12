@@ -109,6 +109,33 @@
 
 .grid-note { margin: 0; color: var(--ink-soft); }
 
+/* ---------- Cards / List switch ---------- */
+
+.view-toggle { display: inline-flex; border: 1px solid var(--border); border-radius: 22px; overflow: hidden; background: var(--card); }
+.view-toggle button {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 42px; padding: 0 14px;
+  border: 0; background: none; font-family: var(--font-body); font-size: 15px; color: var(--ink-soft); cursor: pointer;
+}
+.view-toggle button + button { border-left: 1px solid var(--border); }
+.view-toggle button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+
+/* ---------- Compact list view: one slim row per recipe ---------- */
+
+.recipe-grid.list-view { grid-template-columns: 1fr; gap: 8px; }
+.list-view .cuisine-heading { margin: 16px 0 2px; font-size: 22px; }
+.list-view .cuisine-heading:first-child { margin-top: 0; }
+.list-view .recipe-card { flex-direction: row; align-items: stretch; border-radius: 6px; box-shadow: 0 1px 2px rgba(60, 40, 20, .14); }
+.list-view .recipe-photo { width: 84px; aspect-ratio: auto; min-height: 64px; flex-shrink: 0; }
+.list-view .photo-fallback { font-size: 0; padding: 0; }
+.list-view .recipe-lines {
+  flex-direction: row; flex-wrap: wrap; align-items: center; gap: 4px 16px;
+  padding: 10px 16px; border-top: 0; border-left: 3px solid var(--rule); background-image: none;
+}
+.list-view .recipe-title { font-size: 19px; line-height: 1.3; }
+.list-view .recipe-meta { flex: 1 1 200px; }
+.list-view .recipe-actions { margin: 0 0 0 auto; padding: 0; flex-wrap: nowrap; }
+.list-view .menu-btn, .list-view .stepper { min-height: 40px; height: 40px; }
+
 .cuisine-heading {
   grid-column: 1 / -1; margin: 12px 0 -12px; padding-bottom: 6px;
   font-family: var(--font-display); font-weight: 600; font-size: 28px; color: var(--accent-ink);
@@ -163,6 +190,11 @@ main { padding-bottom: 96px; } /* room so the floating bar never covers the last
   .recipe-grid { grid-template-columns: 1fr; gap: 24px; }
   .menu-card { padding: 18px 20px; }
   .finder-row .search { flex-basis: 100%; }
+  .view-toggle { margin-left: auto; }
+  .list-view .recipe-photo { width: 64px; }
+  .list-view .recipe-lines { padding: 10px 12px; }
+  .list-view .recipe-title { font-size: 17px; flex-basis: 100%; }
+  .list-view .recipe-meta { flex-basis: auto; }
   .filter-pair { flex: 1 1 100%; }
   .filter-pair .label { min-width: 56px; }
   .filter-pair select { flex: 1; min-width: 0; }

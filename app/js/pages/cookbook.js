@@ -11,6 +11,7 @@ initHeader();
 
 const $ = (sel) => document.querySelector(sel);
 const SORT_KEY = 'rebzlist.cookbookSort';
+const VIEW_KEY = 'rebzlist.cookbookView';
 
 let uid = null;
 let recipes = [];
@@ -90,6 +91,16 @@ $('[data-load-samples]').addEventListener('click', async (event) => {
     document.querySelector('.starter-note').textContent = 'Couldn’t add the samples just now. Check your connection and try again.';
   }
 });
+
+// ---------- Cards or compact list (remembered in this browser) ----------
+
+function setView(view) {
+  $('[data-grid]').classList.toggle('list-view', view === 'list');
+  document.querySelectorAll('[data-view]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.view === view)));
+  try { localStorage.setItem(VIEW_KEY, view); } catch { /* ignore */ }
+}
+document.querySelectorAll('[data-view]').forEach((b) => b.addEventListener('click', () => setView(b.dataset.view)));
+try { setView(localStorage.getItem(VIEW_KEY) === 'list' ? 'list' : 'cards'); } catch { setView('cards'); }
 
 // ---------- Finding and sorting ----------
 
