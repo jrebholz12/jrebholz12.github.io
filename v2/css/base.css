@@ -61,6 +61,7 @@ a:hover { color: #6E2B1B; }
 
 .eyebrow {
   margin: 0;
+  text-decoration: none;
   font-family: var(--font-label);
   font-size: 14px;
   letter-spacing: 2px;
@@ -232,4 +233,10 @@ dialog::backdrop { background: rgba(43, 42, 40, .45); }
   .tab { flex: 1; text-align: center; padding: 12px 10px; font-size: 14px; }
   .tab[aria-current="page"] { padding: 14px 10px; }
   .card { padding: 22px 20px 24px; }
+}
+
+/* Very small phones: keep all three tabs visible */
+@media (max-width: 360px) {
+  .tab { font-size: 12px; padding: 10px 4px; letter-spacing: -0.2px; }
+  .tab[aria-current="page"] { padding: 12px 4px; }
 }

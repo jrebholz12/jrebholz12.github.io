@@ -16,7 +16,7 @@ const CLOSE_ICON =
 // Static markup only: anything a person typed is set with textContent, never as HTML.
 const TEMPLATE = `
   <div class="brand-top">
-    <p class="eyebrow">REBZLIST</p>
+    <a class="eyebrow" href="index.html">REBZLIST</a>
     <button type="button" class="account-button" data-account></button>
   </div>
   <div class="brand">

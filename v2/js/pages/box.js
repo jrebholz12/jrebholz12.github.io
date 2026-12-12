@@ -128,6 +128,8 @@ function load(recipe) {
   $('[data-editor-title]').textContent = current.id ? current.title : 'New recipe card';
   $('[data-edited]').textContent = editedText(recipe.updatedAt);
   $('[data-delete]').hidden = !current.id;
+  $('[data-view]').hidden = !current.id;
+  if (current.id) $('[data-view]').href = `recipe.html?id=${encodeURIComponent(current.id)}`;
   $('#r-quick').value = '';
   showMessage('');
   renderRows();
