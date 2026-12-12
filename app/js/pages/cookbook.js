@@ -5,6 +5,7 @@ import { onUser } from '../auth.js';
 import { listRecipes, safeUrl, copyLegacyRecipesOnce, addSampleRecipes } from '../data/recipes.js';
 import { getMenu, saveMenu } from '../data/menu.js';
 import { canInstall, install, onInstallChange } from '../ui/install.js';
+import { samplePhotoFor } from '../data/samples.js';
 
 initHeader();
 
@@ -197,7 +198,7 @@ function cardElement(recipe) {
   photo.href = href;
   photo.tabIndex = -1; // the title link below is the one keyboard users get
   photo.setAttribute('aria-hidden', 'true');
-  const url = safeUrl(recipe.photoUrl);
+  const url = safeUrl(samplePhotoFor(recipe));
   if (url) {
     const img = new Image();
     img.src = url;

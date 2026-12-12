@@ -4,6 +4,7 @@ import { initHeader, openSignIn } from '../ui/header.js';
 import { onUser } from '../auth.js';
 import { getRecipe, safeUrl } from '../data/recipes.js';
 import { getMenu, saveMenu } from '../data/menu.js';
+import { samplePhotoFor } from '../data/samples.js';
 import { parseAmount } from '../lib/quantity.js';
 import { unitLabel } from '../lib/units.js';
 
@@ -50,7 +51,7 @@ function render() {
 
   // Photo
   const photo = $('[data-photo]');
-  const url = safeUrl(recipe.photoUrl);
+  const url = safeUrl(samplePhotoFor(recipe));
   const fallback = () => {
     const div = document.createElement('div');
     div.className = 'photo-fallback';

@@ -4,9 +4,13 @@
 
 const line = (amountText, unit, name) => ({ amountText, unit, name });
 
+// Illustrated "photos" for the samples, drawn for RebzList, in app/samples/.
+const art = (file) => new URL(`../../samples/${file}`, import.meta.url).href;
+
 export const SAMPLE_RECIPES = [
   {
     title: 'Sheet Pan Chicken Fajitas',
+    photoUrl: art('sheet-pan-fajitas.svg'),
     cuisine: 'Mexican',
     servings: 4,
     notes: 'Toss everything on one sheet pan and roast at 425°F for 20 to 25 minutes, stirring once. Warm the tortillas and squeeze lime over the top.',
@@ -25,6 +29,7 @@ export const SAMPLE_RECIPES = [
   },
   {
     title: 'Weeknight Spaghetti with Meat Sauce',
+    photoUrl: art('weeknight-spaghetti.svg'),
     cuisine: 'Italian',
     servings: 4,
     notes: 'Brown the beef with the onion and garlic, stir in the tomatoes and oregano, and simmer while the pasta cooks. Finish with parmesan.',
@@ -42,6 +47,7 @@ export const SAMPLE_RECIPES = [
   },
   {
     title: 'Grandma’s Chicken Noodle Soup',
+    photoUrl: art('chicken-noodle-soup.svg'),
     cuisine: 'Comfort',
     servings: 6,
     notes: 'Simmer the chicken in the broth with the vegetables for 20 minutes, shred it, then add the noodles for the last 8 minutes. Even better the next day.',
@@ -59,3 +65,9 @@ export const SAMPLE_RECIPES = [
     ],
   },
 ];
+
+/** The illustration for a sample card that was added before samples had pictures. */
+export function samplePhotoFor(recipe) {
+  if (!recipe?.sample || recipe.photoUrl) return recipe?.photoUrl ?? '';
+  return SAMPLE_RECIPES.find((s) => s.title === recipe.title)?.photoUrl ?? '';
+}
