@@ -2,6 +2,20 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <script>
+    // Apply the saved theme before the page draws (see js/ui/theme.js).
+    try {
+      var t = localStorage.getItem('rebzlist.theme');
+      var f = { pink: 'family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Nunito:ital,wght@0,400;0,600;0,700;1,400',
+                chef: 'family=Cormorant+Garamond:ital,wght@0,600;0,700;1,500&family=Lora:ital,wght@0,400;0,600;1,400&family=Jost:wght@400;500',
+                country: 'family=Rye&family=Bitter:ital,wght@0,400;0,600;0,700;1,400&family=Courier+Prime:wght@400;700',
+                clean: 'family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,600;0,9..40,700;1,9..40,400' }[t];
+      if (f) {
+        document.documentElement.dataset.theme = t;
+        document.write('<link id="theme-fonts" rel="stylesheet" href="https://fonts.googleapis.com/css2?' + f + '&display=swap">');
+      }
+    } catch (e) {}
+  </script>
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Your family recipe box: keep your recipes, plan a menu, and get a grocery list sorted by store section.">
   <meta name="theme-color" content="#EFE5CF">
@@ -26,8 +40,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,400&family=Lora:ital,wght@0,400;0,600;1,400&family=Special+Elite&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../css/base.css?v=202612120923">
-  <link rel="stylesheet" href="css/recipe.css?v=202612120923">
+  <link rel="stylesheet" href="../css/base.css?v=202612121135">
+  <link rel="stylesheet" href="css/themes.css?v=202612121135">
+  <link rel="stylesheet" href="css/recipe.css?v=202612121135">
 </head>
 <body>
   <div class="page">
@@ -72,6 +87,6 @@
     </main>
   </div>
 
-  <script type="module" src="js/pages/recipe.js?v=202612120923"></script>
+  <script type="module" src="js/pages/recipe.js?v=202612121135"></script>
 </body>
 </html>

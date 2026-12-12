@@ -7,12 +7,12 @@
 .index-list {
   display: flex; flex-direction: column;
   background: var(--card); border-radius: 6px; padding: 4px 14px 12px;
-  box-shadow: 0 1px 2px rgba(60, 40, 20, .15);
+  box-shadow: 0 1px 2px rgba(var(--shadow-rgb), .15);
   max-height: 70vh; overflow-y: auto;
 }
 
 .index-letter {
-  font-family: var(--font-label); font-size: 13px; color: #fff; background: var(--accent-ink);
+  font-family: var(--font-label); font-size: 13px; color: var(--on-accent); background: var(--accent-ink);
   align-self: flex-start; padding: 2px 10px; border-radius: 6px 6px 0 0; margin-top: 12px;
 }
 
@@ -24,8 +24,8 @@
   border: 0; border-bottom: 1px solid var(--line); background: none; text-align: left;
   font-family: var(--font-body); font-size: 16px; color: var(--ink); cursor: pointer;
 }
-.index-item:hover { background: #F7EEDC; }
-.index-item[aria-current="true"] { background: #F5E6C8; font-weight: 600; }
+.index-item:hover { background: var(--tint-2); }
+.index-item[aria-current="true"] { background: var(--selected); font-weight: 600; }
 
 .index-empty { margin: 12px 0 0; color: var(--ink-soft); font-size: 15px; }
 
@@ -41,7 +41,7 @@
 
 .photo-frame {
   width: 100%; aspect-ratio: 4 / 3; border-radius: 8px; overflow: hidden;
-  background: #F3EBDA; border: 2px dashed var(--border);
+  background: var(--tint); border: 2px dashed var(--border);
   display: flex; align-items: center; justify-content: center; text-align: center;
   color: var(--ink-soft); font-size: 15px; padding: 0;
 }
@@ -61,7 +61,7 @@
   width: 44px; height: 44px; border: 0; background: none; color: var(--accent-ink);
   cursor: pointer; display: inline-flex; align-items: center; justify-content: center; border-radius: 22px;
 }
-.icon-btn:hover { background: #F7EBDD; }
+.icon-btn:hover { background: var(--hover); }
 
 .quick-add { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
 .rows-label { margin: 4px 0 0; }

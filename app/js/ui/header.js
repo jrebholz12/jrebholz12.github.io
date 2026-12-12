@@ -2,7 +2,8 @@
 // Each page has <header id="site-header" data-page="cookbook|box|list"></header> and calls initHeader().
 
 import { onUser, signIn, signUp, resetPassword, signOutUser, friendlyError } from '../auth.js';
-import { getProfile, saveFamilyName } from '../data/profile.js';
+import { getProfile, saveFamilyName, saveTheme } from '../data/profile.js';
+import { THEMES, applyTheme, currentTheme } from './theme.js';
 import { canInstall, install, onInstallChange } from './install.js';
 
 const NAME_KEY = 'rebzlist.familyName';
@@ -65,6 +66,9 @@ const TEMPLATE = `
       </div>
       <p class="message" data-account-message role="status"></p>
       <button class="btn" type="submit">Save</button>
+      <fieldset class="theme-picker" data-theme-picker>
+        <legend class="label">Theme: colors and fonts</legend>
+      </fieldset>
       <button class="btn btn-outline" type="button" data-install-account hidden>Add RebzList to your Home Screen</button>
       <button class="btn btn-quiet" type="button" data-signout>Sign out</button>
     </form>
@@ -181,6 +185,45 @@ export function initHeader() {
     }
   });
 
+  // ----- Theme picker: changes the look right away and saves it to the account -----
+  const picker = $('[data-theme-picker]');
+  for (const theme of THEMES) {
+    const option = document.createElement('label');
+    option.className = 'theme-option';
+    const radio = document.createElement('input');
+    radio.type = 'radio';
+    radio.name = 'theme';
+    radio.value = theme.id;
+    const swatch = document.createElement('span');
+    swatch.className = 'theme-swatch';
+    swatch.setAttribute('aria-hidden', 'true');
+    for (const color of theme.colors) {
+      const chip = document.createElement('span');
+      chip.style.background = color;
+      swatch.append(chip);
+    }
+    const name = document.createElement('span');
+    name.className = 'theme-name';
+    const strong = document.createElement('strong');
+    strong.textContent = theme.label;
+    const small = document.createElement('small');
+    small.textContent = theme.blurb;
+    name.append(strong, small);
+    option.append(radio, swatch, name);
+    picker.append(option);
+    radio.addEventListener('change', async () => {
+      applyTheme(theme.id);
+      if (user) {
+        try { await saveTheme(user.uid, theme.id); } catch { /* still applied in this browser */ }
+      }
+    });
+  }
+  const syncPicker = () => {
+    picker.querySelectorAll('input').forEach((r) => { r.checked = r.value === currentTheme(); });
+  };
+  syncPicker();
+  accountBtn.addEventListener('click', syncPicker);
+
   const installBtn = $('[data-install-account]');
   const refreshInstall = () => { installBtn.hidden = !canInstall(); };
   refreshInstall();
@@ -221,9 +264,14 @@ export function initHeader() {
     if (!user) return setTitle('');
     $('[data-account-email]').textContent = `Signed in as ${user.email}`;
     try {
-      const { familyName } = await getProfile(user.uid);
+      const { familyName, theme } = await getProfile(user.uid);
       familyInput.value = familyName;
       setTitle(familyName);
+      // A theme picked on another device comes along to this one.
+      if (theme && theme !== currentTheme()) {
+        applyTheme(theme);
+        syncPicker();
+      }
     } catch {
       setTitle('');
     }

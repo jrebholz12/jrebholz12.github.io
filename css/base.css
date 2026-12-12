@@ -17,7 +17,25 @@
   --font-body: 'Lora', Georgia, serif;
   --font-label: 'Special Elite', 'Courier New', monospace;
 
-  --shadow: 0 1px 2px rgba(60, 40, 20, .18), 0 10px 28px rgba(60, 40, 20, .12);
+  --on-accent: #fff;        /* text on accent buttons */
+  --accent-hover: #9E3C27;
+  --link-hover: #6E2B1B;
+  --focus: #E7A98F;
+  --hover: #F7EBDD;         /* hover on outlined buttons */
+  --tint: #F3EBDA;          /* quiet panels */
+  --tint-2: #F7EEDC;        /* row hover */
+  --selected: #F5E6C8;
+  --divider: #EFE7D6;
+  --tab-hover: #D8C7A5;
+  --done: #7A6B57;          /* checked-off text */
+  --good: #3F5A2E;
+  --good-bg: #E6EDE0;
+  --error: #9B2C1A;
+  --stripe-a: #E2D3B5;      /* "no photo" stripes */
+  --stripe-b: #DDCCAB;
+  --backdrop: rgba(43, 42, 40, .45);
+  --shadow-rgb: 60, 40, 20;
+  --shadow: 0 1px 2px rgba(var(--shadow-rgb), .18), 0 10px 28px rgba(var(--shadow-rgb), .12);
 }
 
 * { box-sizing: border-box; }
@@ -32,7 +50,7 @@ body {
 }
 
 a { color: var(--accent-ink); }
-a:hover { color: #6E2B1B; }
+a:hover { color: var(--link-hover); }
 
 .page {
   max-width: 1280px;
@@ -91,8 +109,8 @@ a:hover { color: #6E2B1B; }
   border-radius: 10px 10px 0 0;
   white-space: nowrap;
 }
-.tab:hover { color: var(--ink); background: #D8C7A5; }
-.tab[aria-current="page"] { color: #fff; background: var(--accent); padding: 16px 22px; }
+.tab:hover { color: var(--ink); background: var(--tab-hover); }
+.tab[aria-current="page"] { color: var(--on-accent); background: var(--accent); padding: 16px 22px; }
 
 .account-button {
   font-family: var(--font-label);
@@ -118,18 +136,18 @@ a:hover { color: #6E2B1B; }
   border-radius: 24px;
   border: 2px solid var(--accent);
   background: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
   font-family: var(--font-body);
   font-weight: 600;
   font-size: 16px;
   text-decoration: none;
   cursor: pointer;
 }
-.btn:hover { color: #fff; background: #9E3C27; }
+.btn:hover { color: var(--on-accent); background: var(--accent-hover); }
 .btn-outline { background: var(--card); color: var(--accent-ink); }
-.btn-outline:hover { background: #F7EBDD; color: var(--accent-ink); }
+.btn-outline:hover { background: var(--hover); color: var(--accent-ink); }
 .btn-quiet { background: var(--card); color: var(--ink); border-color: var(--border); }
-.btn-quiet:hover { background: #F3EBDA; color: var(--ink); }
+.btn-quiet:hover { background: var(--tint); color: var(--ink); }
 .btn-link {
   background: none; border: 0; padding: 0; min-height: 44px;
   color: var(--accent-ink); font: inherit; text-decoration: underline; cursor: pointer;
@@ -149,7 +167,7 @@ a:hover { color: #6E2B1B; }
   color: var(--ink);
 }
 .field:focus, .btn:focus-visible, .tab:focus-visible, .btn-link:focus-visible, .account-button:focus-visible {
-  outline: 3px solid #E7A98F;
+  outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
 
@@ -189,7 +207,7 @@ dialog {
   padding: 28px 32px;
   width: min(420px, calc(100vw - 32px));
 }
-dialog::backdrop { background: rgba(43, 42, 40, .45); }
+dialog::backdrop { background: var(--backdrop); }
 
 .dialog-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px; }
 .dialog-head h2 { margin: 0; font-family: var(--font-display); font-weight: 600; font-size: 26px; }
@@ -203,8 +221,8 @@ dialog::backdrop { background: rgba(43, 42, 40, .45); }
 
 .message { margin: 0; font-size: 15px; }
 .message:empty { display: none; }
-.message.error { color: #9B2C1A; }
-.message.success { color: #3F5A2E; }
+.message.error { color: var(--error); }
+.message.success { color: var(--good); }
 
 [hidden] { display: none !important; }
 
@@ -219,7 +237,7 @@ dialog::backdrop { background: rgba(43, 42, 40, .45); }
 
 .toast {
   position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%);
-  background: var(--ink); color: #fff; padding: 12px 20px; border-radius: 24px;
+  background: var(--ink); color: var(--paper); padding: 12px 20px; border-radius: 24px;
   font-size: 15px; box-shadow: var(--shadow); z-index: 10; max-width: calc(100vw - 32px);
 }
 

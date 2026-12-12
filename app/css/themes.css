@@ -1,0 +1,85 @@
+/* Themes: each one changes only colors and fonts. Grandma's Kitchen is the default (css/base.css).
+   app/js/ui/theme.js sets <html data-theme="…"> and loads the theme's fonts.
+   Printing always uses the default look (.print-layout), so recipe cards and lists print on white. */
+
+/* ---------- Sweet Pink: bright, fun, a little glam ---------- */
+html[data-theme="pink"]:not(.print-layout) {
+  --paper: #FFF0F5; --card: #FFFFFF; --kraft: #FAD3E3; --line: #F7D9E7; --rule: #E0569B;
+  --accent: #D63A84; --accent-ink: #B02A6B; --ink: #3B2233; --ink-soft: #7A4C66; --border: #F1B9D2; --pen: #B02A6B;
+  --on-accent: #fff; --accent-hover: #B82D6F; --link-hover: #8E1F56; --focus: #F49AC1;
+  --hover: #FDE4EF; --tint: #FCE9F1; --tint-2: #FDEFF5; --selected: #FBD8E8; --divider: #F8E3EC; --tab-hover: #F7C4DA;
+  --done: #A07A8F; --stripe-a: #FAD3E3; --stripe-b: #F7C4DA; --shadow-rgb: 140, 40, 90;
+  --font-display: 'Playfair Display', Georgia, serif;
+  --font-body: 'Nunito', 'Helvetica Neue', Arial, sans-serif;
+  --font-label: 'Nunito', 'Helvetica Neue', Arial, sans-serif;
+}
+html[data-theme="pink"]:not(.print-layout) .label,
+html[data-theme="pink"]:not(.print-layout) .eyebrow { font-weight: 700; letter-spacing: .5px; }
+
+/* ---------- Chef's Table: dark, moody, high-end ---------- */
+html[data-theme="chef"]:not(.print-layout) {
+  color-scheme: dark;
+  --paper: #16181B; --card: #22252A; --kraft: #2E3238; --line: #2B2F35; --rule: #B8945B;
+  --accent: #B8945B; --accent-ink: #D9B77E; --ink: #ECE6DA; --ink-soft: #A9A296; --border: #3A3F46; --pen: #D9B77E;
+  --on-accent: #16181B; --accent-hover: #CBA66C; --link-hover: #EBCB93; --focus: #8C6E3E;
+  --hover: #2C3036; --tint: #2A2E33; --tint-2: #2C3036; --selected: #343A42; --divider: #2E3238; --tab-hover: #383D44;
+  --done: #6F6A62; --good: #9CC28A; --good-bg: #26332A; --error: #E58D7A;
+  --stripe-a: #2E3238; --stripe-b: #2A2D32; --backdrop: rgba(0, 0, 0, .6); --shadow-rgb: 0, 0, 0;
+  --font-display: 'Cormorant Garamond', Georgia, serif;
+  --font-body: 'Lora', Georgia, serif;
+  --font-label: 'Jost', 'Helvetica Neue', Arial, sans-serif;
+}
+html[data-theme="chef"]:not(.print-layout) .label,
+html[data-theme="chef"]:not(.print-layout) .eyebrow,
+html[data-theme="chef"]:not(.print-layout) .tab { text-transform: uppercase; letter-spacing: 1.5px; }
+html[data-theme="chef"]:not(.print-layout) .site-title,
+html[data-theme="chef"]:not(.print-layout) .recipe-title,
+html[data-theme="chef"]:not(.print-layout) h1, html[data-theme="chef"]:not(.print-layout) h2 { font-weight: 700; }
+
+/* ---------- Country Kitchen: saddle leather, denim and kraft ---------- */
+html[data-theme="country"]:not(.print-layout) {
+  font-synthesis-weight: none; /* the western heading font has one weight; don't fake a bold one */
+  --paper: #F3E7D3; --card: #FFF9EE; --kraft: #D9C3A0; --line: #E3D3BA; --rule: #2F4B6E;
+  --accent: #8B3E22; --accent-ink: #7A3219; --ink: #2E2118; --ink-soft: #6B5440; --border: #C9AE88; --pen: #2F4B6E;
+  --on-accent: #fff; --accent-hover: #74331B; --link-hover: #5E2814; --focus: #D49A72;
+  --hover: #F1E0CC; --tint: #EEDFC6; --tint-2: #F4E8D6; --selected: #E9D3B2; --divider: #EADBC4; --tab-hover: #CBB18A;
+  --done: #8A735C; --stripe-a: #D9C3A0; --stripe-b: #CFB58D; --shadow-rgb: 70, 45, 20;
+  --font-display: 'Rye', Georgia, serif;
+  --font-body: 'Bitter', Georgia, serif;
+  --font-label: 'Courier Prime', 'Courier New', monospace;
+}
+html[data-theme="country"]:not(.print-layout) .site-title { letter-spacing: .5px; }
+
+/* ---------- Simply Clean: light, airy, minimal ---------- */
+html[data-theme="clean"]:not(.print-layout) {
+  --paper: #F7F7F4; --card: #FFFFFF; --kraft: #ECEDE8; --line: transparent; --rule: #A8BBA9;
+  --accent: #3E5B47; --accent-ink: #2F4A38; --ink: #1F2421; --ink-soft: #69706B; --border: #DADDD6; --pen: #3E5B47;
+  --on-accent: #fff; --accent-hover: #314A3A; --link-hover: #22382A; --focus: #A9BFAE;
+  --hover: #F0F3EF; --tint: #F2F4F0; --tint-2: #F4F6F2; --selected: #E6ECE5; --divider: #EEF0EC; --tab-hover: #E3E6DF;
+  --done: #9AA19B; --stripe-a: #ECEDE8; --stripe-b: #E6E8E2; --shadow-rgb: 20, 30, 25;
+  --shadow: 0 1px 2px rgba(20, 30, 25, .06), 0 6px 18px rgba(20, 30, 25, .06);
+  --font-display: 'DM Sans', 'Helvetica Neue', Arial, sans-serif;
+  --font-body: 'DM Sans', 'Helvetica Neue', Arial, sans-serif;
+  --font-label: 'DM Sans', 'Helvetica Neue', Arial, sans-serif;
+}
+html[data-theme="clean"]:not(.print-layout) .label,
+html[data-theme="clean"]:not(.print-layout) .eyebrow { font-weight: 600; letter-spacing: .3px; }
+html[data-theme="clean"]:not(.print-layout) .site-header { border-bottom-style: solid; border-bottom-width: 1px; }
+html[data-theme="clean"]:not(.print-layout) .notes,
+html[data-theme="clean"]:not(.print-layout) .menu-list li,
+html[data-theme="clean"]:not(.print-layout) .notes-field { font-style: normal; }
+
+/* ---------- Theme picker (Account window) ---------- */
+.theme-picker { border: 0; margin: 0; padding: 0; display: grid; gap: 8px; }
+.theme-picker legend { padding: 0; margin-bottom: 6px; }
+.theme-option {
+  display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 8px 12px;
+  border: 1px solid var(--border); border-radius: 10px; cursor: pointer; background: var(--card);
+}
+.theme-option:has(input:checked) { border: 2px solid var(--accent); padding: 7px 11px; }
+.theme-option input { accent-color: var(--accent); width: 18px; height: 18px; margin: 0; }
+.theme-swatch { display: flex; flex-shrink: 0; border-radius: 6px; overflow: hidden; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .12); }
+.theme-swatch span { width: 14px; height: 30px; }
+.theme-name { display: flex; flex-direction: column; line-height: 1.25; }
+.theme-name strong { font-size: 15px; }
+.theme-name small { font-size: 13px; color: var(--ink-soft); }
