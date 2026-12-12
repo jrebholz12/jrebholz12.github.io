@@ -119,6 +119,21 @@ function renderAmounts() {
 
 $('[data-print]').addEventListener('click', () => window.print());
 
+// Before printing (the Print button or Ctrl+P): switch to the compact print layout and,
+// if the card is taller than one letter page, shrink it to fit.
+const PAGE_HEIGHT = 10 * 96; // 11in page minus 0.5in margins top and bottom, in CSS pixels
+window.addEventListener('beforeprint', () => {
+  const sheet = $('[data-recipe]');
+  document.documentElement.classList.add('print-layout');
+  sheet.style.zoom = '';
+  const height = sheet.getBoundingClientRect().height;
+  if (height > PAGE_HEIGHT) sheet.style.zoom = String(Math.max(0.7, (PAGE_HEIGHT - 8) / height));
+});
+window.addEventListener('afterprint', () => {
+  document.documentElement.classList.remove('print-layout');
+  $('[data-recipe]').style.zoom = '';
+});
+
 // ---------- Menu ----------
 
 function renderMenuControl() {

@@ -55,12 +55,28 @@
   .ingredients .amt { min-width: 84px; }
 }
 
+/* ---------- Printing: no photo, compact, sized to fit one page ----------
+   recipe.js adds .print-layout just before printing, measures the card at page width,
+   and shrinks it (never below 70%) if it would run onto a second page. */
+
+@page { size: letter; margin: 0.5in; }
+
+.print-layout body { background: #fff; }
+.print-layout .page { padding: 0; max-width: none; }
+.print-layout #site-header, .print-layout .no-print, .print-layout .recipe-photo-big,
+.print-layout [data-loading] { display: none !important; }
+.print-layout .recipe-sheet { display: block; width: 7.5in; box-shadow: none; border-radius: 0; background: #fff; }
+.print-layout .recipe-card-body {
+  border: 0; padding: 0; gap: 10px; background-image: none; border-top: 3px solid var(--rule); padding-top: 10px;
+}
+.print-layout .recipe-card-body h1 { font-size: 26pt; }
+.print-layout .recipe-meta { font-size: 10pt; }
+.print-layout .card-section { font-size: 15pt; line-height: 1.3; margin-bottom: 4px; }
+.print-layout .ingredients { columns: 2; column-gap: 0.4in; }
+.print-layout .ingredients li { font-size: 11pt; line-height: 1.45; break-inside: avoid; gap: 10px; }
+.print-layout .ingredients .amt { min-width: 0.95in; }
+.print-layout .notes { font-size: 12pt; line-height: 1.5; }
+
 @media print {
-  body { background: #fff; }
-  .page { padding: 0; }
-  #site-header, .no-print { display: none !important; }
-  .recipe-sheet { box-shadow: none; display: block; }
-  .recipe-photo-big { min-height: 0; height: 2.6in; }
-  .recipe-card-body { border: 0; padding: 16px 0 0; background-image: none; }
-  .ingredients li { line-height: 24px; break-inside: avoid; }
+  #site-header, .no-print, .recipe-photo-big { display: none !important; }
 }
