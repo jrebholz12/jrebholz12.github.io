@@ -28,8 +28,8 @@ html[data-theme="cottage"]:not(.print-layout) :is(.site-title, .recipe-title, .c
 }
 /* Recipe Box: black section headings, and a sage-green "+ New recipe card" to break up the lavender */
 html[data-theme="cottage"]:not(.print-layout) .section-title { color: #1E1A20; }
-html[data-theme="cottage"]:not(.print-layout) [data-new] { background: #9DB38F; border-color: #9DB38F; color: #1F2A1C; }
-html[data-theme="cottage"]:not(.print-layout) [data-new]:hover { background: #8BA47D; border-color: #8BA47D; color: #1F2A1C; }
+html[data-theme="cottage"]:not(.print-layout) :is([data-new], [data-to-cookbook]) { background: #9DB38F; border-color: #9DB38F; color: #1F2A1C; }
+html[data-theme="cottage"]:not(.print-layout) :is([data-new], [data-to-cookbook]):hover { background: #8BA47D; border-color: #8BA47D; color: #1F2A1C; }
 
 /* ---------- Sweet Pink: hot pink and black, bold and high-contrast ---------- */
 html[data-theme="pink"]:not(.print-layout) {
@@ -80,8 +80,8 @@ html[data-theme="country"]:not(.print-layout) {
   --font-label: 'Courier Prime', 'Courier New', monospace;
 }
 html[data-theme="country"]:not(.print-layout) .site-title { letter-spacing: .5px; }
-html[data-theme="country"]:not(.print-layout) [data-new] { background: #5E7040; border-color: #5E7040; color: #F8EBD3; }
-html[data-theme="country"]:not(.print-layout) [data-new]:hover { background: #4E5E35; border-color: #4E5E35; color: #F8EBD3; }
+html[data-theme="country"]:not(.print-layout) :is([data-new], [data-to-cookbook]) { background: #5E7040; border-color: #5E7040; color: #F8EBD3; }
+html[data-theme="country"]:not(.print-layout) :is([data-new], [data-to-cookbook]):hover { background: #4E5E35; border-color: #4E5E35; color: #F8EBD3; }
 html[data-theme="country"]:not(.print-layout) .tab { color: #2E1D12; }
 html[data-theme="country"]:not(.print-layout) .tab[aria-current="page"] { color: var(--on-accent); background: var(--accent); }
 /* A strand of barbed wire under the header instead of the dashed line */
