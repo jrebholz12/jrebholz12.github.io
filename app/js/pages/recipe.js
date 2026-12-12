@@ -4,6 +4,8 @@ import { initHeader, openSignIn, openSignUp } from '../ui/header.js';
 import { onUser } from '../auth.js';
 import { getProfile } from '../data/profile.js';
 import { boxFor } from '../data/family.js';
+import { canAddRecipe } from '../data/plan.js';
+import { openUpgrade } from '../ui/upgrade.js';
 import { sendRecipe, looksLikeEmail, normalEmail } from '../data/sharing.js';
 import { shareRecipe, unshareRecipe, shareLink, getSharedRecipe, saveSharedRecipe } from '../data/publicRecipes.js';
 import { getRecipe, safeUrl } from '../data/recipes.js';
@@ -418,6 +420,7 @@ $('[data-shared-signup]').addEventListener('click', () => {
 });
 
 async function saveShared() {
+  if (!(await canAddRecipe(user))) return openUpgrade('recipes');
   const button = $('[data-shared-save]');
   button.disabled = true;
   try {

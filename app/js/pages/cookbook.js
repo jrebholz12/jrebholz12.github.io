@@ -3,6 +3,8 @@
 import { initHeader, openSignIn, openSignUp } from '../ui/header.js';
 import { onUser, refreshVerified, sendVerification } from '../auth.js';
 import { listIncoming, acceptIncoming, declineIncoming } from '../data/sharing.js';
+import { planFor, refreshPlan, canAddRecipe } from '../data/plan.js';
+import { openUpgrade } from '../ui/upgrade.js';
 import { boxFor, myInvites, joinFamily, compareRecipes, bringRecipes, finishJoin, declineInvite, FamilyError } from '../data/family.js';
 import { unitLabel } from '../lib/units.js';
 import { listRecipes, safeUrl, copyLegacyRecipesOnce, addSampleRecipes } from '../data/recipes.js';
@@ -64,6 +66,7 @@ onUser(async (user) => {
   }
   await loadCookbook();
   loadInbox(user);
+  showPlanBanner(user);
 });
 
 async function loadCookbook() {
@@ -459,7 +462,9 @@ $('[data-install-dismiss]').addEventListener('click', () => {
 const VERIFY_DISMISSED = 'rebzlist.verifyDismissed';
 let inbox = [];
 
+let currentUserFromInbox = null;
 async function loadInbox(user) {
+  currentUserFromInbox = user;
   let verified = false;
   try {
     verified = await refreshVerified();
@@ -606,6 +611,7 @@ function button(label, className, onClick) {
 }
 
 async function saveIncoming(item, li) {
+  if (!(await canAddRecipe(currentUserFromInbox, recipes))) return openUpgrade('recipes');
   li.querySelectorAll('button').forEach((b) => { b.disabled = true; });
   try {
     const id = await acceptIncoming(uid, item);
@@ -736,3 +742,51 @@ function askAboutMatches(matches) {
     dialog.showModal();
   });
 }
+
+// ---------- RebzList Plus: after checkout, and near the end of the trial ----------
+
+const TRIAL_NOTE_KEY = 'rebzlist.trialNoteDay';
+async function showPlanBanner(user) {
+  const params = new URLSearchParams(location.search);
+  const banner = $('[data-plan-banner]');
+  const show = (title, sub, go = false) => {
+    $('[data-plan-banner-title]').textContent = title;
+    $('[data-plan-banner-sub]').textContent = sub;
+    $('[data-plan-banner-go]').hidden = !go;
+    banner.hidden = false;
+  };
+  if (params.has('upgraded')) {
+    history.replaceState(null, '', location.pathname);
+    show('Thank you! Welcome to RebzList Plus.', 'Finishing up your subscription…');
+    // Stripe tells RebzList in a few seconds; check until Plus shows up.
+    for (let i = 0; i < 10; i++) {
+      refreshPlan();
+      const plan = await planFor(user);
+      if (plan.kind === 'paid') {
+        show('Thank you! Welcome to RebzList Plus.', 'Photos, themes, the family box and unlimited cards are all yours. Manage it anytime from Account.');
+        return;
+      }
+      await new Promise((r) => setTimeout(r, 2000));
+    }
+    show('Thank you! Your payment went through.', 'Plus can take a minute to switch on. If it isn’t on soon, reload the page.');
+    return;
+  }
+  if (params.get('upgrade') === 'cancelled') {
+    history.replaceState(null, '', location.pathname);
+    return;
+  }
+  const plan = await planFor(user);
+  if (!plan?.live || !plan.isOwner || plan.kind !== 'trial' || plan.daysLeft > 3) return;
+  const today = new Date().toDateString();
+  try { if (localStorage.getItem(TRIAL_NOTE_KEY) === today) return; } catch { /* ignore */ }
+  show(
+    plan.daysLeft <= 1 ? 'Your Plus trial ends today' : `Your Plus trial ends in ${plan.daysLeft} days`,
+    'Keep photos, themes and the family box for $29 a year. Your recipes stay either way.',
+    true,
+  );
+}
+$('[data-plan-banner-go]').addEventListener('click', () => openUpgrade('plan'));
+$('[data-plan-banner-dismiss]').addEventListener('click', () => {
+  $('[data-plan-banner]').hidden = true;
+  try { localStorage.setItem(TRIAL_NOTE_KEY, new Date().toDateString()); } catch { /* ignore */ }
+});

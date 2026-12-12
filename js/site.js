@@ -36,6 +36,8 @@ if (footer) {
       <a href="./">Home</a>
       ${LINKS.map((l) => `<a href="${l.href}">${l.label}</a>`).join('')}
       <a href="app/">Open the app</a>
+      <a href="terms.html">Terms</a>
+      <a href="privacy.html">Privacy</a>
     </nav>
     <p>© ${new Date().getFullYear()} RebzList</p>`;
 }

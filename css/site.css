@@ -159,3 +159,29 @@
   .feature { flex-direction: column; gap: 10px; padding: 20px 20px 22px; }
   .lead { font-size: 17px; }
 }
+
+/* ---------- Pricing ---------- */
+.plans { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; align-items: start; }
+.plan-card {
+  position: relative; display: flex; flex-direction: column; gap: 10px;
+  background: var(--card); border-radius: 10px; border-top: 3px solid var(--rule); box-shadow: var(--shadow); padding: 28px;
+}
+.plan-card h2 { margin: 0; font-family: var(--font-display); font-weight: 600; font-size: 28px; }
+.plan-price { margin: 0; font-family: var(--font-display); font-weight: 600; font-size: 40px; color: var(--accent-ink); }
+.plan-price small { font-size: 18px; font-weight: 400; color: var(--ink-soft); }
+.plan-alt, .plan-for { margin: -6px 0 0; color: var(--ink-soft); }
+.plan-card ul { margin: 4px 0 12px; padding-left: 20px; line-height: 1.8; font-size: 17px; }
+.plan-card .btn { align-self: flex-start; }
+.plan-plus { border-top-color: var(--accent); }
+.plan-badge {
+  position: absolute; top: -14px; right: 20px; margin: 0; padding: 3px 12px; border-radius: 12px;
+  background: var(--accent); color: var(--on-accent); font-family: var(--font-label); font-size: 13px;
+}
+@media (max-width: 720px) { .plans { grid-template-columns: 1fr; } }
+
+/* ---------- Terms and Privacy ---------- */
+.legal { display: flex; flex-direction: column; gap: 12px; max-width: 760px; }
+.legal h2 { margin: 16px 0 0; font-family: var(--font-display); font-weight: 600; font-size: 24px; }
+.legal p, .legal li { font-size: 17px; line-height: 1.7; }
+.legal p { margin: 0; }
+.legal ul { margin: 0; padding-left: 22px; }

@@ -41,9 +41,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,400&family=Lora:ital,wght@0,400;0,600;1,400&family=Special+Elite&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../css/base.css?v=202612121450">
-  <link rel="stylesheet" href="css/themes.css?v=202612121450">
-  <link rel="stylesheet" href="css/cookbook.css?v=202612121450">
+  <link rel="stylesheet" href="../css/base.css?v=202612121504">
+  <link rel="stylesheet" href="css/themes.css?v=202612121504">
+  <link rel="stylesheet" href="css/cookbook.css?v=202612121504">
 </head>
 <body>
   <div class="page">
@@ -60,6 +60,18 @@
         <button class="btn btn-quiet" type="button" data-sign-up>Create an account</button>
       </div>
       <p class="muted">New here? <a href="../">See how RebzList works</a>.</p>
+    </section>
+
+    <!-- RebzList Plus: thank-you after checkout, and a reminder near the end of the free trial -->
+    <section class="install-banner plan-banner" data-plan-banner hidden aria-live="polite">
+      <div class="install-text">
+        <p class="install-title" data-plan-banner-title></p>
+        <p class="install-sub" data-plan-banner-sub></p>
+      </div>
+      <div class="install-actions">
+        <button class="btn" type="button" data-plan-banner-go hidden>See plans</button>
+        <button class="btn-link" type="button" data-plan-banner-dismiss>Close</button>
+      </div>
     </section>
 
     <!-- Phones only: suggest adding RebzList to the home screen -->
@@ -204,6 +216,6 @@
     </div>
   </dialog>
 
-  <script type="module" src="js/pages/cookbook.js?v=202612121450"></script>
+  <script type="module" src="js/pages/cookbook.js?v=202612121504"></script>
 </body>
 </html>

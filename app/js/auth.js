@@ -31,7 +31,7 @@ export function signIn(email, password) {
 // RebzList's own emails are sent by its server code (functions/). If that isn't reachable,
 // Firebase's built-in emails are used instead, so nobody is ever left without a link.
 let callables;
-async function callServer(name, data) {
+export async function callServer(name, data) {
   callables ||= import('https://www.gstatic.com/firebasejs/10.12.0/firebase-functions.js')
     .then(({ getFunctions, httpsCallable }) => ({ fns: getFunctions(app), httpsCallable }));
   const { fns, httpsCallable } = await callables;

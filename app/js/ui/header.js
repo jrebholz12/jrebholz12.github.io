@@ -6,6 +6,8 @@ import { getProfile, saveFamilyName, saveTheme } from '../data/profile.js';
 import { boxFor } from '../data/family.js';
 import { openFamilyDialog } from './familyDialog.js';
 import { myName, saveMyName } from '../data/me.js';
+import { planFor, openBillingPortal } from '../data/plan.js';
+import { openUpgrade } from './upgrade.js';
 import { THEMES, applyTheme, currentTheme } from './theme.js';
 import { canInstall, install, onInstallChange } from './install.js';
 
@@ -63,6 +65,7 @@ const TEMPLATE = `
     </div>
     <form class="dialog-form" data-account-form>
       <p class="message muted" data-account-email></p>
+      <div class="plan-box" data-plan-box hidden></div>
       <div class="stack">
         <label class="label" for="family-name">Family name, shown as “The ___ Family Cookbook”</label>
         <input class="field" id="family-name" maxlength="60" autocomplete="family-name">
@@ -168,6 +171,7 @@ export function initHeader() {
 
   // ----- Account -----
   let user = null;
+  let plan = null; // RebzList Plus status for this box
   const familyInput = $('#family-name');
   const accountMessage = $('[data-account-message]');
 
@@ -222,6 +226,13 @@ export function initHeader() {
     option.append(radio, swatch, name);
     picker.append(option);
     radio.addEventListener('change', async () => {
+      // Themes other than Classic are part of Plus.
+      if (theme.id !== 'classic' && plan && !plan.plus) {
+        syncPicker();
+        accountDialog.close();
+        openUpgrade('themes');
+        return;
+      }
       applyTheme(theme.id);
       if (user) {
         try { await saveTheme(user.uid, theme.id); } catch { /* still applied in this browser */ }
@@ -253,6 +264,53 @@ export function initHeader() {
     await signOutUser();
     accountDialog.close();
   });
+
+  // ----- The plan: shown at the top of Account once the paywall is on -----
+  const planBox = $('[data-plan-box]');
+  function renderPlan() {
+    planBox.hidden = !plan || !plan.live || plan.kind === 'unknown';
+    if (planBox.hidden) return;
+    const date = (d) => d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+    let title = '';
+    let text = '';
+    let action = null;
+    if (!plan.isOwner) {
+      title = plan.plus ? 'RebzList Plus' : 'Free plan';
+      text = plan.plus ? 'Your family box has Plus, so you get every feature.' : 'Your family box is on the Free plan. The box’s owner can upgrade it to Plus for everyone.';
+    } else if (plan.kind === 'founding') {
+      title = 'RebzList Plus · Founding family';
+      text = 'Thank you for being here from the start. Plus is free for you, for life.';
+    } else if (plan.kind === 'paid') {
+      title = `RebzList Plus · ${plan.interval === 'month' ? '$3.99 a month' : '$29 a year'}`;
+      const end = plan.until ? date(new Date(plan.until.getTime() - 3 * 86400000)) : '';
+      text = plan.cancelAtPeriodEnd ? `Cancelled. Plus stays on until ${end}.` : `Renews ${end}.`;
+      action = { label: 'Manage subscription', run: () => openBillingPortal().catch((e) => { console.error(e); showMessage(accountMessage, 'The subscription page couldn’t open just now. Try again.', 'error'); }) };
+    } else if (plan.kind === 'trial') {
+      title = 'RebzList Plus · Free trial';
+      text = `${plan.daysLeft} day${plan.daysLeft === 1 ? '' : 's'} left of your free trial. Keep Plus for $29 a year or $3.99 a month.`;
+      action = { label: 'Choose a plan', run: () => { accountDialog.close(); openUpgrade('plan'); } };
+    } else {
+      title = 'Free plan';
+      text = 'Up to 25 recipe cards, the menu and grocery list. Plus adds photos, themes, the family box and unlimited cards.';
+      action = { label: 'Upgrade to Plus', run: () => { accountDialog.close(); openUpgrade('plan'); } };
+    }
+    const name = Object.assign(document.createElement('p'), { className: 'plan-name', textContent: title });
+    const p = Object.assign(document.createElement('p'), { textContent: text });
+    planBox.replaceChildren(name, p);
+    if (action) {
+      const b = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-outline', textContent: action.label });
+      b.addEventListener('click', action.run);
+      planBox.append(b);
+    }
+    // Themes other than Classic carry a small "Plus" tag on the Free plan.
+    picker.querySelectorAll('.theme-option').forEach((option) => {
+      const id = option.querySelector('input').value;
+      option.querySelector('.plus-tag')?.remove();
+      if (!plan.plus && id !== 'classic') {
+        option.querySelector('.theme-name strong').append(Object.assign(document.createElement('span'), { className: 'plus-tag', textContent: 'Plus' }));
+      }
+    });
+  }
 
   function setTitle(name, remember = true) {
     const clean = (name || '').trim();
@@ -289,11 +347,17 @@ export function initHeader() {
       familyInput.value = familyName;
       $('#my-name').value = await myName();
       setTitle(familyName);
-      // A theme picked on another device comes along to this one.
-      if (theme && theme !== currentTheme()) {
-        applyTheme(theme);
+      plan = await planFor(user);
+      // A theme picked on another device comes along to this one (Classic without Plus).
+      const wanted = plan.plus ? theme : 'classic';
+      if (wanted && wanted !== currentTheme()) {
+        applyTheme(wanted);
+        syncPicker();
+      } else if (!plan.plus && currentTheme() !== 'classic') {
+        applyTheme('classic');
         syncPicker();
       }
+      renderPlan();
     } catch {
       setTitle('');
     }

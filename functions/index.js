@@ -155,3 +155,12 @@ exports.familyInviteEmail = onDocumentCreated({ document: 'familyInvites/{id}', 
     logger.error('Family invite email not sent', { id: event.params.id, error: String(error) });
   }
 });
+
+// ---------- RebzList Plus (plans and Stripe) ----------
+
+const billing = require('./billing');
+exports.startTrial = billing.startTrial;
+exports.checkPlan = billing.checkPlan;
+exports.createCheckout = billing.createCheckout;
+exports.createPortal = billing.createPortal;
+exports.stripeWebhook = billing.stripeWebhook;

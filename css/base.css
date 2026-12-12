@@ -276,3 +276,30 @@ dialog::backdrop { background: var(--backdrop); }
 .family-row.pending .family-who { color: var(--ink-soft); font-style: italic; }
 .family-tip { padding: 10px 0 0; font-size: 14px; font-style: italic; color: var(--ink-soft); }
 .family-hint { margin: 0; font-size: 14px; font-style: italic; color: var(--ink-soft); }
+
+/* ---------- RebzList Plus window ---------- */
+.upgrade-dialog { width: min(500px, calc(100vw - 24px)); }
+.upgrade-reason { margin: 0 0 12px; line-height: 1.5; }
+.upgrade-perks { margin: 0 0 16px; padding-left: 20px; line-height: 1.7; }
+.upgrade-choices { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+.upgrade-choice {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 2px; cursor: pointer; text-align: left;
+  padding: 14px 16px; border-radius: 10px; border: 2px solid var(--border); background: var(--card); color: var(--ink); font: inherit;
+}
+.upgrade-choice:first-child { border-color: var(--accent); }
+.upgrade-choice:hover, .upgrade-choice:focus-visible { background: var(--hover); border-color: var(--accent); }
+.upgrade-choice:disabled { opacity: .6; cursor: wait; }
+.upgrade-price { font-family: var(--font-display); font-weight: 600; font-size: 24px; color: var(--accent-ink); }
+.upgrade-price small { font-size: 15px; font-weight: 400; color: var(--ink-soft); }
+.upgrade-note { font-size: 14px; color: var(--ink-soft); }
+.upgrade-owner { margin: 0 0 12px; padding: 12px 14px; border-radius: 8px; background: var(--tint); line-height: 1.5; }
+.upgrade-fine { margin: 0 0 8px; font-size: 13px; color: var(--ink-soft); }
+@media (max-width: 480px) { .upgrade-choices { grid-template-columns: 1fr; } }
+.plus-tag {
+  display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 9px; vertical-align: middle;
+  font-family: var(--font-label); font-size: 11px; font-style: normal; letter-spacing: .3px;
+  background: var(--accent); color: var(--on-accent);
+}
+.plan-box { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border-radius: 8px; background: var(--tint); }
+.plan-box p { margin: 0; line-height: 1.45; }
+.plan-name { font-family: var(--font-display); font-weight: 600; font-size: 18px; }

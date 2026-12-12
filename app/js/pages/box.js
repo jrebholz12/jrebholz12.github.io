@@ -8,6 +8,9 @@ import { UNIT_SUGGESTIONS } from '../lib/units.js';
 import { shrinkPhoto, uploadPhoto, deletePhoto as deleteStoredPhoto, findImageFile, PhotoError } from '../data/photos.js';
 import { sharedPhotoPaths } from '../data/sharing.js';
 import { boxFor } from '../data/family.js';
+import { canAddRecipe } from '../data/plan.js';
+import { requirePlus, openUpgrade } from '../ui/upgrade.js';
+import { currentUser } from '../auth.js';
 import { updateSharedPage, removeSharedPage } from '../data/publicRecipes.js';
 
 initHeader();
@@ -216,8 +219,13 @@ function renderPhoto(status = '') {
 
 // ---------- Adding a photo: camera, file, drag and drop, paste ----------
 
-$('[data-photo-camera]').addEventListener('click', () => $('[data-photo-camera-input]').click());
-$('[data-photo-choose]').addEventListener('click', () => $('[data-photo-file-input]').click());
+// Taking and uploading photos is part of Plus (a web link works on every plan).
+$('[data-photo-camera]').addEventListener('click', async () => {
+  if (await requirePlus('photos')) $('[data-photo-camera-input]').click();
+});
+$('[data-photo-choose]').addEventListener('click', async () => {
+  if (await requirePlus('photos')) $('[data-photo-file-input]').click();
+});
 for (const input of [$('[data-photo-camera-input]'), $('[data-photo-file-input]')]) {
   input.addEventListener('change', () => {
     const file = findImageFile(input.files);
@@ -243,7 +251,7 @@ frameEl.addEventListener('drop', (event) => {
   event.preventDefault();
   frameEl.classList.remove('drag-over');
   const file = findImageFile(event.dataTransfer.files);
-  if (file) addPhoto(file);
+  if (file) requirePlus('photos').then((ok) => ok && addPhoto(file));
   else showMessage('Drop a picture file here (JPEG, PNG or a phone photo).', 'error');
 });
 
@@ -253,7 +261,7 @@ document.addEventListener('paste', (event) => {
   const file = findImageFile(event.clipboardData?.files);
   if (!file) return;
   event.preventDefault();
-  addPhoto(file);
+  requirePlus('photos').then((ok) => ok && addPhoto(file));
 });
 
 async function addPhoto(file) {
@@ -365,6 +373,12 @@ form.addEventListener('submit', async (event) => {
   if (!current.title.trim()) {
     showMessage('Give the card a title first.', 'error');
     form.elements.title.focus();
+    return;
+  }
+  // A new card on the Free plan: up to 25 (editing existing cards is always fine).
+  if (!current.id && !(await canAddRecipe(currentUser(), recipes))) {
+    showMessage('Your box is full on the Free plan (25 cards). Upgrade to Plus for unlimited cards; nothing you’ve saved is affected.', 'error');
+    openUpgrade('recipes');
     return;
   }
   const button = $('[data-save]');

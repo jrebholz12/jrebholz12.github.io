@@ -6,6 +6,7 @@ import {
 import { getProfile } from '../data/profile.js';
 import { looksLikeEmail, normalEmail } from '../data/sharing.js';
 import { myName } from '../data/me.js';
+import { requirePlus } from './upgrade.js';
 
 const CLOSE_ICON =
   '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
@@ -134,6 +135,8 @@ function rowButton(label, onClick) {
 
 async function onInvite(event) {
   event.preventDefault();
+  // The family box is part of Plus.
+  if (!(await requirePlus('family'))) return dialog.close();
   const email = normalEmail($('#family-email').value);
   if (!looksLikeEmail(email)) return message('Enter their email address, like sam@example.com.', 'error');
   if (email === normalEmail(user.email)) return message('That’s your own email. Enter the address of the person you’re inviting.', 'error');

@@ -12,6 +12,13 @@ service cloud.firestore {
       return signedIn() && (request.auth.uid == boxUid
         || (exists(householdPath(boxUid)) && request.auth.uid in get(householdPath(boxUid)).data.members));
     }
+    // Before launch everyone has every feature; after, the account needs RebzList Plus.
+    function plusOrNotLive(uid) {
+      let cfg = /databases/$(database)/documents/config/app;
+      let ent = /databases/$(database)/documents/entitlements/$(uid);
+      return !(exists(cfg) && get(cfg).data.get('paywallLive', false) == true)
+        || (exists(ent) && get(ent).data.plusUntil > request.time);
+    }
     function onlyMeAdded() {
       return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members', 'memberInfo'])
         && request.resource.data.members.toSet().difference(resource.data.members.toSet()) == [request.auth.uid].toSet()
@@ -65,7 +72,8 @@ service cloud.firestore {
         && request.resource.data.toEmail is string
         && request.resource.data.toEmail == request.resource.data.toEmail.lower()
         && id == request.auth.uid + '_' + request.resource.data.toEmail
-        && request.resource.data.keys().hasOnly(['ownerUid', 'toEmail', 'fromName', 'sentAt']);
+        && request.resource.data.keys().hasOnly(['ownerUid', 'toEmail', 'fromName', 'sentAt'])
+        && plusOrNotLive(request.auth.uid);
       allow list: if signedIn() && confirmed() && resource.data.toEmail == myEmail();
       allow get, delete: if signedIn() && (id.split('_')[0] == request.auth.uid
         || (confirmed() && resource.data.toEmail == myEmail()));
@@ -83,6 +91,16 @@ service cloud.firestore {
       allow get, delete: if signedIn() && (
         resource.data.fromUid == request.auth.uid
         || (confirmed() && resource.data.toEmail == myEmail()));
+    }
+
+    // RebzList Plus: written only by the server (functions/billing.js); the box's family can read it.
+    match /entitlements/{uid} {
+      allow get: if inBox(uid);
+    }
+
+    // The launch switch (paywallLive, foundingBefore): set by hand in the Firebase console.
+    match /config/{doc} {
+      allow get: if true;
     }
 
     // Share links: anyone with the link can open one page; the box's family manages it.
