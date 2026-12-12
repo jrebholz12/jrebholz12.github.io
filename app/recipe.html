@@ -41,16 +41,17 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,400&family=Lora:ital,wght@0,400;0,600;1,400&family=Special+Elite&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../css/base.css?v=202612121326">
-  <link rel="stylesheet" href="css/themes.css?v=202612121326">
-  <link rel="stylesheet" href="css/recipe.css?v=202612121326">
+  <link rel="stylesheet" href="../css/base.css?v=202612121334">
+  <link rel="stylesheet" href="css/themes.css?v=202612121334">
+  <link rel="stylesheet" href="css/recipe.css?v=202612121334">
 </head>
 <body>
   <div class="page">
     <header id="site-header" data-page="cookbook" data-keep-title></header>
 
     <main>
-      <a class="back-link no-print" href="./">← Back to the cookbook</a>
+      <a class="back-link no-print" href="./" data-back>← Back to the cookbook</a>
+      <p class="shared-banner no-print" data-shared-banner hidden></p>
       <p data-loading>Opening the recipe card…</p>
 
       <section class="card ruled" data-message hidden>
@@ -81,21 +82,69 @@
           <div class="recipe-buttons no-print">
             <div data-menu-control></div>
             <a class="btn btn-outline" data-edit href="#">Edit card</a>
-            <button class="btn btn-quiet" type="button" data-send-open>Send to someone</button>
+            <button class="btn" type="button" data-shared-save hidden>Save to my box</button>
+            <button class="btn btn-quiet" type="button" data-send-open>Share</button>
             <button class="btn btn-quiet" type="button" data-print>Print</button>
           </div>
         </div>
       </article>
+
+      <!-- Shared links: invite people who don't use RebzList yet -->
+      <section class="card shared-promo no-print" data-shared-promo hidden>
+        <h2>Keep your family’s recipes in one place</h2>
+        <p>RebzList is a recipe box, menu planner and grocery list in one. Save this recipe and start your own box for free.</p>
+        <div class="send-buttons">
+          <button class="btn" type="button" data-shared-signup>Save it to a free recipe box</button>
+          <a class="btn-link" href="../">See how RebzList works</a>
+        </div>
+      </section>
     </main>
   </div>
 
 
   <dialog class="send-dialog no-print" data-send aria-labelledby="send-title">
     <div class="dialog-head">
-      <h2 id="send-title">Send this recipe</h2>
+      <h2 id="send-title" data-share-heading>Share this recipe</h2>
       <button type="button" class="close-x" data-send-close aria-label="Close"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     </div>
-    <form class="dialog-form" data-send-form novalidate>
+    <div class="share-choose" data-share-choose>
+      <p class="send-what" data-share-what></p>
+      <button class="share-option" type="button" data-choose-send>
+        <span class="share-option-title">Send to someone</span>
+        <span class="share-option-sub">It shows up in their RebzList, ready to save.</span>
+      </button>
+      <button class="share-option" type="button" data-choose-link>
+        <span class="share-option-title">Share a link</span>
+        <span class="share-option-sub">Anyone with the link can see it, even without RebzList. Great for texts.</span>
+      </button>
+    </div>
+
+    <div class="link-panel" data-link-panel hidden>
+      <p class="send-what" data-link-what></p>
+      <div class="dialog-form" data-link-off>
+        <p class="send-hint">This makes a page anyone with the link can open. They can save a copy to their own RebzList. Turn the link off anytime.</p>
+        <div class="send-buttons">
+          <button class="btn" type="button" data-link-make>Create link</button>
+          <button class="btn-link" type="button" data-share-back>Back</button>
+        </div>
+      </div>
+      <div class="dialog-form" data-link-on hidden>
+        <label class="label" for="link-url">Link</label>
+        <input class="field link-field" id="link-url" readonly data-link-url>
+        <div class="send-buttons">
+          <button class="btn" type="button" data-link-copy>Copy link</button>
+          <button class="btn btn-outline" type="button" data-link-share hidden>Send…</button>
+        </div>
+        <p class="send-hint">Changes you make to this card show up on the page too.</p>
+        <div class="send-buttons">
+          <button class="btn-link" type="button" data-link-stop>Turn off link</button>
+          <button class="btn-link" type="button" data-share-back>Back</button>
+        </div>
+      </div>
+      <p class="message" data-link-message role="status"></p>
+    </div>
+
+    <form class="dialog-form" data-send-form novalidate hidden>
       <p class="send-what" data-send-what></p>
       <div class="stack">
         <label class="label" for="send-to">Their email</label>
@@ -114,7 +163,7 @@
       <p class="message" data-send-message role="status"></p>
       <div class="send-buttons">
         <button class="btn" type="submit" data-send-submit>Send recipe</button>
-        <button class="btn-link" type="button" data-send-close>Cancel</button>
+        <button class="btn-link" type="button" data-share-back>Back</button>
       </div>
     </form>
     <div class="send-done" data-send-done hidden>
@@ -126,6 +175,6 @@
     </div>
   </dialog>
 
-  <script type="module" src="js/pages/recipe.js?v=202612121326"></script>
+  <script type="module" src="js/pages/recipe.js?v=202612121334"></script>
 </body>
 </html>

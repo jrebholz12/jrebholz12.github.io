@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>A recipe for you · RebzList</title>
+  <!-- Short share links: rebzlist.com/r?id=… opens the shared recipe card. -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="RebzList">
+  <meta property="og:title" content="A recipe for you">
+  <meta property="og:description" content="Shared from a RebzList family recipe box. Tap to see the recipe.">
+  <meta property="og:image" content="https://rebzlist.com/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="favicon.ico">
+  <script>
+    var id = new URLSearchParams(location.search).get('id') || '';
+    location.replace('app/recipe.html?share=' + encodeURIComponent(id));
+  </script>
+</head>
+<body>
+  <p>Opening the recipe… <a href="app/">Continue to RebzList</a>.</p>
+</body>
+</html>

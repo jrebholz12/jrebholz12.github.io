@@ -7,6 +7,7 @@ import { parseIngredientLines } from '../lib/quantity.js';
 import { UNIT_SUGGESTIONS } from '../lib/units.js';
 import { shrinkPhoto, uploadPhoto, deletePhoto as deleteStoredPhoto, findImageFile, PhotoError } from '../data/photos.js';
 import { sharedPhotoPaths } from '../data/sharing.js';
+import { updateSharedPage, removeSharedPage } from '../data/publicRecipes.js';
 
 initHeader();
 
@@ -366,6 +367,15 @@ form.addEventListener('submit', async (event) => {
     if (before?.photoPath && before.photoPath !== current.photoPath) deletePhoto(before.photoPath);
     unsavedUploads.delete(current.photoPath);
     discardUnsavedUploads();
+    // A card with a share link: the shared page shows the edits too.
+    if (before?.shareId) {
+      try {
+        await updateSharedPage(uid, { ...current, id, shareId: before.shareId });
+        if (current.photoPath) keepPhotos.add(current.photoPath);
+      } catch (error) {
+        console.error('Shared page not updated', error);
+      }
+    }
     await refreshList();
     load(recipes.find((r) => r.id === id) || { ...current, id });
     showMessage('Saved.', 'success');
@@ -395,6 +405,7 @@ $('[data-delete]').addEventListener('click', async () => {
     const saved = recipes.find((r) => r.id === current.id);
     await deleteRecipe(uid, current.id);
     if (saved?.photoPath) deletePhoto(saved.photoPath);
+    if (saved?.shareId) removeSharedPage(saved.shareId).catch((error) => console.error('Shared page not removed', error));
     await refreshList();
     load(blankRecipe());
     toast('Card deleted.');

@@ -1,9 +1,10 @@
 // Recipe card page: read a recipe, add it to the menu, print it.
 
-import { initHeader, openSignIn } from '../ui/header.js';
+import { initHeader, openSignIn, openSignUp } from '../ui/header.js';
 import { onUser } from '../auth.js';
 import { getProfile } from '../data/profile.js';
 import { sendRecipe, looksLikeEmail, normalEmail } from '../data/sharing.js';
+import { shareRecipe, unshareRecipe, shareLink, getSharedRecipe, saveSharedRecipe } from '../data/publicRecipes.js';
 import { getRecipe, safeUrl } from '../data/recipes.js';
 import { getMenu, saveMenu } from '../data/menu.js';
 import { samplePhotoFor } from '../data/samples.js';
@@ -13,18 +14,23 @@ import { unitLabel } from '../lib/units.js';
 initHeader();
 
 const $ = (sel) => document.querySelector(sel);
-const id = new URLSearchParams(location.search).get('id');
+const params = new URLSearchParams(location.search);
+const id = params.get('id');
+const shareId = params.get('share'); // opened from a share link: anyone can view, signed in or not
 
 let uid = null;
 let user = null;
 let recipe = null;
 let menu = [];
+let sharedPage = null;     // the shared copy, when opened from a link
+let saveAfterSignIn = false;
 
 $('[data-sign-in]').addEventListener('click', openSignIn);
 
 onUser(async (signedIn) => {
   user = signedIn;
   uid = user?.uid ?? null;
+  if (shareId) return openShared();
   $('[data-loading]').hidden = true;
   if (!user) return showMessage('Recipe card', 'Sign in to see this recipe.', true);
   if (!id) return showMessage('No recipe picked', 'Go back to the cookbook and choose a recipe.');
@@ -98,14 +104,18 @@ function render() {
   }
   bits.forEach((b, i) => meta.append(...(i ? [' · ', b] : [b])));
 
-  $('[data-edit]').href = `box.html?id=${encodeURIComponent(recipe.id)}`;
+  if (sharedPage) {
+    renderSharedBits();
+  } else {
+    $('[data-edit]').href = `box.html?id=${encodeURIComponent(recipe.id)}`;
+  }
 
   // Notes
   $('[data-notes-wrap]').hidden = !recipe.notes;
   $('[data-notes]').textContent = recipe.notes || '';
 
   renderAmounts();
-  renderMenuControl();
+  if (!sharedPage) renderMenuControl();
 }
 
 function renderAmounts() {
@@ -191,27 +201,118 @@ const sendForm = $('[data-send-form]');
 const remember = (key, fallback) => { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; } };
 const store = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* private mode */ } };
 
-$('[data-send-open]').addEventListener('click', async () => {
+$('[data-send-open]').addEventListener('click', () => {
   if (!recipe || !user) return;
-  $('[data-send-what]').textContent = recipe.title;
-  $('#send-recent').replaceChildren(...remember(RECENT_KEY, []).map((e) => new Option(e)));
-  $('#send-note').value = '';
-  sendMessage('');
-  showSendForm(true);
+  $('[data-share-what]').textContent = recipe.title;
+  showStep('choose');
+  sendDialog.showModal();
+});
+
+function showStep(step) {
+  $('[data-share-choose]').hidden = step !== 'choose';
+  $('[data-link-panel]').hidden = step !== 'link';
+  sendForm.hidden = step !== 'send';
+  $('[data-send-done]').hidden = step !== 'done';
+  $('[data-share-heading]').textContent = { choose: 'Share this recipe', link: 'Share a link', send: 'Send to someone', done: 'Sent!' }[step];
+}
+sendDialog.querySelectorAll('[data-share-back]').forEach((b) => b.addEventListener('click', () => showStep('choose')));
+$('[data-choose-send]').addEventListener('click', () => openSendForm());
+$('[data-choose-link]').addEventListener('click', () => openLinkPanel());
+
+async function fromNameGuess() {
   let from = remember(FROM_KEY, '');
   if (!from) {
     const { familyName } = await getProfile(uid).catch(() => ({}));
     from = familyName ? `The ${familyName} family` : '';
   }
-  $('#send-from').value = from;
-  sendDialog.showModal();
-  $('#send-to').focus();
+  return from;
+}
+
+// ----- Share a link -----
+
+function openLinkPanel() {
+  $('[data-link-what]').textContent = recipe.title;
+  linkMessage('');
+  renderLinkState();
+  showStep('link');
+}
+
+function renderLinkState() {
+  const on = !!recipe.shareId;
+  $('[data-link-off]').hidden = on;
+  $('[data-link-on]').hidden = !on;
+  if (on) $('[data-link-url]').value = shareLink(recipe.shareId);
+  $('[data-link-share]').hidden = !navigator.share;
+}
+
+$('[data-link-make]').addEventListener('click', async () => {
+  const button = $('[data-link-make]');
+  button.disabled = true;
+  linkMessage('Making the link…');
+  try {
+    recipe.shareId = await shareRecipe(uid, recipe, await fromNameGuess());
+    linkMessage('');
+    renderLinkState();
+    $('[data-link-url]').select();
+  } catch (error) {
+    console.error(error);
+    linkMessage('The link couldn’t be made just now. Check your connection and try again.', 'error');
+  } finally {
+    button.disabled = false;
+  }
 });
+
+$('[data-link-copy]').addEventListener('click', async () => {
+  const url = $('[data-link-url]').value;
+  try {
+    await navigator.clipboard.writeText(url);
+    linkMessage('Link copied. Paste it into a text or email.', 'success');
+  } catch {
+    $('[data-link-url]').select();
+    linkMessage('Press Ctrl+C (or ⌘C) to copy the selected link.');
+  }
+});
+
+$('[data-link-share]').addEventListener('click', async () => {
+  try {
+    await navigator.share({ title: recipe.title, text: `Here’s my recipe for ${recipe.title}`, url: $('[data-link-url]').value });
+  } catch { /* closed the share sheet */ }
+});
+
+$('[data-link-stop]').addEventListener('click', async () => {
+  try {
+    await unshareRecipe(uid, recipe);
+    recipe.shareId = '';
+    renderLinkState();
+    linkMessage('Link turned off. Anyone who opens the old link sees that it isn’t shared anymore.', 'success');
+  } catch (error) {
+    console.error(error);
+    linkMessage('Couldn’t turn the link off just now. Try again.', 'error');
+  }
+});
+
+function linkMessage(text, kind = '') {
+  const el = $('[data-link-message]');
+  el.textContent = text;
+  el.className = `message ${kind}`.trim();
+}
+
+// ----- Send to someone -----
+
+async function openSendForm() {
+  $('[data-send-what]').textContent = recipe.title;
+  $('#send-recent').replaceChildren(...remember(RECENT_KEY, []).map((e) => new Option(e)));
+  $('#send-note').value = '';
+  sendMessage('');
+  showStep('send');
+  $('#send-from').value = await fromNameGuess();
+  $('#send-to').focus();
+}
 
 sendDialog.querySelectorAll('[data-send-close]').forEach((b) => b.addEventListener('click', () => sendDialog.close()));
 $('[data-send-again]').addEventListener('click', () => {
   $('#send-to').value = '';
-  showSendForm(true);
+  showStep('send');
   $('#send-to').focus();
 });
 
@@ -230,7 +331,7 @@ sendForm.addEventListener('submit', async (event) => {
     store(FROM_KEY, fromName);
     store(RECENT_KEY, [to, ...remember(RECENT_KEY, []).filter((e) => e !== to)].slice(0, 8));
     $('[data-send-done-text]').textContent = `Sent “${recipe.title}” to ${to}.`;
-    showSendForm(false);
+    showStep('done');
   } catch (error) {
     console.error(error);
     sendMessage('It couldn’t be sent just now. Check your connection and try again.', 'error');
@@ -239,15 +340,96 @@ sendForm.addEventListener('submit', async (event) => {
   }
 });
 
-function showSendForm(show) {
-  sendForm.hidden = !show;
-  $('[data-send-done]').hidden = show;
-  if (show) sendMessage('');
-}
 
 function sendMessage(text, kind = '', focus = '') {
   const el = $('[data-send-message]');
   el.textContent = text;
   el.className = `message ${kind}`.trim();
   if (focus) $(focus).focus();
+}
+
+// ---------- Opened from a share link ----------
+
+async function openShared() {
+  if (!sharedPage) {
+    try {
+      sharedPage = await getSharedRecipe(shareId);
+    } catch (error) {
+      console.error(error);
+      $('[data-loading]').hidden = true;
+      return showMessage('Couldn’t open this recipe', 'Check your connection and reload the page.');
+    }
+    $('[data-loading]').hidden = true;
+    if (!sharedPage) {
+      showMessage('This recipe isn’t shared anymore', 'The person who shared it turned the link off. Ask them to send it again.');
+      $('[data-back]').textContent = '← About RebzList';
+      $('[data-back]').href = '../';
+      return;
+    }
+    recipe = { ...sharedPage.recipe, id: null };
+    render();
+  } else {
+    renderSharedBits();
+  }
+  if (user && saveAfterSignIn) {
+    saveAfterSignIn = false;
+    saveShared();
+  }
+}
+
+function renderSharedBits() {
+  const own = user && user.uid === sharedPage.ownerUid;
+  $('[data-edit]').hidden = true;
+  $('[data-menu-control]').hidden = true;
+  $('[data-send-open]').hidden = true;
+  $('[data-shared-save]').hidden = own;
+  $('[data-shared-promo]').hidden = !!user;
+  const back = $('[data-back]');
+  back.textContent = user ? '← Your cookbook' : '← About RebzList';
+  back.href = user ? './' : '../';
+  const banner = $('[data-shared-banner]');
+  banner.hidden = false;
+  banner.replaceChildren();
+  if (own) {
+    banner.append('This is the page people see when you share this recipe’s link.');
+  } else {
+    banner.append('A recipe shared by ');
+    const who = document.createElement('strong');
+    who.textContent = sharedPage.fromName || 'a RebzList family';
+    banner.append(who, ' from their RebzList recipe box.');
+  }
+}
+
+$('[data-shared-save]').addEventListener('click', () => {
+  if (!user) {
+    saveAfterSignIn = true;
+    return openSignUp();
+  }
+  saveShared();
+});
+$('[data-shared-signup]').addEventListener('click', () => {
+  saveAfterSignIn = true;
+  openSignUp();
+});
+
+async function saveShared() {
+  const button = $('[data-shared-save]');
+  button.disabled = true;
+  try {
+    const newId = await saveSharedRecipe(uid, sharedPage);
+    const banner = $('[data-shared-banner]');
+    banner.replaceChildren();
+    banner.classList.add('shared-done');
+    banner.append(`Saved “${recipe.title}” to your box. `);
+    const open = document.createElement('a');
+    open.href = `recipe.html?id=${encodeURIComponent(newId)}`;
+    open.textContent = 'Open your copy';
+    banner.append(open);
+    button.hidden = true;
+    banner.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  } catch (error) {
+    console.error(error);
+    button.disabled = false;
+    $('[data-shared-banner]').textContent = 'Couldn’t save it just now. Check your connection and try again.';
+  }
 }
