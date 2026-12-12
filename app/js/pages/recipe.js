@@ -23,6 +23,7 @@ let uid = null;
 let user = null;
 let recipe = null;
 let menu = [];
+let inFamily = false;     // several people share this box: show who added the card
 let sharedPage = null;     // the shared copy, when opened from a link
 let saveAfterSignIn = false;
 
@@ -30,7 +31,9 @@ $('[data-sign-in]').addEventListener('click', openSignIn);
 
 onUser(async (signedIn) => {
   user = signedIn;
-  uid = user ? (await boxFor(user)).boxUid : null; // in a family box, the shared box
+  const box = user ? await boxFor(user) : null;
+  uid = box?.boxUid ?? null; // in a family box, the shared box
+  inFamily = (box?.household?.members?.length || 0) > 1;
   if (shareId) return openShared();
   $('[data-loading]').hidden = true;
   if (!user) return showMessage('Recipe card', 'Sign in to see this recipe.', true);
@@ -103,6 +106,7 @@ function render() {
     }
     bits.push(from);
   }
+  if (inFamily && !sharedPage && recipe.addedBy?.name) bits.push(document.createTextNode(`added by ${recipe.addedBy.name}`));
   bits.forEach((b, i) => meta.append(...(i ? [' · ', b] : [b])));
 
   if (sharedPage) {

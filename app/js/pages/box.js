@@ -2,7 +2,7 @@
 
 import { initHeader, openSignIn } from '../ui/header.js';
 import { onUser } from '../auth.js';
-import { listRecipes, saveRecipe, deleteRecipe, cleanRecipe, safeUrl, copyLegacyRecipesOnce } from '../data/recipes.js';
+import { listRecipes, saveRecipe, deleteRecipe, cleanRecipe, safeUrl, copyLegacyRecipesOnce, listDeleted, restoreRecipe, clearOldDeleted } from '../data/recipes.js';
 import { parseIngredientLines } from '../lib/quantity.js';
 import { UNIT_SUGGESTIONS } from '../lib/units.js';
 import { shrinkPhoto, uploadPhoto, deletePhoto as deleteStoredPhoto, findImageFile, PhotoError } from '../data/photos.js';
@@ -24,6 +24,7 @@ let current = blankRecipe(); // the card in the editor
 let savedSnapshot = '';    // what `current` looked like when last loaded or saved
 let unsavedUploads = new Set(); // photos uploaded for the open card but not saved with it yet
 let photoBusy = false;
+let inFamily = false; // several people share this box: show who added and edited cards
 let keepPhotos = new Set(); // photos also showing in someone else's box (sent to them), never deleted
 
 /** Deletes a stored photo unless it was sent to someone along with a recipe. */
@@ -51,9 +52,12 @@ onUser(async (user) => {
     console.error('Copying old recipes failed', error);
     toast('Your old recipes couldn’t be copied over yet. They’re safe; try reloading.');
   }
-  uid = (await boxFor(user)).boxUid; // in a family box, the shared box
+  const box = await boxFor(user);
+  uid = box.boxUid; // in a family box, the shared box
+  inFamily = (box.household?.members?.length || 0) > 1;
   keepPhotos = await sharedPhotoPaths(uid);
   await refreshList();
+  tidyDeleted();
   const params = new URLSearchParams(location.search);
   const wanted = params.get('id') && recipes.find((r) => r.id === params.get('id'));
   load(wanted || blankRecipe());
@@ -141,7 +145,7 @@ function load(recipe) {
   });
   for (const f of fields) form.elements[f].value = current[f] ?? '';
   $('[data-editor-title]').textContent = current.id ? current.title : 'New recipe card';
-  $('[data-edited]').textContent = editedText(recipe.updatedAt);
+  $('[data-edited]').textContent = editedText(recipe);
   $('[data-delete]').hidden = !current.id;
   $('[data-view]').hidden = !current.id;
   if (current.id) $('[data-view]').href = `recipe.html?id=${encodeURIComponent(current.id)}`;
@@ -155,10 +159,17 @@ function load(recipe) {
   savedSnapshot = snapshot();
 }
 
-function editedText(ts) {
-  const date = ts?.toDate?.();
-  if (!date) return '';
-  return `Last edited ${date.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}`;
+function editedText(recipe) {
+  const date = recipe.updatedAt?.toDate?.();
+  const when = date ? date.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : '';
+  if (!inFamily) return when ? `Last edited ${when}` : '';
+  // In a family box: who added the card, and who changed it last.
+  const added = recipe.addedBy?.name ? `Added by ${recipe.addedBy.name}` : '';
+  const edited = recipe.editedBy?.name && recipe.editedBy.uid !== recipe.addedBy?.uid
+    ? `edited by ${recipe.editedBy.name}${when ? ` ${when}` : ''}`
+    : when ? `last edited ${when}` : '';
+  const text = [added, edited].filter(Boolean).join(' · ');
+  return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
 // ---------- Fields ----------
@@ -399,23 +410,120 @@ $('[data-delete]').addEventListener('click', async () => {
   if (!current.id) return;
   const ok = await confirmDialog({
     title: 'Delete this card?',
-    text: `“${current.title}” will be removed from your recipe box. This can’t be undone.`,
+    text: `“${current.title}” moves to Recently deleted, where it can be restored for 30 days.`,
     yes: 'Delete card',
   });
   if (!ok) return;
   try {
     const saved = recipes.find((r) => r.id === current.id);
     await deleteRecipe(uid, current.id);
-    if (saved?.photoPath) deletePhoto(saved.photoPath);
+    // Its share link stops working; the photo stays until the card is gone for good.
     if (saved?.shareId) removeSharedPage(saved.shareId).catch((error) => console.error('Shared page not removed', error));
     await refreshList();
+    refreshTrashButton();
     load(blankRecipe());
-    toast('Card deleted.');
+    toast(`Deleted “${saved?.title || 'the card'}”.`, { label: 'Undo', run: () => undoDelete(saved.id) });
   } catch (error) {
     console.error(error);
     showMessage('Couldn’t delete just now. Try again.', 'error');
   }
 });
+
+// ---------- Recently deleted ----------
+
+async function undoDelete(id) {
+  try {
+    await restoreRecipe(uid, id);
+    await refreshList();
+    refreshTrashButton();
+    const back = recipes.find((r) => r.id === id);
+    if (back) switchTo(back);
+    toast(`Restored “${back?.title || 'the card'}”.`);
+  } catch (error) {
+    console.error(error);
+    toast('Couldn’t restore it just now. Try again from Recently deleted.');
+  }
+}
+
+async function refreshTrashButton() {
+  try {
+    const deleted = await listDeleted(uid);
+    $('[data-trash-open]').hidden = !deleted.length;
+    $('[data-trash-open]').textContent = `Recently deleted (${deleted.length})`;
+    return deleted;
+  } catch (error) {
+    console.error('Couldn’t check Recently deleted', error);
+    return [];
+  }
+}
+
+// Cards deleted over 30 days ago go for good, with their photos.
+async function tidyDeleted() {
+  try {
+    const old = await clearOldDeleted(uid);
+    for (const r of old) if (r.photoPath) deletePhoto(r.photoPath);
+  } catch (error) {
+    console.error('Old deleted cards not cleared', error);
+  }
+  refreshTrashButton();
+}
+
+const trashDialog = $('[data-trash]');
+$('[data-trash-open]').addEventListener('click', async () => {
+  $('[data-trash-message]').textContent = '';
+  await renderTrash();
+  trashDialog.showModal();
+});
+$('[data-trash-close]').addEventListener('click', () => trashDialog.close());
+
+async function renderTrash() {
+  const deleted = await refreshTrashButton();
+  const list = $('[data-trash-list]');
+  if (!deleted.length) {
+    const p = document.createElement('p');
+    p.className = 'hint';
+    p.textContent = 'Nothing here right now.';
+    return list.replaceChildren(p);
+  }
+  list.replaceChildren(...deleted.map((r) => {
+    const li = document.createElement('li');
+    li.className = 'trash-row';
+    const text = document.createElement('div');
+    const title = document.createElement('p');
+    title.className = 'trash-title';
+    title.textContent = r.title || 'Untitled card';
+    const when = document.createElement('p');
+    when.className = 'trash-when';
+    const date = r.deletedAt?.toDate?.();
+    const left = date ? Math.max(0, 30 - Math.floor((Date.now() - date.getTime()) / 86400000)) : 30;
+    when.textContent = [
+      date ? `Deleted ${date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}` : 'Deleted',
+      inFamily && r.deletedBy?.name ? `by ${r.deletedBy.name}` : '',
+    ].filter(Boolean).join(' ') + ` · ${left} day${left === 1 ? '' : 's'} left`;
+    text.append(title, when);
+    const restore = document.createElement('button');
+    restore.type = 'button';
+    restore.className = 'btn btn-outline';
+    restore.textContent = 'Restore';
+    restore.addEventListener('click', async () => {
+      restore.disabled = true;
+      try {
+        await restoreRecipe(uid, r.id);
+        await refreshList();
+        await renderTrash();
+        $('[data-trash-message]').className = 'message success';
+        $('[data-trash-message]').textContent = `Restored “${r.title}”. It’s back in your box.`;
+      } catch (error) {
+        console.error(error);
+        restore.disabled = false;
+        $('[data-trash-message]').className = 'message error';
+        $('[data-trash-message]').textContent = 'Couldn’t restore it just now. Try again.';
+      }
+    });
+    li.append(text, restore);
+    return li;
+  }));
+}
 
 // Warn before closing the tab with unsaved changes.
 window.addEventListener('beforeunload', (event) => {
@@ -438,15 +546,23 @@ function showMessage(text, kind = '') {
 }
 
 let toastTimer;
-function toast(text) {
+function toast(text, action = null) {
   document.querySelector('.toast')?.remove();
   const el = document.createElement('div');
   el.className = 'toast';
   el.setAttribute('role', 'status');
   el.textContent = text;
+  if (action) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'toast-action';
+    b.textContent = action.label;
+    b.addEventListener('click', () => { el.remove(); action.run(); });
+    el.append(b);
+  }
   document.body.append(el);
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.remove(), 5000);
+  toastTimer = setTimeout(() => el.remove(), action ? 10000 : 5000);
 }
 
 function confirmDialog({ title, text, yes }) {

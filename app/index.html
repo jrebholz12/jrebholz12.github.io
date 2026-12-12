@@ -41,9 +41,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,400&family=Lora:ital,wght@0,400;0,600;1,400&family=Special+Elite&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../css/base.css?v=202612121403">
-  <link rel="stylesheet" href="css/themes.css?v=202612121403">
-  <link rel="stylesheet" href="css/cookbook.css?v=202612121403">
+  <link rel="stylesheet" href="../css/base.css?v=202612121450">
+  <link rel="stylesheet" href="css/themes.css?v=202612121450">
+  <link rel="stylesheet" href="css/cookbook.css?v=202612121450">
 </head>
 <body>
   <div class="page">
@@ -181,6 +181,15 @@
   </div>
 
 
+  <dialog class="dupes-dialog" data-dupes aria-labelledby="dupes-title">
+    <div class="dialog-head"><h2 id="dupes-title">Already in the family box</h2></div>
+    <p class="dupes-intro" data-dupes-intro></p>
+    <ul class="dupes-list" data-dupes-list></ul>
+    <div class="inbox-actions">
+      <button class="btn" type="button" data-dupes-go>Join family box</button>
+    </div>
+  </dialog>
+
   <dialog class="inbox-preview" data-inbox-preview aria-labelledby="preview-title">
     <div class="dialog-head">
       <h2 id="preview-title" data-preview-title></h2>
@@ -195,6 +204,6 @@
     </div>
   </dialog>
 
-  <script type="module" src="js/pages/cookbook.js?v=202612121403"></script>
+  <script type="module" src="js/pages/cookbook.js?v=202612121450"></script>
 </body>
 </html>

@@ -5,6 +5,7 @@ import { onUser, signIn, signUp, resetPassword, signOutUser, friendlyError } fro
 import { getProfile, saveFamilyName, saveTheme } from '../data/profile.js';
 import { boxFor } from '../data/family.js';
 import { openFamilyDialog } from './familyDialog.js';
+import { myName, saveMyName } from '../data/me.js';
 import { THEMES, applyTheme, currentTheme } from './theme.js';
 import { canInstall, install, onInstallChange } from './install.js';
 
@@ -65,6 +66,10 @@ const TEMPLATE = `
       <div class="stack">
         <label class="label" for="family-name">Family name, shown as “The ___ Family Cookbook”</label>
         <input class="field" id="family-name" maxlength="60" autocomplete="family-name">
+      </div>
+      <div class="stack">
+        <label class="label" for="my-name">Your name, shown as “Added by ___” in a family box</label>
+        <input class="field" id="my-name" maxlength="40" autocomplete="given-name" placeholder="Mom, Dad, Jane…">
       </div>
       <p class="message" data-account-message role="status"></p>
       <button class="btn" type="submit">Save</button>
@@ -180,7 +185,9 @@ export function initHeader() {
   $('[data-account-form]').addEventListener('submit', async (event) => {
     event.preventDefault();
     try {
-      await saveFamilyName((await boxFor(user)).boxUid, familyInput.value);
+      const box = await boxFor(user);
+      await saveFamilyName(box.boxUid, familyInput.value);
+      await saveMyName($('#my-name').value, box.household ? box.boxUid : '');
       setTitle(familyInput.value);
       accountDialog.close();
     } catch {
@@ -280,6 +287,7 @@ export function initHeader() {
         box.boxUid === user.uid ? getProfile(user.uid) : getProfile(box.boxUid),
       ]);
       familyInput.value = familyName;
+      $('#my-name').value = await myName();
       setTitle(familyName);
       // A theme picked on another device comes along to this one.
       if (theme && theme !== currentTheme()) {

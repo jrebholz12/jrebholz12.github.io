@@ -19,6 +19,7 @@ import {
 } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
 import { listRecipes, saveRecipe } from './recipes.js';
 import { normalEmail } from './sharing.js';
+import { myName } from './me.js';
 
 export const MAX_FAMILY = 6;
 const householdRef = (ownerUid) => doc(db, 'households', ownerUid);
@@ -74,7 +75,7 @@ export async function inviteToFamily(user, email, fromName) {
     household = {
       ownerUid: user.uid,
       members: [user.uid],
-      memberInfo: { [user.uid]: { email: normalEmail(user.email) } },
+      memberInfo: { [user.uid]: { email: normalEmail(user.email), name: await myName() } },
       pending: {},
       createdAt: serverTimestamp(),
     };
@@ -111,32 +112,57 @@ export async function myInvites(user) {
   return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
 }
 
-/** Joins the family box. Optionally copies this person's own recipes into it first. */
-export async function joinFamily(user, invite, { bringRecipes = false } = {}) {
+/**
+ * Joining happens in steps, so the person can be asked about recipes with the same name:
+ *   joinFamily → compareRecipes → bringRecipes → finishJoin.
+ * Each step can be run again safely if the page was closed partway.
+ */
+export async function joinFamily(user, invite) {
   const box = await boxFor(user);
   if (box.role === 'owner' && box.household && box.household.members.length > 1) {
     throw new FamilyError('You already share your own box with family. Remove them first, then join this one.');
   }
   const owner = invite.ownerUid;
-  await updateDoc(householdRef(owner), {
-    members: arrayUnion(user.uid),
-    [`memberInfo.${user.uid}`]: { email: normalEmail(user.email) },
-  });
-  let copied = 0;
-  if (bringRecipes) {
-    const mine = await listRecipes(user.uid);
-    for (const recipe of mine) {
-      if (recipe.sample) continue;
-      const { id, shareId, ...rest } = recipe; // the copy is new: no old id or share link
-      await saveRecipe(owner, rest);
-      copied += 1;
-    }
+  let already = false;
+  try {
+    const snap = await getDoc(householdRef(owner));
+    already = snap.exists() && (snap.data().members || []).includes(user.uid);
+  } catch { /* can't read it until joined */ }
+  if (!already) {
+    await updateDoc(householdRef(owner), {
+      members: arrayUnion(user.uid),
+      [`memberInfo.${user.uid}`]: { email: normalEmail(user.email), name: await myName() },
+    });
   }
-  await setDoc(profileRef(user.uid), { boxUid: owner }, { merge: true });
+}
+
+const sameName = (title) => String(title ?? '').trim().toLowerCase().replace(/\s+/g, ' ');
+
+/** This person's own recipes, split into new ones and ones whose name is already in the family box. */
+export async function compareRecipes(user, ownerUid) {
+  const [mine, theirs] = await Promise.all([listRecipes(user.uid), listRecipes(ownerUid)]);
+  const names = new Map(theirs.map((r) => [sameName(r.title), r]));
+  const own = mine.filter((r) => !r.sample);
+  return {
+    fresh: own.filter((r) => !names.has(sameName(r.title))),
+    matches: own.filter((r) => names.has(sameName(r.title))),
+  };
+}
+
+/** Copies recipes into the family box as new cards. Returns how many. */
+export async function bringRecipes(ownerUid, recipes) {
+  for (const recipe of recipes) {
+    const { id, shareId, addedBy, editedBy, ...rest } = recipe; // a new card: no old id, link or names
+    await saveRecipe(ownerUid, rest);
+  }
+  return recipes.length;
+}
+
+/** Switches this login to the family box and clears the invitation. */
+export async function finishJoin(user, invite) {
+  await setDoc(profileRef(user.uid), { boxUid: invite.ownerUid }, { merge: true });
   await deleteDoc(doc(db, 'familyInvites', invite.id));
-  // The owner's list of open invitations is theirs to tidy; it clears when they next look.
   refreshBox();
-  return copied;
 }
 
 export function declineInvite(invite) {

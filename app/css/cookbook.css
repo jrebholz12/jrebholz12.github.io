@@ -34,6 +34,14 @@
 .inbox-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; }
 .inbox-actions .btn { min-height: 40px; padding: 0 18px; font-size: 15px; }
 .inbox-done { margin: 0; font-size: 15px; color: var(--good); }
+.dupes-dialog { width: min(520px, calc(100vw - 24px)); max-height: 85vh; }
+.dupes-intro { margin: 0 0 12px; line-height: 1.5; }
+.dupes-list { list-style: none; margin: 0 0 16px; padding: 0; max-height: 50vh; overflow-y: auto; }
+.dupe-row { padding: 10px 0; border-bottom: 1px solid var(--line); }
+.dupe-name { margin: 0 0 6px; font-family: var(--font-display); font-style: italic; font-size: 18px; color: var(--pen); overflow-wrap: anywhere; }
+.dupe-choices { display: flex; flex-wrap: wrap; gap: 6px 20px; }
+.dupe-choices label { display: flex; align-items: center; gap: 8px; font-size: 15px; cursor: pointer; min-height: 32px; }
+.dupe-choices input { width: 18px; height: 18px; accent-color: var(--accent); }
 .family-invite-item { flex-direction: column; align-items: flex-start; gap: 10px; }
 .family-invite-text { margin: 0; line-height: 1.5; }
 .family-invite-sub { margin: 0; font-size: 15px; color: var(--ink-soft); }

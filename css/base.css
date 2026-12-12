@@ -236,6 +236,7 @@ dialog::backdrop { background: var(--backdrop); }
 /* ---------- Short messages that pop up and fade ---------- */
 
 .toast {
+  display: flex; align-items: center;
   position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%);
   background: var(--ink); color: var(--paper); padding: 12px 20px; border-radius: 24px;
   font-size: 15px; box-shadow: var(--shadow); z-index: 10; max-width: calc(100vw - 32px);
@@ -273,4 +274,5 @@ dialog::backdrop { background: var(--backdrop); }
 .family-who { min-width: 0; overflow-wrap: anywhere; }
 .family-who small { color: var(--ink-soft); }
 .family-row.pending .family-who { color: var(--ink-soft); font-style: italic; }
+.family-tip { padding: 10px 0 0; font-size: 14px; font-style: italic; color: var(--ink-soft); }
 .family-hint { margin: 0; font-size: 14px; font-style: italic; color: var(--ink-soft); }

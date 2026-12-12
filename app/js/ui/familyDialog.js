@@ -5,6 +5,7 @@ import {
 } from '../data/family.js';
 import { getProfile } from '../data/profile.js';
 import { looksLikeEmail, normalEmail } from '../data/sharing.js';
+import { myName } from '../data/me.js';
 
 const CLOSE_ICON =
   '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
@@ -78,7 +79,8 @@ async function render() {
     li.className = 'family-row';
     const who = document.createElement('span');
     who.className = 'family-who';
-    who.textContent = info[uid]?.email || 'Family member';
+    // Their name if they've added one in Account, with the email to tell people apart.
+    who.textContent = info[uid]?.name ? `${info[uid].name} · ${info[uid].email || ''}` : info[uid]?.email || 'Family member';
     const tags = [];
     if (uid === user.uid) tags.push('you');
     if (uid === box.boxUid) tags.push('owner');
@@ -109,6 +111,13 @@ async function render() {
     return li;
   });
   $('[data-family-list]').replaceChildren(...rows, ...waiting);
+  // A nudge to add a name, so cards can say who added them.
+  if ((members.length > 1 || pending.length) && !(await myName())) {
+    const tip = document.createElement('li');
+    tip.className = 'family-tip';
+    tip.textContent = 'Tip: add your name in Account so cards show who added them.';
+    $('[data-family-list]').append(tip);
+  }
   $('[data-family-list]').hidden = members.length < 2 && !pending.length;
   $('[data-family-form]').hidden = box.role !== 'owner' || members.length + pending.length >= MAX_FAMILY;
   $('[data-family-leave]').hidden = box.role !== 'member';

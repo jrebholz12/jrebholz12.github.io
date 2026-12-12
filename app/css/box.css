@@ -79,6 +79,17 @@
 .quick-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
 .hint { font-size: 14px; font-style: italic; color: var(--ink-soft); margin: 0; }
 
+/* ---------- Recently deleted ---------- */
+.trash-open { align-self: flex-start; font-size: 15px; margin-top: 4px; }
+.trash-dialog { width: min(480px, calc(100vw - 24px)); }
+.trash-dialog .hint { margin-bottom: 12px; }
+.trash-list { list-style: none; margin: 0; padding: 0; max-height: 55vh; overflow-y: auto; }
+.trash-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.trash-title { margin: 0; font-family: var(--font-display); font-style: italic; font-size: 18px; color: var(--pen); overflow-wrap: anywhere; }
+.trash-when { margin: 2px 0 0; font-size: 14px; color: var(--ink-soft); }
+.trash-row .btn { min-height: 38px; padding: 0 16px; font-size: 15px; flex-shrink: 0; }
+.toast-action { margin-left: 14px; background: none; border: 0; padding: 0; color: inherit; font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
+
 .notes-field {
   padding: 10px 14px; line-height: 28px; min-height: 120px; resize: vertical;
   font-family: var(--font-display); font-style: italic; font-size: 18px; color: var(--pen);

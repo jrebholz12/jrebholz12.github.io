@@ -41,9 +41,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,400&family=Lora:ital,wght@0,400;0,600;1,400&family=Special+Elite&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../css/base.css?v=202612121403">
-  <link rel="stylesheet" href="css/themes.css?v=202612121403">
-  <link rel="stylesheet" href="css/box.css?v=202612121403">
+  <link rel="stylesheet" href="../css/base.css?v=202612121450">
+  <link rel="stylesheet" href="css/themes.css?v=202612121450">
+  <link rel="stylesheet" href="css/box.css?v=202612121450">
 </head>
 <body>
   <div class="page">
@@ -64,6 +64,7 @@
           <label class="label" for="box-search">Find a card</label>
           <input class="field" id="box-search" type="search" placeholder="Recipe title…" style="border-radius:22px" autocomplete="off">
           <nav class="index-list" data-index aria-label="Recipe cards, A to Z"></nav>
+          <button class="btn-link trash-open" type="button" data-trash-open hidden>Recently deleted</button>
         </aside>
 
         <form class="card box-editor" data-editor novalidate aria-labelledby="editor-title">
@@ -164,9 +165,18 @@
           <button class="btn btn-quiet" type="button" data-confirm-no>Cancel</button>
         </div>
       </dialog>
+      <dialog class="trash-dialog" data-trash aria-labelledby="trash-title">
+        <div class="dialog-head">
+          <h2 id="trash-title">Recently deleted</h2>
+          <button type="button" class="close-x" data-trash-close aria-label="Close"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+        </div>
+        <p class="hint">Deleted cards stay here for 30 days, then they’re gone for good.</p>
+        <ul class="trash-list" data-trash-list></ul>
+        <p class="message" data-trash-message role="status"></p>
+      </dialog>
     </main>
   </div>
 
-  <script type="module" src="js/pages/box.js?v=202612121403"></script>
+  <script type="module" src="js/pages/box.js?v=202612121450"></script>
 </body>
 </html>

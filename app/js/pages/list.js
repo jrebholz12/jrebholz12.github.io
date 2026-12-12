@@ -163,7 +163,14 @@ function render() {
   $('[data-pantry-strip]').hidden = !checkable.length;
   $('[data-pantry-text]').textContent = done >= checkable.length
     ? 'All checked. You’re ready to shop.'
-    : `Check the cupboard: tap Need or Have for each item. ${done} of ${checkable.length} done.`;
+    : null;
+  if (done < checkable.length) {
+    // "Need" and "Have" in bold: the two buttons the check asks for.
+    const bold = (word) => Object.assign(document.createElement('strong'), { textContent: word });
+    $('[data-pantry-text]').replaceChildren(
+      'Check the cupboard: tap ', bold('Need'), ' or ', bold('Have'), ` for each item. ${done} of ${checkable.length} done.`,
+    );
+  }
   $('[data-pantry-start]').textContent = done >= checkable.length ? 'Check again' : done ? 'Keep checking' : 'Start pantry check';
 }
 

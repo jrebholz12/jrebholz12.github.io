@@ -3,7 +3,7 @@
 import { initHeader, openSignIn, openSignUp } from '../ui/header.js';
 import { onUser, refreshVerified, sendVerification } from '../auth.js';
 import { listIncoming, acceptIncoming, declineIncoming } from '../data/sharing.js';
-import { boxFor, myInvites, joinFamily, declineInvite, FamilyError } from '../data/family.js';
+import { boxFor, myInvites, joinFamily, compareRecipes, bringRecipes, finishJoin, declineInvite, FamilyError } from '../data/family.js';
 import { unitLabel } from '../lib/units.js';
 import { listRecipes, safeUrl, copyLegacyRecipesOnce, addSampleRecipes } from '../data/recipes.js';
 import { getMenu, saveMenu } from '../data/menu.js';
@@ -524,7 +524,14 @@ function familyInviteItem(user, invite) {
     actions.querySelectorAll('button').forEach((b) => { b.disabled = true; });
     join.textContent = 'Joining…';
     try {
-      await joinFamily(user, invite, { bringRecipes: !!bring?.checked });
+      await joinFamily(user, invite);
+      if (bring?.checked) {
+        const { fresh, matches } = await compareRecipes(user, invite.ownerUid);
+        const keep = matches.length ? await askAboutMatches(matches) : [];
+        join.textContent = 'Bringing your recipes…';
+        await bringRecipes(invite.ownerUid, [...fresh, ...keep]);
+      }
+      await finishJoin(user, invite);
       location.reload();
     } catch (error) {
       console.error(error);
@@ -689,3 +696,43 @@ document.addEventListener('visibilitychange', () => {
     import('../auth.js').then(({ currentUser }) => loadInbox(currentUser()));
   }
 });
+
+// Recipes with the same name as one already in the family box: skip it or keep both, one by one.
+function askAboutMatches(matches) {
+  const dialog = $('[data-dupes]');
+  $('[data-dupes-intro]').textContent = matches.length === 1
+    ? 'The family box already has a recipe with this name. Bring yours too, or skip it? Either way, your own copy stays safe in your own box.'
+    : `The family box already has recipes with these ${matches.length} names. For each one, bring yours too or skip it. Either way, your own copies stay safe in your own box.`;
+  $('[data-dupes-list]').replaceChildren(...matches.map((r, i) => {
+    const li = document.createElement('li');
+    li.className = 'dupe-row';
+    const name = document.createElement('p');
+    name.className = 'dupe-name';
+    name.textContent = r.title;
+    const choices = document.createElement('div');
+    choices.className = 'dupe-choices';
+    for (const [value, label] of [['skip', 'Skip mine'], ['keep', 'Keep both']]) {
+      const l = document.createElement('label');
+      const radio = document.createElement('input');
+      radio.type = 'radio';
+      radio.name = `dupe-${i}`;
+      radio.value = value;
+      radio.checked = value === 'skip';
+      l.append(radio, label);
+      choices.append(l);
+    }
+    li.append(name, choices);
+    return li;
+  }));
+  return new Promise((resolve) => {
+    const finish = () => {
+      const keep = matches.filter((_, i) => dialog.querySelector(`input[name="dupe-${i}"]:checked`)?.value === 'keep');
+      dialog.onclose = null;
+      dialog.close();
+      resolve(keep);
+    };
+    $('[data-dupes-go]').onclick = finish;
+    dialog.onclose = finish; // Escape: go ahead with what's chosen (skipping by default)
+    dialog.showModal();
+  });
+}

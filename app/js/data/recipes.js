@@ -7,9 +7,14 @@
 //   servings,                                             // number or null
 //   ingredients: [{ amountText, amount, unit, name }],    // see lib/quantity.js
 //   createdAt, updatedAt                                  // Firestore timestamps
+//   addedBy, editedBy: { uid, name }                      // who, for "Added by Mom" in a family box
 // }
+//
+// Deleted cards wait 30 days at users/{uid}/trash/{recipeId} (same fields plus deletedAt, deletedBy)
+// so they can be restored.
 
 import { PHOTO_PATH } from './photos.js';
+import { stamp } from './me.js';
 import { db } from '../firebase.js';
 import {
   collection, doc, getDoc, getDocs, addDoc, setDoc, deleteDoc, runTransaction,
@@ -21,6 +26,8 @@ import { getLegacyRecipes } from './legacy.js';
 import { SAMPLE_RECIPES } from './samples.js';
 
 const recipesOf = (uid) => collection(db, 'users', uid, 'recipes');
+const trashOf = (uid) => collection(db, 'users', uid, 'trash');
+export const KEEP_DELETED_DAYS = 30;
 
 /** All of an account's recipes, A to Z by title. Each has its `id`. */
 export async function listRecipes(uid) {
@@ -38,12 +45,16 @@ export async function getRecipe(uid, id) {
 /** Saves a recipe. Without an `id` it's created; returns the id either way. */
 export async function saveRecipe(uid, recipe) {
   const data = cleanRecipe(recipe);
+  const by = await stamp();
+  const who = by ? { editedBy: by } : {};
   if (recipe.id) {
     // Editing a sample card makes it one of your own, so it loses its "Sample" label.
-    await setDoc(doc(recipesOf(uid), recipe.id), { ...data, sample: false, updatedAt: serverTimestamp() }, { merge: true });
+    await setDoc(doc(recipesOf(uid), recipe.id), { ...data, ...who, sample: false, updatedAt: serverTimestamp() }, { merge: true });
     return recipe.id;
   }
-  const ref = await addDoc(recipesOf(uid), { ...data, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
+  const ref = await addDoc(recipesOf(uid), {
+    ...data, ...who, ...(by ? { addedBy: by } : {}), createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
+  });
   return ref.id;
 }
 
@@ -57,8 +68,39 @@ export async function addSampleRecipes(uid) {
   return SAMPLE_RECIPES.length;
 }
 
-export function deleteRecipe(uid, id) {
-  return deleteDoc(doc(recipesOf(uid), id));
+/** Moves a card to Recently deleted, where it can be restored for 30 days. */
+export async function deleteRecipe(uid, id) {
+  const snap = await getDoc(doc(recipesOf(uid), id));
+  if (!snap.exists()) return;
+  const by = await stamp();
+  await setDoc(doc(trashOf(uid), id), { ...snap.data(), deletedAt: serverTimestamp(), deletedBy: by || null });
+  await deleteDoc(doc(recipesOf(uid), id));
+}
+
+/** Recently deleted cards, newest first. */
+export async function listDeleted(uid) {
+  const snap = await getDocs(trashOf(uid));
+  return snap.docs
+    .map((d) => ({ id: d.id, ...d.data() }))
+    .sort((a, b) => (b.deletedAt?.toMillis?.() ?? 0) - (a.deletedAt?.toMillis?.() ?? 0));
+}
+
+/** Puts a deleted card back, as it was. Its old share link stays off. */
+export async function restoreRecipe(uid, id) {
+  const snap = await getDoc(doc(trashOf(uid), id));
+  if (!snap.exists()) return null;
+  const { deletedAt, deletedBy, ...card } = snap.data();
+  await setDoc(doc(recipesOf(uid), id), { ...card, shareId: '', updatedAt: serverTimestamp() });
+  await deleteDoc(doc(trashOf(uid), id));
+  return id;
+}
+
+/** Clears cards deleted more than 30 days ago. Returns them, so their photos can be removed too. */
+export async function clearOldDeleted(uid) {
+  const cutoff = Date.now() - KEEP_DELETED_DAYS * 24 * 60 * 60 * 1000;
+  const old = (await listDeleted(uid)).filter((r) => (r.deletedAt?.toMillis?.() ?? Date.now()) < cutoff);
+  await Promise.all(old.map((r) => deleteDoc(doc(trashOf(uid), r.id))));
+  return old;
 }
 
 /** Keeps only the fields we store, trimmed, with amounts and units tidied. */
