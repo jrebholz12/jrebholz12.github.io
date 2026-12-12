@@ -63,7 +63,8 @@
 }
 .icon-btn:hover { background: #F7EBDD; }
 
-.quick-add { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+.quick-add { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+.rows-label { margin: 4px 0 0; }
 .quick-add textarea { padding: 10px 14px; line-height: 24px; resize: vertical; min-height: 72px; }
 .quick-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
 .hint { font-size: 14px; font-style: italic; color: var(--ink-soft); margin: 0; }

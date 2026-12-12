@@ -10,8 +10,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,400&family=Lora:ital,wght@0,400;0,600;1,400&family=Special+Elite&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/base.css?v=202612120722">
-  <link rel="stylesheet" href="css/box.css?v=202612120722">
+  <link rel="stylesheet" href="css/base.css?v=202612120726">
+  <link rel="stylesheet" href="css/box.css?v=202612120726">
 </head>
 <body>
   <div class="page">
@@ -78,18 +78,19 @@
 
           <fieldset class="ing-fieldset">
             <legend class="section-title">Ingredients</legend>
+            <div class="quick-add">
+              <label class="label" for="r-quick">Type or paste ingredients, one per line</label>
+              <textarea class="field" id="r-quick" rows="4" placeholder="1 1/2 cups shredded cheese&#10;3 limes&#10;2 ears of corn"></textarea>
+              <div class="quick-row">
+                <button class="btn btn-outline" type="button" data-quick-add>Add these</button>
+                <p class="hint">Each line is split into amount, unit and ingredient below.</p>
+              </div>
+            </div>
+            <p class="label rows-label">Or fill in each row</p>
             <div class="ing-row ing-head" aria-hidden="true"><span>Amount</span><span>Unit</span><span>Ingredient</span><span></span></div>
             <div data-ingredients></div>
             <div>
               <button class="btn btn-quiet" type="button" data-add-row>+ Add a row</button>
-            </div>
-            <div class="quick-add">
-              <label class="label" for="r-quick">Or type or paste ingredients, one per line</label>
-              <textarea class="field" id="r-quick" rows="3" placeholder="1 1/2 cups shredded cheese&#10;3 limes&#10;2 ears of corn"></textarea>
-              <div class="quick-row">
-                <button class="btn btn-outline" type="button" data-quick-add>Add these</button>
-                <p class="hint">Each line is split into amount, unit and ingredient for you.</p>
-              </div>
             </div>
           </fieldset>
 
@@ -123,6 +124,6 @@
     </main>
   </div>
 
-  <script type="module" src="js/pages/box.js?v=202612120722"></script>
+  <script type="module" src="js/pages/box.js?v=202612120726"></script>
 </body>
 </html>
