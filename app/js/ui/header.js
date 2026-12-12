@@ -3,6 +3,7 @@
 
 import { onUser, signIn, signUp, resetPassword, signOutUser, friendlyError } from '../auth.js';
 import { getProfile, saveFamilyName } from '../data/profile.js';
+import { canInstall, install, onInstallChange } from './install.js';
 
 const NAME_KEY = 'rebzlist.familyName';
 
@@ -64,6 +65,7 @@ const TEMPLATE = `
       </div>
       <p class="message" data-account-message role="status"></p>
       <button class="btn" type="submit">Save</button>
+      <button class="btn btn-outline" type="button" data-install-account hidden>Add RebzList to your Home Screen</button>
       <button class="btn btn-quiet" type="button" data-signout>Sign out</button>
     </form>
   </dialog>
@@ -177,6 +179,15 @@ export function initHeader() {
     } catch {
       showMessage(accountMessage, 'Couldn’t save just now. Please try again.', 'error');
     }
+  });
+
+  const installBtn = $('[data-install-account]');
+  const refreshInstall = () => { installBtn.hidden = !canInstall(); };
+  refreshInstall();
+  onInstallChange(refreshInstall);
+  installBtn.addEventListener('click', () => {
+    accountDialog.close();
+    install();
   });
 
   $('[data-signout]').addEventListener('click', async () => {

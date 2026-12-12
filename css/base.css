@@ -240,3 +240,8 @@ dialog::backdrop { background: rgba(43, 42, 40, .45); }
   .tab { font-size: 12px; padding: 10px 4px; letter-spacing: -0.2px; }
   .tab[aria-current="page"] { padding: 12px 4px; }
 }
+
+/* "Add to Home Screen" steps for iPhone (app/js/ui/install.js) */
+.install-steps { margin: 0 0 12px; padding-left: 22px; line-height: 1.7; }
+.install-steps li { margin-bottom: 8px; }
+.install-note { margin: 0 0 16px; font-size: 14px; }

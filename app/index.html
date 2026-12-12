@@ -7,11 +7,16 @@
   <meta name="theme-color" content="#EFE5CF">
   <title>Cookbook · RebzList</title>
   <link rel="icon" href="../favicon.ico">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-title" content="RebzList">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,400&family=Lora:ital,wght@0,400;0,600;1,400&family=Special+Elite&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../css/base.css?v=202612120738">
-  <link rel="stylesheet" href="css/cookbook.css?v=202612120738">
+  <link rel="stylesheet" href="../css/base.css?v=202612120746">
+  <link rel="stylesheet" href="css/cookbook.css?v=202612120746">
 </head>
 <body>
   <div class="page">
@@ -28,6 +33,19 @@
         <button class="btn btn-quiet" type="button" data-sign-up>Create an account</button>
       </div>
       <p class="muted">New here? <a href="../">See how RebzList works</a>.</p>
+    </section>
+
+    <!-- Phones only: suggest adding RebzList to the home screen -->
+    <section class="install-banner" data-install-banner hidden aria-label="Add to Home Screen">
+      <img src="icons/icon-192.png" alt="" width="48" height="48">
+      <div class="install-text">
+        <p class="install-title">Put RebzList on your home screen</p>
+        <p class="install-sub">It opens full-screen, like an app.</p>
+      </div>
+      <div class="install-actions">
+        <button class="btn" type="button" data-install>Add</button>
+        <button class="btn-link" type="button" data-install-dismiss>Not now</button>
+      </div>
     </section>
 
     <!-- Shown to a signed-in account with no recipes yet -->
@@ -97,6 +115,6 @@
     </aside>
   </div>
 
-  <script type="module" src="js/pages/cookbook.js?v=202612120738"></script>
+  <script type="module" src="js/pages/cookbook.js?v=202612120746"></script>
 </body>
 </html>

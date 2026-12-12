@@ -1,0 +1,10 @@
+// RebzList's service worker. Its only job is to let phones install the app on the home screen.
+// It doesn't store pages for offline use, so an update to the site always shows up right away.
+self.addEventListener('install', () => self.skipWaiting());
+self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()));
+self.addEventListener('fetch', (event) => {
+  const { request } = event;
+  // Only this site's own pages and files pass through here; everything else (Firebase, fonts) is left alone.
+  if (request.method !== 'GET' || new URL(request.url).origin !== self.location.origin) return;
+  event.respondWith(fetch(request));
+});

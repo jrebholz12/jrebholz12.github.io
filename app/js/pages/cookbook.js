@@ -4,6 +4,7 @@ import { initHeader, openSignIn, openSignUp } from '../ui/header.js';
 import { onUser } from '../auth.js';
 import { listRecipes, safeUrl, copyLegacyRecipesOnce } from '../data/recipes.js';
 import { getMenu, saveMenu } from '../data/menu.js';
+import { canInstall, install, onInstallChange } from '../ui/install.js';
 
 initHeader();
 
@@ -384,3 +385,23 @@ function link(text, href) {
   a.textContent = text;
   return a;
 }
+
+// ---------- "Add to Home Screen" suggestion (phones, signed in, until dismissed) ----------
+
+const INSTALL_DISMISSED = 'rebzlist.installDismissed';
+function refreshInstallBanner() {
+  let dismissed = false;
+  try { dismissed = localStorage.getItem(INSTALL_DISMISSED) === '1'; } catch { /* ignore */ }
+  const phone = window.matchMedia('(pointer: coarse)').matches;
+  $('[data-install-banner]').hidden = !uid || dismissed || !phone || !canInstall();
+}
+onInstallChange(refreshInstallBanner);
+onUser(() => refreshInstallBanner());
+$('[data-install]').addEventListener('click', async () => {
+  await install();
+  refreshInstallBanner();
+});
+$('[data-install-dismiss]').addEventListener('click', () => {
+  try { localStorage.setItem(INSTALL_DISMISSED, '1'); } catch { /* ignore */ }
+  refreshInstallBanner();
+});
