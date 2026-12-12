@@ -36,6 +36,16 @@ export function planFor(user) {
   return promise;
 }
 
+const CHECKED_KEY = 'rebzlist.planChecked';
+function checkDue(uid) {
+  const today = `${uid}:${new Date().toDateString()}`;
+  try {
+    if (localStorage.getItem(CHECKED_KEY) === today) return false;
+    localStorage.setItem(CHECKED_KEY, today);
+  } catch { /* ignore */ }
+  return true;
+}
+
 export function refreshPlan() {
   cached = null;
 }
@@ -58,7 +68,9 @@ async function loadPlan(user) {
   let ent = null;
   try {
     let snap = await getDoc(doc(db, 'entitlements', box.boxUid));
-    if (!snap.exists() && isOwner) {
+    // No plan yet, or a trial/free plan that may have become a founding family once a day: ask the server.
+    const data = snap.exists() ? snap.data() : null;
+    if (isOwner && (!data || (!data.founding && !data.subscriptionId && checkDue(user.uid)))) {
       await callServer('checkPlan');
       snap = await getDoc(doc(db, 'entitlements', box.boxUid));
     }

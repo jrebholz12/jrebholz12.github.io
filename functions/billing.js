@@ -70,11 +70,17 @@ async function foundingBefore() {
 /** Sets up the plan for an account that has none yet: founding family, or a trial from when it was created. */
 async function ensureEntitlement(uid) {
   const snap = await entRef(uid).get();
-  if (snap.exists) return snap.data();
+  const existing = snap.exists ? snap.data() : null;
+  if (existing?.founding || existing?.subscriptionId) return existing;
   const user = await admin.auth().getUser(uid);
   const created = Date.parse(user.metadata.creationTime) || Date.now();
-  if (created < (await foundingBefore())) await updateEntitlement(uid, { founding: true });
-  else await updateEntitlement(uid, { trialEnds: ts(created + TRIAL_DAYS * DAY) });
+  // Created before launch: a founding family, even if a trial was set up earlier (the launch date moved).
+  if (created < (await foundingBefore())) {
+    await updateEntitlement(uid, { founding: true });
+    return (await entRef(uid).get()).data();
+  }
+  if (existing) return existing;
+  await updateEntitlement(uid, { trialEnds: ts(created + TRIAL_DAYS * DAY) });
   return (await entRef(uid).get()).data();
 }
 
