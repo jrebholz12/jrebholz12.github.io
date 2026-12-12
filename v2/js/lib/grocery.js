@@ -65,6 +65,8 @@ export function buildItems(entries, overrides = {}, staples = []) {
   for (const { recipe, times, servings } of entries) {
     // Servings picked on the recipe card scale the amounts (6 servings of a 4-serving recipe = ×1.5).
     const scale = servings && recipe.servings ? servings / recipe.servings : 1;
+    const counted = new Set(); // a recipe that lists an ingredient twice still counts once in "for: …"
+
     for (const ing of recipe.ingredients || []) {
       if (!ing.name?.trim()) continue;
       const own = ingredientKey(ing.name);
@@ -77,7 +79,10 @@ export function buildItems(entries, overrides = {}, staples = []) {
         byKey.set(key, item);
       }
       item.amounts.push({ amount: ing.amount == null ? null : ing.amount * times * scale, unit: ing.unit || '' });
-      item.from.set(recipe.title, (item.from.get(recipe.title) ?? 0) + times);
+      if (!counted.has(key)) {
+        counted.add(key);
+        item.from.set(recipe.title, (item.from.get(recipe.title) ?? 0) + times);
+      }
     }
   }
 
@@ -120,7 +125,8 @@ export function combine(amounts) {
     .map((g) => {
       if (g.kind === 'volume') return bestVolume(g.total, g.units);
       if (g.kind === 'weight') return bestWeight(g.total, g.units);
-      return { amount: round(g.total), unit: g.unit };
+      // You can't buy half an avocado: counts and packages round up to whole ones.
+      return { amount: Math.ceil(round(g.total) - 1e-9), unit: g.unit };
     });
 }
 

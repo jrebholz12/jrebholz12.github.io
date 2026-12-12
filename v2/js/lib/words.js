@@ -13,10 +13,11 @@ export function singular(word) {
   return w;
 }
 
-/** onion → onions, potato → potatoes, berry → berries. */
+/** onion → onions, potato → potatoes, avocado → avocados, berry → berries. */
 export function plural(word) {
   if (/s$/i.test(word)) return word;
   if (/[^aeiou]y$/i.test(word)) return word.slice(0, -1) + 'ies';
-  if (/(o|ch|sh|x)$/i.test(word)) return word + 'es';
+  if (/(potato|tomato|mango)$/i.test(word)) return word + 'es'; // most -o foods just add s: avocados
+  if (/(ch|sh|x)$/i.test(word)) return word + 'es';
   return word + 's';
 }
