@@ -23,8 +23,8 @@ const STRIPE_WEBHOOK_SECRET = defineSecret('STRIPE_WEBHOOK_SECRET');
 
 // Stripe price ids for RebzList Plus (test mode first; swapped for live ones at launch).
 const PRICES = {
-  monthly: 'price_REPLACE_MONTHLY',
-  yearly: 'price_REPLACE_YEARLY',
+  monthly: 'price_1UlwYeHeamj8K56rHxSCiVKB', // $3.99 a month (test mode)
+  yearly: 'price_1UlwYdHeamj8K56rbxf1XpSe', // $29 a year (test mode)
 };
 const TRIAL_DAYS = 14;
 const GRACE_DAYS = 3; // a late card payment doesn't switch Plus off straight away
