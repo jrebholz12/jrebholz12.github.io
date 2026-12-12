@@ -326,6 +326,7 @@ function renderMenu() {
   $('[data-menu-meta]').textContent = count;
   $('[data-float-count]').textContent = count;
   $('[data-menu-empty]').hidden = !!items.length;
+  $('.menu-card').classList.toggle('is-empty', !items.length);
   $('[data-make-list]').hidden = !items.length;
   document.querySelectorAll('[data-clear-menu]').forEach((b) => { b.hidden = !items.length; });
   hasMenu = items.length > 0;
@@ -354,8 +355,9 @@ function menuLine({ recipe, times }) {
   );
   const remove = document.createElement('button');
   remove.type = 'button';
-  remove.className = 'btn-link menu-remove';
-  remove.textContent = 'Remove';
+  remove.className = 'menu-remove';
+  remove.textContent = '×';
+  remove.title = 'Remove';
   remove.setAttribute('aria-label', `Remove ${recipe.title} from the menu`);
   remove.addEventListener('click', () => setTimes(recipe.id, 0));
   controls.append(stepper, remove);
