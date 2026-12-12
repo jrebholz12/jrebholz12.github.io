@@ -1,9 +1,15 @@
 # RebzList
 
-The family recipe box at rebzlist.com: recipe cards, a cookbook to plan a menu from, and a grocery list sorted by store section. Runs on GitHub Pages with Firebase (sign-in and Firestore).
+The family recipe box at rebzlist.com, on GitHub Pages with Firebase (sign-in and Firestore).
 
-- `old/` is the previous version of the site, kept as a fallback at rebzlist.com/old. It reads the same Firebase data.
-- `v2/` and `add-recipe.html`, `browse-recipes.html`, `final-screen.html` only forward old links to the new pages.
+- **The website** (top of the repo): `index.html` (landing page), `how-it-works.html`, `faq.html`, `about.html`,
+  styled by `css/base.css` + `css/site.css`, with the shared header and footer in `js/site.js`.
+- **The app** (`app/`): the Cookbook, Recipe Box, Grocery List and recipe card pages. It uses the same `css/base.css`.
+- `old/` is the previous version of the site, kept as a fallback at rebzlist.com/old.
+- `v2/`, `box.html`, `list.html`, `recipe.html`, `add-recipe.html`, `browse-recipes.html` and `final-screen.html`
+  only forward old links to the right page in `app/`.
+
+The app's files, below, are inside `app/`.
 
 ## Files
 
@@ -42,5 +48,5 @@ Pages only call the `data/` files to read or write Firestore.
 
 ## Publishing an update
 
-Each page loads its stylesheets and script with `?v=<number>`. Change that number in all four
-HTML files whenever you publish, so phones and browsers fetch the new files instead of an old saved copy.
+Each page loads its stylesheets and script with `?v=<number>`. Change that number in every
+HTML file (the website pages and the four app pages) whenever you publish, so phones and browsers fetch the new files instead of an old saved copy.

@@ -15,6 +15,7 @@ let recipes = [];
 let menu = [];            // [{ recipeId, times }]
 let shuffleOrder = new Map(); // recipe id → random rank, fixed until the next shuffle
 let cuisine = '';         // '' means all
+let openedFromLink = false;
 
 // ---------- Start ----------
 
@@ -31,6 +32,13 @@ onUser(async (user) => {
   $('[data-loading]').hidden = true;
   $('[data-signed-out]').hidden = !!user;
   $('[data-getting-started]').hidden = true;
+  // Arriving from the website's "Sign in" or "Get started": open that window straight away.
+  if (!user && !openedFromLink) {
+    openedFromLink = true;
+    const params = new URLSearchParams(location.search);
+    if (params.has('signup')) openSignUp();
+    else if (params.has('signin')) openSignIn();
+  }
   document.body.classList.toggle('signed-out', !user);
   document.querySelectorAll('[data-signed-in]').forEach((el) => { el.hidden = !user; });
   if (!user) return;

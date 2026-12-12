@@ -1,0 +1,60 @@
+// The website's shared header and footer (rebzlist.com, not the app).
+// Each page has <header id="site-nav" data-page="home|how|faq|about"></header> and <footer id="site-footer"></footer>.
+// Signed-in visitors see "Open my cookbook" instead of "Sign in" / "Get started".
+
+const LINKS = [
+  { id: 'how', label: 'How it works', href: 'how-it-works.html' },
+  { id: 'faq', label: 'FAQ', href: 'faq.html' },
+  { id: 'about', label: 'About', href: 'about.html' },
+];
+
+const nav = document.getElementById('site-nav');
+if (nav) {
+  nav.className = 'site-nav';
+  nav.innerHTML = `
+    <a class="wordmark" href="./">REBZLIST</a>
+    <nav class="nav-links" aria-label="Website"></nav>
+    <div class="nav-actions">
+      <a class="nav-signin" href="app/?signin" data-signed-out-only>Sign in</a>
+      <a class="btn nav-cta" href="app/?signup" data-cta>Get started</a>
+    </div>`;
+  const links = nav.querySelector('.nav-links');
+  for (const link of LINKS) {
+    const a = document.createElement('a');
+    a.href = link.href;
+    a.textContent = link.label;
+    if (nav.dataset.page === link.id) a.setAttribute('aria-current', 'page');
+    links.append(a);
+  }
+}
+
+const footer = document.getElementById('site-footer');
+if (footer) {
+  footer.className = 'site-footer';
+  footer.innerHTML = `
+    <nav aria-label="Footer">
+      <a href="./">Home</a>
+      ${LINKS.map((l) => `<a href="${l.href}">${l.label}</a>`).join('')}
+      <a href="app/">Open the app</a>
+    </nav>
+    <p>© ${new Date().getFullYear()} RebzList</p>`;
+}
+
+// Swap the sign-up buttons for "Open my cookbook" once we know someone is signed in.
+// A note left by the app makes this instant for returning visitors; Firebase confirms it.
+function showSignedIn(signedIn) {
+  document.querySelectorAll('[data-signed-out-only]').forEach((el) => { el.hidden = signedIn; });
+  document.querySelectorAll('[data-cta]').forEach((a) => {
+    if (!a.dataset.label) a.dataset.label = a.textContent;
+    a.textContent = signedIn ? 'Open my cookbook' : a.dataset.label;
+    a.href = signedIn ? 'app/' : 'app/?signup';
+  });
+}
+
+try {
+  if (localStorage.getItem('rebzlist.signedIn') === '1') showSignedIn(true);
+} catch { /* storage can be unavailable */ }
+
+import('../app/js/auth.js')
+  .then(({ onUser }) => onUser((user) => showSignedIn(!!user)))
+  .catch(() => { /* offline: the default buttons still work */ });

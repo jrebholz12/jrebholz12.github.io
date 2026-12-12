@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Your family recipe box: keep your recipes, plan a menu, and get a grocery list sorted by store section.">
+  <meta name="theme-color" content="#EFE5CF">
+  <title>Recipe · RebzList</title>
+  <link rel="icon" href="../favicon.ico">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,400&family=Lora:ital,wght@0,400;0,600;1,400&family=Special+Elite&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/base.css?v=202612120734">
+  <link rel="stylesheet" href="css/recipe.css?v=202612120734">
+</head>
+<body>
+  <div class="page">
+    <header id="site-header" data-page="cookbook" data-keep-title></header>
+
+    <main>
+      <a class="back-link no-print" href="index.html">← Back to the cookbook</a>
+      <p data-loading>Opening the recipe card…</p>
+
+      <section class="card ruled" data-message hidden>
+        <h2 data-message-title></h2>
+        <p data-message-text></p>
+        <button class="btn" type="button" data-sign-in hidden>Sign in</button>
+      </section>
+
+      <article class="recipe-sheet" data-recipe hidden aria-labelledby="recipe-title">
+        <div class="recipe-photo-big" data-photo></div>
+
+        <div class="recipe-card-body ruled">
+          <div class="stack">
+            <h1 id="recipe-title" data-recipe-title></h1>
+            <p class="recipe-meta" data-meta></p>
+          </div>
+
+          <section aria-labelledby="ing-title">
+            <h2 class="card-section" id="ing-title">Ingredients</h2>
+            <ul class="ingredients" data-ingredients></ul>
+          </section>
+
+          <section aria-labelledby="notes-title" data-notes-wrap>
+            <h2 class="card-section" id="notes-title">Notes</h2>
+            <p class="notes" data-notes></p>
+          </section>
+
+          <div class="recipe-buttons no-print">
+            <div data-menu-control></div>
+            <a class="btn btn-outline" data-edit href="#">Edit card</a>
+            <button class="btn btn-quiet" type="button" data-print>Print</button>
+          </div>
+        </div>
+      </article>
+    </main>
+  </div>
+
+  <script type="module" src="js/pages/recipe.js?v=202612120734"></script>
+</body>
+</html>

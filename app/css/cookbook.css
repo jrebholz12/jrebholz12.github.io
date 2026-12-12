@@ -1,5 +1,17 @@
 /* Cookbook page: search and filters, the current menu card, and the big-photo recipe grid. */
 
+/* ---------- Not signed in, and brand-new accounts ---------- */
+
+.signin-card { max-width: 560px; }
+.signin-card p { margin: 0 0 16px; }
+.signin-buttons { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; }
+/* Getting started: a new account with no recipes yet */
+
+.getting-started { max-width: 720px; }
+.getting-started ol { margin: 0 0 20px; padding-left: 22px; line-height: 32px; font-size: 17px; }
+
+
+
 .finder { display: flex; flex-direction: column; gap: 14px; }
 .finder-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
 .finder-row .search { flex: 1 1 320px; min-height: 48px; border-radius: 24px; padding: 0 18px; }

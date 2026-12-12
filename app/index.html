@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Your family recipe box: keep your recipes, plan a menu, and get a grocery list sorted by store section.">
+  <meta name="theme-color" content="#EFE5CF">
+  <title>Cookbook · RebzList</title>
+  <link rel="icon" href="../favicon.ico">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,400&family=Lora:ital,wght@0,400;0,600;1,400&family=Special+Elite&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/base.css?v=202612120734">
+  <link rel="stylesheet" href="css/cookbook.css?v=202612120734">
+</head>
+<body>
+  <div class="page">
+    <header id="site-header" data-page="cookbook"></header>
+
+    <p data-loading>Opening your cookbook…</p>
+
+    <!-- Not signed in: a short sign-in card. The introduction lives on the website at rebzlist.com. -->
+    <section class="card ruled signin-card" data-signed-out hidden>
+      <h2>Open your cookbook</h2>
+      <p>Sign in to see your recipes, menu and grocery list.</p>
+      <div class="signin-buttons">
+        <button class="btn" type="button" data-sign-in>Sign in</button>
+        <button class="btn btn-quiet" type="button" data-sign-up>Create an account</button>
+      </div>
+      <p class="muted">New here? <a href="../">See how RebzList works</a>.</p>
+    </section>
+
+    <!-- Shown to a signed-in account with no recipes yet -->
+    <section class="card getting-started" data-getting-started hidden>
+      <h2>Welcome to your cookbook</h2>
+      <p>Three steps and you’re shopping:</p>
+      <ol>
+        <li><strong>Add a few recipe cards</strong> in the Recipe Box. Pasting an ingredient list from a website works.</li>
+        <li><strong>Come back here</strong> and add dinners to your menu.</li>
+        <li><strong>Make your grocery list.</strong> It’s added up and sorted by store section for you.</li>
+      </ol>
+      <a class="btn" href="box.html?new">Add your first recipe card</a>
+    </section>
+
+    <section class="finder" aria-label="Find a recipe" data-signed-in hidden>
+      <div class="finder-row">
+        <label class="label" for="find">Find</label>
+        <input class="field search" id="find" type="search" placeholder="Ingredient, title, cuisine..." autocomplete="off">
+        <span class="filter-pair" data-cuisine-wrap hidden>
+          <label class="label" for="cuisine">Cuisine</label>
+          <select class="field" id="cuisine"></select>
+        </span>
+        <span class="filter-pair">
+          <label class="label" for="sort">Sort</label>
+        <select class="field" id="sort">
+          <option value="shuffle">Shuffle</option>
+          <option value="az">A to Z</option>
+          <option value="newest">Newest first</option>
+          <option value="oldest">Oldest first</option>
+          <option value="cuisine">By cuisine</option>
+        </select>
+        </span>
+      </div>
+    </section>
+
+    <section class="menu-card" aria-labelledby="menu-title" data-signed-in hidden>
+      <div class="stack">
+        <h2 id="menu-title">Current menu</h2>
+        <p class="menu-meta" data-menu-meta></p>
+      </div>
+      <ol class="menu-list" data-menu-list></ol>
+      <p class="menu-empty" data-menu-empty>Nothing on the menu yet. Tap “Add to menu” on any recipe below.</p>
+      <div class="menu-actions">
+        <a class="btn" href="list.html" data-make-list>Make my grocery list</a>
+        <button class="btn-link" type="button" data-clear-menu>Clear menu</button>
+      </div>
+    </section>
+
+    <main data-signed-in hidden>
+      <p class="grid-note" data-grid-note role="status"></p>
+      <section class="recipe-grid" aria-label="Recipes" data-grid></section>
+    </main>
+
+    <aside class="menu-float" aria-label="Current menu" data-menu-float hidden>
+      <div class="float-panel" data-float-panel id="float-panel" hidden>
+        <ol class="menu-list" data-float-list></ol>
+        <button class="btn-link float-clear" type="button" data-clear-menu>Clear menu</button>
+      </div>
+      <div class="float-bar">
+        <button class="float-toggle" type="button" data-float-toggle aria-expanded="false" aria-controls="float-panel">
+          <span class="float-title">Current menu</span>
+          <span class="menu-meta" data-float-count></span>
+          <span class="float-see" data-float-toggle-text>See menu</span>
+        </button>
+        <a class="btn" href="list.html">Make my grocery list</a>
+      </div>
+    </aside>
+  </div>
+
+  <script type="module" src="js/pages/cookbook.js?v=202612120734"></script>
+</body>
+</html>

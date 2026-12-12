@@ -6,7 +6,7 @@
 
 .hero { display: flex; flex-wrap: wrap; align-items: center; gap: 40px 56px; padding-top: 12px; }
 .hero-text { flex: 1 1 420px; display: flex; flex-direction: column; gap: 16px; }
-.hero-text h2 {
+.hero-text h1 {
   margin: 0; font-family: var(--font-display); font-weight: 600;
   font-size: clamp(32px, 4.4vw, 52px); line-height: 1.12; text-wrap: balance;
 }
@@ -72,11 +72,6 @@
 }
 .closing p { margin: 0; }
 
-/* ---------- Getting started (new account, no recipes yet) ---------- */
-
-.getting-started { max-width: 720px; }
-.getting-started ol { margin: 0 0 20px; padding-left: 22px; line-height: 32px; font-size: 17px; }
-
 /* ---------- Phones ---------- */
 
 @media (max-width: 720px) {
@@ -88,4 +83,79 @@
   .art-title { font-size: 22px; }
   .art-list { width: 62%; }
   .steps-title, .closing h2 { font-size: 26px; }
+}
+
+/* ---------- Website header and footer ---------- */
+
+.site-nav {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 28px;
+  padding-bottom: 18px; border-bottom: 2px dashed var(--border);
+}
+.wordmark { font-family: var(--font-label); font-size: 20px; letter-spacing: 3px; color: var(--ink); text-decoration: none; }
+.nav-links { display: flex; flex-wrap: wrap; gap: 4px 24px; margin-right: auto; }
+.nav-links a { font-size: 16px; color: var(--ink); text-decoration: none; min-height: 44px; display: inline-flex; align-items: center; }
+.nav-links a:hover, .nav-links a[aria-current="page"] { color: var(--accent-ink); text-decoration: underline; text-underline-offset: 4px; }
+.nav-actions { display: flex; align-items: center; gap: 18px; }
+.nav-signin { font-size: 16px; min-height: 44px; display: inline-flex; align-items: center; }
+.nav-cta { min-height: 44px; padding: 0 20px; font-size: 15px; }
+
+.site-footer {
+  display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px 24px;
+  border-top: 2px dashed var(--border); padding-top: 20px; margin-top: 16px;
+  font-size: 14px; color: var(--ink-soft);
+}
+.site-footer nav { display: flex; flex-wrap: wrap; gap: 4px 20px; }
+.site-footer a { color: var(--ink-soft); min-height: 36px; display: inline-flex; align-items: center; }
+.site-footer p { margin: 0; }
+
+/* ---------- Inner pages: How it works, FAQ, About ---------- */
+
+.content { display: flex; flex-direction: column; gap: 28px; max-width: 880px; width: 100%; margin: 0 auto; }
+.page-intro { display: flex; flex-direction: column; gap: 10px; padding: 12px 0 8px; }
+.page-intro h1 {
+  margin: 0; font-family: var(--font-display); font-weight: 600;
+  font-size: clamp(32px, 4.4vw, 48px); line-height: 1.12; text-wrap: balance;
+}
+.lead { margin: 0; font-size: 19px; line-height: 1.6; color: var(--ink-soft); }
+
+.feature {
+  display: flex; gap: 20px; align-items: flex-start;
+  background-color: var(--card); border-radius: 6px; border-top: 3px solid var(--rule);
+  box-shadow: var(--shadow); padding: 24px 28px 26px;
+}
+.feature .step-num { flex-shrink: 0; margin-top: 2px; }
+.feature h2 { margin: 0 0 4px; font-family: var(--font-display); font-weight: 600; font-size: 24px; line-height: 32px; }
+.feature p { margin: 0; line-height: 1.6; }
+.feature ul { margin: 4px 0 0; padding-left: 20px; }
+.feature li { line-height: 1.6; margin-top: 6px; }
+
+.steps-more { margin: 0; }
+
+.faq-list { display: flex; flex-direction: column; gap: 12px; }
+.faq {
+  background: var(--card); border-radius: 6px; border-left: 3px solid var(--rule);
+  box-shadow: 0 1px 2px rgba(60, 40, 20, .12);
+}
+.faq summary {
+  cursor: pointer; list-style: none; padding: 16px 48px 16px 20px; position: relative; min-height: 44px;
+  font-family: var(--font-display); font-weight: 600; font-size: 19px; line-height: 1.35;
+}
+.faq summary::-webkit-details-marker { display: none; }
+.faq summary::after {
+  content: "+"; position: absolute; right: 20px; top: 50%; transform: translateY(-50%);
+  font-family: var(--font-body); font-size: 24px; color: var(--accent-ink);
+}
+.faq[open] summary::after { content: "−"; }
+.faq p { margin: 0; padding: 0 20px 18px; line-height: 1.65; }
+
+.story { display: flex; flex-direction: column; gap: 14px; }
+.story h2 { margin: 0; font-family: var(--font-display); font-weight: 600; font-size: 28px; }
+.story p { margin: 0; font-size: 18px; line-height: 1.7; }
+
+@media (max-width: 720px) {
+  .site-nav { gap: 8px 16px; }
+  .nav-links { order: 3; flex-basis: 100%; gap: 0 18px; }
+  .nav-actions { gap: 12px; }
+  .feature { flex-direction: column; gap: 10px; padding: 20px 20px 22px; }
+  .lead { font-size: 17px; }
 }

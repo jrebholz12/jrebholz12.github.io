@@ -205,6 +205,8 @@ export function initHeader() {
   onUser(async (next) => {
     user = next;
     accountBtn.textContent = user ? 'Account' : 'Sign in';
+    // Lets the website show "Open my cookbook" right away for returning visitors.
+    try { localStorage.setItem('rebzlist.signedIn', user ? '1' : '0'); } catch { /* ignore */ }
     if (!user) return setTitle('');
     $('[data-account-email]').textContent = `Signed in as ${user.email}`;
     try {

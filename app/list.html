@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Your family recipe box: keep your recipes, plan a menu, and get a grocery list sorted by store section.">
+  <meta name="theme-color" content="#EFE5CF">
+  <title>Grocery List · RebzList</title>
+  <link rel="icon" href="../favicon.ico">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,400&family=Lora:ital,wght@0,400;0,600;1,400&family=Special+Elite&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/base.css?v=202612120734">
+  <link rel="stylesheet" href="css/list.css?v=202612120734">
+</head>
+<body>
+  <div class="page">
+    <header id="site-header" data-page="list"></header>
+
+    <main>
+      <p data-loading>Writing your grocery list…</p>
+
+      <section class="card ruled" data-signed-out hidden>
+        <h2>Grocery List</h2>
+        <p>Sign in to see your grocery list.</p>
+        <button class="btn" type="button" data-sign-in>Sign in</button>
+      </section>
+
+      <section class="card ruled" data-empty hidden>
+        <h2>Grocery List</h2>
+        <p>Your menu is empty. Pick some recipes in the Cookbook and your list will be written here.</p>
+        <a class="btn" href="index.html">Go to the Cookbook</a>
+      </section>
+
+      <section class="list-sheet" data-sheet hidden aria-labelledby="list-title">
+        <div class="list-top">
+          <div class="stack">
+            <h2 id="list-title">Grocery List</h2>
+            <p class="list-for" data-for></p>
+          </div>
+          <div class="list-actions no-print">
+            <button class="btn" type="button" data-share><span class="wide-only">Send to my phone</span><span class="narrow-only">Share</span></button>
+            <button class="btn btn-quiet" type="button" data-print>Print</button>
+          </div>
+        </div>
+
+        <div class="pantry-strip no-print" data-pantry-strip>
+          <div class="stack">
+            <p class="strip-title">Before you shop</p>
+            <p class="strip-text" data-pantry-text></p>
+          </div>
+          <button class="btn btn-outline" type="button" data-pantry-start>Start pantry check</button>
+        </div>
+
+        <form class="add-row no-print" data-add>
+          <label class="label" for="add-item">Add something</label>
+          <input class="field add-input" id="add-item" placeholder="Paper towels, 2 lb coffee…" autocomplete="off">
+          <label class="label" for="add-section">to</label>
+          <select class="field add-select" id="add-section"></select>
+          <button class="btn btn-quiet" type="submit">Add</button>
+        </form>
+
+        <div class="sections" data-sections></div>
+
+        <details class="have-box no-print" data-have-box>
+          <summary><span class="have-title">Already have</span> <span class="have-count" data-have-count></span></summary>
+          <div class="have-list" data-have-list></div>
+        </details>
+
+        <div class="list-foot no-print">
+          <p class="save-status" data-save-status role="status"></p>
+          <button class="btn-link" type="button" data-start-over>Start the list over</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Edit one item -->
+  <dialog data-edit aria-labelledby="edit-title">
+    <div class="dialog-head">
+      <h2 id="edit-title" data-edit-title></h2>
+      <button type="button" class="close-x" data-close aria-label="Close"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+    <form class="dialog-form" data-edit-form>
+      <div class="stack">
+        <label class="label" for="edit-section">Store section</label>
+        <select class="field" id="edit-section"></select>
+        <p class="hint" data-edit-remember>We’ll remember this for next time.</p>
+      </div>
+      <label class="check-line" data-edit-staple-wrap><input type="checkbox" id="edit-staple"> Always on hand: skip it on future lists</label>
+      <button class="btn" type="submit">Save</button>
+      <button class="btn btn-quiet" type="button" data-edit-remove>Take it off this list</button>
+    </form>
+  </dialog>
+
+  <!-- Pantry check: one item at a time -->
+  <dialog class="pantry-dialog" data-pantry aria-labelledby="pantry-title">
+    <div class="dialog-head">
+      <h2 id="pantry-title">Pantry check</h2>
+      <button type="button" class="close-x" data-close aria-label="Finish later"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+    <div class="progress" aria-hidden="true"><div class="progress-fill" data-pantry-bar></div></div>
+    <p class="label pantry-count" data-pantry-count></p>
+    <div data-pantry-step>
+      <div class="pantry-card ruled">
+        <p class="label" data-p-section></p>
+        <p class="pantry-name" data-p-name></p>
+        <p class="pantry-amount" data-p-amount></p>
+        <p class="pantry-for" data-p-for></p>
+      </div>
+      <div class="pantry-buttons">
+        <button class="btn pantry-big" type="button" data-p-need>Need it</button>
+        <button class="btn btn-quiet pantry-big" type="button" data-p-have>Have it</button>
+      </div>
+      <label class="check-line"><input type="checkbox" data-p-staple> Always on hand: skip it next time</label>
+      <button class="btn-link" type="button" data-p-back>Back</button>
+    </div>
+    <div data-pantry-done hidden>
+      <p class="pantry-done-text" data-pantry-done-text></p>
+      <button class="btn" type="button" data-pantry-finish>Back to my list</button>
+    </div>
+  </dialog>
+
+  <script type="module" src="js/pages/list.js?v=202612120734"></script>
+</body>
+</html>
