@@ -36,3 +36,8 @@ Pages only call the `data/` files to read or write Firestore.
 - [x] Phase 4: Grocery list
 - [x] Phase 5: Recipe card
 - [ ] Phase 6: polish and switch over
+
+## Publishing an update
+
+Each page loads its stylesheets and script with `?v=<number>`. Change that number in all four
+HTML files whenever you publish, so phones and browsers fetch the new files instead of an old saved copy.
