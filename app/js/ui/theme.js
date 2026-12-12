@@ -3,10 +3,10 @@
 
 export const THEMES = [
   { id: 'classic', label: 'Classic', blurb: 'Kraft paper and brick red: the original look', colors: ['#EFE5CF', '#FFFDF6', '#B5462F', '#2E4A7A'], paper: '#EFE5CF' },
-  { id: 'cottage', label: 'Cottage Core', blurb: 'Florals, teapots and wooden spoons', colors: ['#F3ECE0', '#F2D6DF', '#B04A67', '#3E5F96'], paper: '#F3ECE0' },
+  { id: 'cottage', label: 'Cottage Core', blurb: 'Vintage lavender florals and teapots', colors: ['#F2EEE6', '#E4DCEE', '#6A5689', '#9DB38F'], paper: '#F2EEE6' },
   { id: 'pink', label: 'Sweet Pink', blurb: 'Hot pink and black, bold and fun', colors: ['#FFE6F0', '#FFFFFF', '#D1006F', '#1F0A17'], paper: '#FFE6F0' },
   { id: 'chef', label: 'Chef’s Table', blurb: 'Dark, moody and high-end', colors: ['#16181B', '#22252A', '#B8945B', '#ECE6DA'], paper: '#16181B' },
-  { id: 'country', label: 'Country Kitchen', blurb: 'Leather, cast iron and cowboy boots', colors: ['#C9A16E', '#FBF1DF', '#3A2A20', '#6B3B1E'], paper: '#C9A16E' },
+  { id: 'country', label: 'Country Kitchen', blurb: 'Boots, hats, cactus and cast iron', colors: ['#E3CCA8', '#C9A57A', '#3A2F28', '#7A3E1C'], paper: '#E3CCA8' },
   { id: 'clean', label: 'Fresh Bamboo', blurb: 'Light, airy and refreshing', colors: ['#FAFCF7', '#E7F2DF', '#2F8552', '#C9B98A'], paper: '#FAFCF7' },
 ];
 

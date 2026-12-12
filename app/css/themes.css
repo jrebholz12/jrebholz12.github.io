@@ -15,13 +15,13 @@ html[data-theme]:not(.print-layout):is([data-theme="cottage"], [data-theme="coun
   padding: 14px 18px 18px;
 }
 
-/* ---------- Cottage Core: florals, teapots, wooden spoons; rose, sage and blue ink ---------- */
+/* ---------- Cottage Core: vintage wallpaper of lavender sprigs, daisies and sage; lavender and blue ink ---------- */
 html[data-theme="cottage"]:not(.print-layout) {
-  --paper: #F3ECE0; --card: #FFFDF8; --kraft: #F2D6DF; --line: #C9D8E8; --rule: #C8697F;
-  --accent: #B04A67; --accent-ink: #94405A; --ink: #3A2E2A; --ink-soft: #6B5850; --border: #D9BFB3; --pen: #3E5F96;
-  --on-accent: #fff; --accent-hover: #963C57; --link-hover: #7A2F46; --focus: #E7A7B8;
-  --hover: #FBE9EE; --tint: #F6EDE4; --tint-2: #FAF3EC; --selected: #F7DDE4; --divider: #EFE4DA; --tab-hover: #E9C6D1;
-  --done: #9A8A80; --stripe-a: #F3D9DF; --stripe-b: #E4EDD8; --shadow-rgb: 90, 50, 50;
+  --paper: #F2EEE6; --card: #FFFDF8; --kraft: #E4DCEE; --line: #C9D8E8; --rule: #8E7AAE;
+  --accent: #6A5689; --accent-ink: #5A4876; --ink: #36303D; --ink-soft: #625A6B; --border: #CFC6DA; --pen: #3E5F96;
+  --on-accent: #fff; --accent-hover: #57466F; --link-hover: #45375A; --focus: #BBAED6;
+  --hover: #F1ECF7; --tint: #F3EFE8; --tint-2: #F8F5F0; --selected: #E9E2F3; --divider: #ECE7DF; --tab-hover: #D8CDE8;
+  --done: #958C9C; --stripe-a: #E7E0F0; --stripe-b: #E3EBDC; --shadow-rgb: 60, 50, 80;
 }
 html[data-theme="cottage"]:not(.print-layout) :is(.site-title, .recipe-title, .card h2, .card-section, .section-title, .menu-card h2, .section h3) {
   font-style: italic;
@@ -61,21 +61,27 @@ html[data-theme="chef"]:not(.print-layout) {
 html[data-theme="chef"]:not(.print-layout) :is(.label, .eyebrow, .tab) { text-transform: uppercase; letter-spacing: 1.5px; }
 html[data-theme="chef"]:not(.print-layout) :is(.site-title, .recipe-title, h1, h2) { font-weight: 700; }
 
-/* ---------- Country Kitchen: kraft and leather, cast iron, cowboy boots ---------- */
+/* ---------- Country Kitchen: saddle tan and leather, cast iron, boots, hats and cactus, barbed wire ---------- */
 html[data-theme="country"]:not(.print-layout) {
   font-synthesis-weight: none; /* the western heading font has one weight; don't fake a bold one */
-  --paper: #C9A16E; --card: #FBF1DF; --kraft: #B48A5E; --line: #E6D2B0; --rule: #5A3A22;
-  --accent: #3A2A20; --accent-ink: #6B3B1E; --ink: #2B1A10; --ink-soft: #5E4430; --border: #B48F63; --pen: #6B3B1E;
-  --on-accent: #F6E7CC; --accent-hover: #241911; --link-hover: #4A2812; --focus: #C98F5A;
-  --hover: #F0DFC2; --tint: #EEDBBC; --tint-2: #F3E4CA; --selected: #E6CDA5; --divider: #EAD8B8; --tab-hover: #A98157;
-  --done: #8A735C; --stripe-a: #B88B5A; --stripe-b: #A97D4F; --shadow-rgb: 60, 35, 15;
+  --paper: #E3CCA8; --card: #FCF4E6; --kraft: #C9A57A; --line: #EADBC2; --rule: #7A4B2A;
+  --accent: #3A2F28; --accent-ink: #7A3E1C; --ink: #2E1D12; --ink-soft: #634832; --border: #BF9B6E; --pen: #7A3E1C;
+  --on-accent: #F8EBD3; --accent-hover: #241D18; --link-hover: #57290F; --focus: #D19A62;
+  --hover: #F4E6CF; --tint: #F1E2C9; --tint-2: #F6EBD8; --selected: #EBD5B2; --divider: #EEDFC6; --tab-hover: #BC956A;
+  --done: #8E785F; --stripe-a: #D9B98E; --stripe-b: #CFAE82; --shadow-rgb: 80, 50, 25;
   --font-display: 'Rye', Georgia, serif;
   --font-body: 'Bitter', Georgia, serif;
   --font-label: 'Courier Prime', 'Courier New', monospace;
 }
 html[data-theme="country"]:not(.print-layout) .site-title { letter-spacing: .5px; }
-html[data-theme="country"]:not(.print-layout) .tab { color: #2B1A10; }
+html[data-theme="country"]:not(.print-layout) .tab { color: #2E1D12; }
 html[data-theme="country"]:not(.print-layout) .tab[aria-current="page"] { color: var(--on-accent); background: var(--accent); }
+/* A strand of barbed wire under the header instead of the dashed line */
+html[data-theme="country"]:not(.print-layout) .site-header { border-bottom: 0; position: relative; padding-bottom: 38px !important; }
+html[data-theme="country"]:not(.print-layout) .site-header::after {
+  content: ""; position: absolute; left: 12px; right: 12px; bottom: 6px; height: 16px;
+  background: url("patterns/barbed-wire.svg") repeat-x center;
+}
 
 /* ---------- Fresh Bamboo: light, airy, fresh green ---------- */
 html[data-theme="clean"]:not(.print-layout) {
