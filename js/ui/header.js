@@ -4,6 +4,8 @@
 import { onUser, signIn, signUp, resetPassword, signOutUser, friendlyError } from '../auth.js';
 import { getProfile, saveFamilyName } from '../data/profile.js';
 
+const NAME_KEY = 'rebzlist.familyName';
+
 const TABS = [
   { id: 'box', label: 'Recipe Box', href: 'box.html' },
   { id: 'cookbook', label: 'Cookbook', href: 'index.html' },
@@ -182,11 +184,23 @@ export function initHeader() {
     accountDialog.close();
   });
 
-  function setTitle(name) {
+  function setTitle(name, remember = true) {
     const clean = (name || '').trim();
     title.textContent = clean ? `The ${clean} Family Cookbook` : 'Your Family Cookbook';
-    document.title = `${clean ? `${clean} ` : ''}Cookbook · RebzList`;
+    title.style.visibility = '';
+    // Pages with their own tab title (a recipe card) keep it.
+    if (!('keepTitle' in root.dataset)) document.title = `${clean ? `${clean} ` : ''}Cookbook · RebzList`;
+    if (remember) {
+      try { localStorage.setItem(NAME_KEY, clean); } catch { /* storage can be unavailable */ }
+    }
   }
+
+  // Show the family name from the last visit right away, so "Your Family Cookbook"
+  // doesn't flash while the account loads. First visit: keep the title hidden until it's known.
+  let cachedName = null;
+  try { cachedName = localStorage.getItem(NAME_KEY); } catch { /* ignore */ }
+  if (cachedName !== null) setTitle(cachedName, false);
+  else title.style.visibility = 'hidden';
 
   onUser(async (next) => {
     user = next;
