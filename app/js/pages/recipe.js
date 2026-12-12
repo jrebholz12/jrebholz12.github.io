@@ -173,7 +173,7 @@ async function setTimes(times) {
 function backToCookbook() {
   // Coming from the cookbook, going "back" keeps your place, search and filters there.
   const from = document.referrer ? new URL(document.referrer) : null;
-  const fromCookbook = from && from.origin === location.origin && /\/v2\/(index\.html)?$/.test(from.pathname);
+  const fromCookbook = from && from.origin === location.origin && /\/app\/(index\.html)?$/.test(from.pathname);
   if (fromCookbook && history.length > 1) history.back();
-  else location.href = 'index.html';
+  else location.href = './';
 }

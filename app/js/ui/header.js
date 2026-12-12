@@ -9,7 +9,7 @@ const NAME_KEY = 'rebzlist.familyName';
 
 const TABS = [
   { id: 'box', label: 'Recipe Box', href: 'box.html' },
-  { id: 'cookbook', label: 'Cookbook', href: 'index.html' },
+  { id: 'cookbook', label: 'Cookbook', href: './' },
   { id: 'list', label: 'Grocery List', href: 'list.html' },
 ];
 
@@ -19,7 +19,7 @@ const CLOSE_ICON =
 // Static markup only: anything a person typed is set with textContent, never as HTML.
 const TEMPLATE = `
   <div class="brand-top">
-    <a class="eyebrow" href="index.html">REBZLIST</a>
+    <a class="eyebrow" href="./">REBZLIST</a>
     <button type="button" class="account-button" data-account></button>
   </div>
   <div class="brand">
