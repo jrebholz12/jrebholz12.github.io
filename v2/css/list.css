@@ -107,13 +107,30 @@
   .add-select { flex: 1; }
 }
 
-/* ---------- Printing: just the list ---------- */
+/* ---------- Printing: just what's left to buy, compact, sized to fit one page ----------
+   list.js adds .print-layout just before printing, measures the list at page width,
+   and shrinks it (never below 70%) if it would run onto a second page. */
+
+@page { size: letter; margin: 0.5in; }
+
+.print-layout body { background: #fff; }
+.print-layout .page { padding: 0; max-width: none; }
+.print-layout #site-header, .print-layout .no-print, .print-layout [data-loading], .print-layout .pill,
+.print-layout .edit-btn, .print-layout .quick-sections, .print-layout .item-from,
+.print-layout .item.got, .print-layout .item-wrap:has(.item.got),
+.print-layout .section:not(:has(.item:not(.got))) { display: none !important; }
+.print-layout .list-sheet { width: 7.5in; box-shadow: none; border-radius: 0; border-top: 3px solid var(--rule); padding: 10px 0 0; gap: 12px; background: #fff; }
+.print-layout .list-top h2 { font-size: 22pt; line-height: 1.2; }
+.print-layout .list-for { font-size: 9pt; }
+.print-layout .sections { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 0.3in; }
+.print-layout .section h3 { font-size: 13pt; line-height: 1.4; margin-bottom: 2px; }
+.print-layout .item { padding: 1px 0; border-bottom: 0; break-inside: avoid; gap: 0; }
+.print-layout .item-wrap { border-bottom: 0; }
+.print-layout .item-box { width: 22px; height: 22px; margin: 0 4px 0 0; }
+.print-layout .item-box input { width: 13px; height: 13px; }
+.print-layout .item-open { min-height: 0; padding: 0; }
+.print-layout .item-text { font-size: 11pt; line-height: 1.35; }
 
 @media print {
-  body { background: #fff; }
-  .page { padding: 0; }
-  #site-header, .no-print, [data-loading], .pill, .quick-sections { display: none !important; }
-  .list-sheet { box-shadow: none; border-top: 0; padding: 0; }
-  .sections { grid-template-columns: repeat(2, 1fr); gap: 16px 32px; }
-  .item { break-inside: avoid; }
+  #site-header, .no-print, .pill, .edit-btn, .quick-sections { display: none !important; }
 }

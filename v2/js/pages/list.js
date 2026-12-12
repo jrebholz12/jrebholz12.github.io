@@ -344,6 +344,20 @@ $('[data-share]').addEventListener('click', async () => {
 
 $('[data-print]').addEventListener('click', () => window.print());
 
+// Before printing (the Print button or Ctrl+P): compact print layout, shrunk to one page if needed.
+const PAGE_HEIGHT = 10 * 96; // 11in page minus 0.5in margins top and bottom, in CSS pixels
+window.addEventListener('beforeprint', () => {
+  const sheet = $('[data-sheet]');
+  document.documentElement.classList.add('print-layout');
+  sheet.style.zoom = '';
+  const height = sheet.getBoundingClientRect().height;
+  if (height > PAGE_HEIGHT) sheet.style.zoom = String(Math.max(0.7, (PAGE_HEIGHT - 8) / height));
+});
+window.addEventListener('afterprint', () => {
+  document.documentElement.classList.remove('print-layout');
+  $('[data-sheet]').style.zoom = '';
+});
+
 $('[data-start-over]').addEventListener('click', () => {
   if (!confirm('Start the list over? Checkmarks, “have it” marks and items you added by hand will be cleared.')) return;
   list.items = list.items
