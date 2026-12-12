@@ -46,7 +46,13 @@ onUser(async (user) => {
   }
   document.body.classList.toggle('signed-out', !user);
   document.querySelectorAll('[data-signed-in]').forEach((el) => { el.hidden = !user; });
-  if (!user) return;
+  if (!user) {
+    // Nothing about the last account stays on screen after signing out.
+    inbox = [];
+    renderInbox();
+    $('[data-verify]').hidden = true;
+    return;
+  }
 
   try {
     await copyLegacyRecipesOnce(uid);
