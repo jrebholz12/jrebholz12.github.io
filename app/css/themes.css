@@ -26,6 +26,10 @@ html[data-theme="cottage"]:not(.print-layout) {
 html[data-theme="cottage"]:not(.print-layout) :is(.site-title, .recipe-title, .card h2, .card-section, .section-title, .menu-card h2, .section h3) {
   font-style: italic;
 }
+/* Recipe Box: black section headings, and a sage-green "+ New recipe card" to break up the lavender */
+html[data-theme="cottage"]:not(.print-layout) .section-title { color: #1E1A20; }
+html[data-theme="cottage"]:not(.print-layout) [data-new] { background: #9DB38F; border-color: #9DB38F; color: #1F2A1C; }
+html[data-theme="cottage"]:not(.print-layout) [data-new]:hover { background: #8BA47D; border-color: #8BA47D; color: #1F2A1C; }
 
 /* ---------- Sweet Pink: hot pink and black, bold and high-contrast ---------- */
 html[data-theme="pink"]:not(.print-layout) {
@@ -44,6 +48,8 @@ html[data-theme="pink"]:not(.print-layout) :is(.label, .eyebrow) {
 }
 html[data-theme="pink"]:not(.print-layout) :is(.item-amount, .amt, .btn, .menu-btn, .tab) { font-weight: 800; }
 html[data-theme="pink"]:not(.print-layout) :is(.card, .recipe-card, .menu-card, .list-sheet, .recipe-sheet) { outline: 2px solid var(--border); }
+/* Recipe Box: the small field headings (Title, Cuisine, Serves…) in black */
+html[data-theme="pink"]:not(.print-layout) .box-layout :is(.label, .ing-head) { color: var(--ink); }
 
 /* ---------- Chef's Table: dark, moody, high-end ---------- */
 html[data-theme="chef"]:not(.print-layout) {
@@ -64,7 +70,7 @@ html[data-theme="chef"]:not(.print-layout) :is(.site-title, .recipe-title, h1, h
 /* ---------- Country Kitchen: saddle tan and leather, cast iron, boots, hats and cactus, barbed wire ---------- */
 html[data-theme="country"]:not(.print-layout) {
   font-synthesis-weight: none; /* the western heading font has one weight; don't fake a bold one */
-  --paper: #E3CCA8; --card: #FCF4E6; --kraft: #C9A57A; --line: #EADBC2; --rule: #7A4B2A;
+  --paper: #EBDAC0; --card: #FCF4E6; --kraft: #C9A57A; --line: #EADBC2; --rule: #7A4B2A;
   --accent: #3A2F28; --accent-ink: #7A3E1C; --ink: #2E1D12; --ink-soft: #634832; --border: #BF9B6E; --pen: #7A3E1C;
   --on-accent: #F8EBD3; --accent-hover: #241D18; --link-hover: #57290F; --focus: #D19A62;
   --hover: #F4E6CF; --tint: #F1E2C9; --tint-2: #F6EBD8; --selected: #EBD5B2; --divider: #EEDFC6; --tab-hover: #BC956A;
@@ -74,6 +80,8 @@ html[data-theme="country"]:not(.print-layout) {
   --font-label: 'Courier Prime', 'Courier New', monospace;
 }
 html[data-theme="country"]:not(.print-layout) .site-title { letter-spacing: .5px; }
+html[data-theme="country"]:not(.print-layout) [data-new] { background: #5E7040; border-color: #5E7040; color: #F8EBD3; }
+html[data-theme="country"]:not(.print-layout) [data-new]:hover { background: #4E5E35; border-color: #4E5E35; color: #F8EBD3; }
 html[data-theme="country"]:not(.print-layout) .tab { color: #2E1D12; }
 html[data-theme="country"]:not(.print-layout) .tab[aria-current="page"] { color: var(--on-accent); background: var(--accent); }
 /* A strand of barbed wire under the header instead of the dashed line */

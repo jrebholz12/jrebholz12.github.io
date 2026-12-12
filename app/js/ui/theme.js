@@ -6,7 +6,7 @@ export const THEMES = [
   { id: 'cottage', label: 'Cottage Core', blurb: 'Vintage lavender florals and teapots', colors: ['#F2EEE6', '#E4DCEE', '#6A5689', '#9DB38F'], paper: '#F2EEE6' },
   { id: 'pink', label: 'Sweet Pink', blurb: 'Hot pink and black, bold and fun', colors: ['#FFE6F0', '#FFFFFF', '#D1006F', '#1F0A17'], paper: '#FFE6F0' },
   { id: 'chef', label: 'Chef’s Table', blurb: 'Dark, moody and high-end', colors: ['#16181B', '#22252A', '#B8945B', '#ECE6DA'], paper: '#16181B' },
-  { id: 'country', label: 'Country Kitchen', blurb: 'Boots, hats, cactus and cast iron', colors: ['#E3CCA8', '#C9A57A', '#3A2F28', '#7A3E1C'], paper: '#E3CCA8' },
+  { id: 'country', label: 'Country Kitchen', blurb: 'Cast iron, barbed wire and saddle tan', colors: ['#EBDAC0', '#C9A57A', '#3A2F28', '#5E7040'], paper: '#EBDAC0' },
   { id: 'clean', label: 'Fresh Bamboo', blurb: 'Light, airy and refreshing', colors: ['#FAFCF7', '#E7F2DF', '#2F8552', '#C9B98A'], paper: '#FAFCF7' },
 ];
 
