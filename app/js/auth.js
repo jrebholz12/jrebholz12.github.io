@@ -1,6 +1,6 @@
 // Sign in, sign up, sign out and password reset. No page code talks to Firebase Auth directly.
 
-import { auth } from './firebase.js';
+import { app, auth } from './firebase.js';
 import {
   onAuthStateChanged,
   createUserWithEmailAndPassword,
@@ -28,16 +28,35 @@ export function signIn(email, password) {
   return signInWithEmailAndPassword(auth, email.trim(), password);
 }
 
-export async function signUp(email, password) {
-  const cred = await createUserWithEmailAndPassword(auth, email.trim(), password);
-  sendVerification().catch(() => {}); // so family can send them recipes; not required to use the app
-  return cred;
+// RebzList's own emails are sent by its server code (functions/). If that isn't reachable,
+// Firebase's built-in emails are used instead, so nobody is ever left without a link.
+let callables;
+async function callServer(name, data) {
+  callables ||= import('https://www.gstatic.com/firebasejs/10.12.0/firebase-functions.js')
+    .then(({ getFunctions, httpsCallable }) => ({ fns: getFunctions(app), httpsCallable }));
+  const { fns, httpsCallable } = await callables;
+  const result = await httpsCallable(fns, name)(data);
+  return result.data;
+}
+// Answers the server gives on purpose; anything else means "server not available, fall back".
+const SERVER_ANSWERS = new Set(['functions/resource-exhausted', 'functions/invalid-argument', 'functions/unauthenticated']);
+
+/** New accounts get RebzList's welcome email (with the confirm link) from the server. */
+export function signUp(email, password) {
+  return createUserWithEmailAndPassword(auth, email.trim(), password);
 }
 
 /** Emails a link that confirms the address belongs to this person. */
 export async function sendVerification() {
   const user = auth.currentUser;
   if (!user) return;
+  try {
+    await callServer('sendConfirmEmail');
+    return;
+  } catch (error) {
+    if (error?.code === 'functions/resource-exhausted') throw Object.assign(new Error(error.message), { code: 'auth/too-many-requests' });
+    if (SERVER_ANSWERS.has(error?.code)) throw error;
+  }
   try {
     await sendEmailVerification(user, { url: `${location.origin}/app/` });
   } catch (error) {
@@ -55,8 +74,14 @@ export async function refreshVerified() {
   return auth.currentUser.emailVerified;
 }
 
-export function resetPassword(email) {
-  return sendPasswordResetEmail(auth, email.trim());
+export async function resetPassword(email) {
+  try {
+    await callServer('sendPasswordReset', { email: email.trim() });
+  } catch (error) {
+    if (error?.code === 'functions/invalid-argument') throw Object.assign(new Error(error.message), { code: 'auth/invalid-email' });
+    if (SERVER_ANSWERS.has(error?.code)) throw error;
+    await sendPasswordResetEmail(auth, email.trim());
+  }
 }
 
 export function signOutUser() {

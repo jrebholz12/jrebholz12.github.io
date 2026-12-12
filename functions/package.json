@@ -1,0 +1,11 @@
+{
+  "name": "rebzlist-functions",
+  "private": true,
+  "description": "RebzList's server code: sends RebzList's own emails.",
+  "main": "index.js",
+  "engines": { "node": "22" },
+  "dependencies": {
+    "firebase-admin": "^13.0.0",
+    "firebase-functions": "^7.0.0"
+  }
+}
