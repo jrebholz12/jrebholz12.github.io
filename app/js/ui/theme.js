@@ -2,16 +2,18 @@
 // for a fast start, and in the account so it follows you to other devices.
 
 export const THEMES = [
-  { id: 'grandma', label: 'Grandma’s Kitchen', blurb: 'Cozy, vintage recipe cards', colors: ['#EFE5CF', '#FFFDF6', '#B5462F', '#2E4A7A'], paper: '#EFE5CF' },
-  { id: 'pink', label: 'Sweet Pink', blurb: 'Bright, fun and a little glam', colors: ['#FFF0F5', '#FAD3E3', '#D63A84', '#3B2233'], paper: '#FFF0F5' },
+  { id: 'classic', label: 'Classic', blurb: 'Kraft paper and brick red: the original look', colors: ['#EFE5CF', '#FFFDF6', '#B5462F', '#2E4A7A'], paper: '#EFE5CF' },
+  { id: 'cottage', label: 'Cottage Core', blurb: 'Florals, teapots and wooden spoons', colors: ['#F3ECE0', '#F2D6DF', '#B04A67', '#3E5F96'], paper: '#F3ECE0' },
+  { id: 'pink', label: 'Sweet Pink', blurb: 'Hot pink and black, bold and fun', colors: ['#FFE6F0', '#FFFFFF', '#D1006F', '#1F0A17'], paper: '#FFE6F0' },
   { id: 'chef', label: 'Chef’s Table', blurb: 'Dark, moody and high-end', colors: ['#16181B', '#22252A', '#B8945B', '#ECE6DA'], paper: '#16181B' },
-  { id: 'country', label: 'Country Kitchen', blurb: 'Leather, denim and kraft paper', colors: ['#F3E7D3', '#D9C3A0', '#8B3E22', '#2F4B6E'], paper: '#F3E7D3' },
-  { id: 'clean', label: 'Simply Clean', blurb: 'Light, airy and minimal', colors: ['#F7F7F4', '#FFFFFF', '#3E5B47', '#1F2421'], paper: '#F7F7F4' },
+  { id: 'country', label: 'Country Kitchen', blurb: 'Leather, cast iron and cowboy boots', colors: ['#C9A16E', '#FBF1DF', '#3A2A20', '#6B3B1E'], paper: '#C9A16E' },
+  { id: 'clean', label: 'Fresh Bamboo', blurb: 'Light, airy and refreshing', colors: ['#FAFCF7', '#E7F2DF', '#2F8552', '#C9B98A'], paper: '#FAFCF7' },
 ];
 
-// Each theme's fonts, loaded only when that theme is picked. The default's fonts are in every page.
+// Each theme's fonts, loaded only when that theme is picked. Classic's fonts are in every page.
 export const THEME_FONTS = {
-  pink: 'family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Nunito:ital,wght@0,400;0,600;0,700;1,400',
+  cottage: 'family=Fraunces:ital,opsz,wght@1,9..144,600',
+  pink: 'family=Playfair+Display:ital,wght@0,700;0,800;1,700&family=Nunito:ital,wght@0,400;0,600;0,700;0,800;1,400',
   chef: 'family=Cormorant+Garamond:ital,wght@0,600;0,700;1,500&family=Lora:ital,wght@0,400;0,600;1,400&family=Jost:wght@400;500',
   country: 'family=Rye&family=Bitter:ital,wght@0,400;0,600;0,700;1,400&family=Courier+Prime:wght@400;700',
   clean: 'family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,600;0,9..40,700;1,9..40,400',
@@ -21,14 +23,15 @@ const KEY = 'rebzlist.theme';
 
 export function currentTheme() {
   const id = document.documentElement.dataset.theme;
-  return THEMES.some((t) => t.id === id) ? id : 'grandma';
+  return THEMES.some((t) => t.id === id) ? id : 'classic';
 }
 
-/** Switches the whole app to a theme right away and remembers it in this browser. */
+/** Switches the whole app to a theme right away and remembers it in this browser.
+ *  An unknown name (like "grandma", the first name of the original look) means Classic. */
 export function applyTheme(id) {
   const theme = THEMES.find((t) => t.id === id) ?? THEMES[0];
   const root = document.documentElement;
-  if (theme.id === 'grandma') delete root.dataset.theme;
+  if (theme.id === 'classic') delete root.dataset.theme;
   else root.dataset.theme = theme.id;
 
   let link = document.getElementById('theme-fonts');

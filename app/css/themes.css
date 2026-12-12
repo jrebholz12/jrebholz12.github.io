@@ -1,20 +1,49 @@
-/* Themes: each one changes only colors and fonts. Grandma's Kitchen is the default (css/base.css).
+/* Themes: each one changes only colors, fonts and the page's wallpaper. Classic is the default (css/base.css).
    app/js/ui/theme.js sets <html data-theme="…"> and loads the theme's fonts.
    Printing always uses the default look (.print-layout), so recipe cards and lists print on white. */
 
-/* ---------- Sweet Pink: bright, fun, a little glam ---------- */
+/* Wallpaper themes: a soft panel behind text that sits straight on the page, so it stays easy to read. */
+html[data-theme="cottage"]:not(.print-layout) body { background-image: url("patterns/cottage.svg"); }
+html[data-theme="country"]:not(.print-layout) body { background-image: url("patterns/country.svg"); }
+html[data-theme="clean"]:not(.print-layout) body { background-image: url("patterns/bamboo.svg"); }
+html[data-theme]:not(.print-layout):is([data-theme="cottage"], [data-theme="country"], [data-theme="clean"])
+  :is(.site-header, .finder, .grid-note:not(:empty), .cuisine-heading, .back-link, .list-foot) {
+  background: color-mix(in srgb, var(--paper) 90%, transparent);
+  border-radius: 10px; padding: 12px 16px;
+}
+html[data-theme]:not(.print-layout):is([data-theme="cottage"], [data-theme="country"], [data-theme="clean"]) .site-header {
+  padding: 14px 18px 18px;
+}
+
+/* ---------- Cottage Core: florals, teapots, wooden spoons; rose, sage and blue ink ---------- */
+html[data-theme="cottage"]:not(.print-layout) {
+  --paper: #F3ECE0; --card: #FFFDF8; --kraft: #F2D6DF; --line: #C9D8E8; --rule: #C8697F;
+  --accent: #B04A67; --accent-ink: #94405A; --ink: #3A2E2A; --ink-soft: #6B5850; --border: #D9BFB3; --pen: #3E5F96;
+  --on-accent: #fff; --accent-hover: #963C57; --link-hover: #7A2F46; --focus: #E7A7B8;
+  --hover: #FBE9EE; --tint: #F6EDE4; --tint-2: #FAF3EC; --selected: #F7DDE4; --divider: #EFE4DA; --tab-hover: #E9C6D1;
+  --done: #9A8A80; --stripe-a: #F3D9DF; --stripe-b: #E4EDD8; --shadow-rgb: 90, 50, 50;
+}
+html[data-theme="cottage"]:not(.print-layout) :is(.site-title, .recipe-title, .card h2, .card-section, .section-title, .menu-card h2, .section h3) {
+  font-style: italic;
+}
+
+/* ---------- Sweet Pink: hot pink and black, bold and high-contrast ---------- */
 html[data-theme="pink"]:not(.print-layout) {
-  --paper: #FFF0F5; --card: #FFFFFF; --kraft: #FAD3E3; --line: #F7D9E7; --rule: #E0569B;
-  --accent: #D63A84; --accent-ink: #B02A6B; --ink: #3B2233; --ink-soft: #7A4C66; --border: #F1B9D2; --pen: #B02A6B;
-  --on-accent: #fff; --accent-hover: #B82D6F; --link-hover: #8E1F56; --focus: #F49AC1;
-  --hover: #FDE4EF; --tint: #FCE9F1; --tint-2: #FDEFF5; --selected: #FBD8E8; --divider: #F8E3EC; --tab-hover: #F7C4DA;
-  --done: #A07A8F; --stripe-a: #FAD3E3; --stripe-b: #F7C4DA; --shadow-rgb: 140, 40, 90;
+  --paper: #FFE6F0; --card: #FFFFFF; --kraft: #FFC4DD; --line: #FFD3E6; --rule: #E4007C;
+  --accent: #D1006F; --accent-ink: #B0005C; --ink: #1F0A17; --ink-soft: #5E2C49; --border: #F28DBB; --pen: #B0005C;
+  --on-accent: #fff; --accent-hover: #A8005A; --link-hover: #7E0044; --focus: #FF8CC4;
+  --hover: #FFE0EE; --tint: #FFF0F6; --tint-2: #FFF4F9; --selected: #FFD0E4; --divider: #FFE0EE; --tab-hover: #FFAFD2;
+  --done: #A0708C; --stripe-a: #FFC4DD; --stripe-b: #FFE0EE; --shadow-rgb: 160, 0, 90;
   --font-display: 'Playfair Display', Georgia, serif;
   --font-body: 'Nunito', 'Helvetica Neue', Arial, sans-serif;
   --font-label: 'Nunito', 'Helvetica Neue', Arial, sans-serif;
 }
-html[data-theme="pink"]:not(.print-layout) .label,
-html[data-theme="pink"]:not(.print-layout) .eyebrow { font-weight: 700; letter-spacing: .5px; }
+html[data-theme="pink"]:not(.print-layout) :is(.site-title, .recipe-title, h1, h2, h3, .float-title) { font-weight: 800; }
+html[data-theme="pink"]:not(.print-layout) :is(.label, .eyebrow) {
+  font-weight: 800; letter-spacing: 1px; text-transform: uppercase; color: var(--accent-ink);
+}
+html[data-theme="pink"]:not(.print-layout) :is(.item-amount, .amt, .btn, .menu-btn, .tab) { font-weight: 800; }
+html[data-theme="pink"]:not(.print-layout) :is(.card, .recipe-card, .menu-card, .list-sheet, .recipe-sheet) { outline: 2px solid var(--border); }
 
 /* ---------- Chef's Table: dark, moody, high-end ---------- */
 html[data-theme="chef"]:not(.print-layout) {
@@ -29,45 +58,39 @@ html[data-theme="chef"]:not(.print-layout) {
   --font-body: 'Lora', Georgia, serif;
   --font-label: 'Jost', 'Helvetica Neue', Arial, sans-serif;
 }
-html[data-theme="chef"]:not(.print-layout) .label,
-html[data-theme="chef"]:not(.print-layout) .eyebrow,
-html[data-theme="chef"]:not(.print-layout) .tab { text-transform: uppercase; letter-spacing: 1.5px; }
-html[data-theme="chef"]:not(.print-layout) .site-title,
-html[data-theme="chef"]:not(.print-layout) .recipe-title,
-html[data-theme="chef"]:not(.print-layout) h1, html[data-theme="chef"]:not(.print-layout) h2 { font-weight: 700; }
+html[data-theme="chef"]:not(.print-layout) :is(.label, .eyebrow, .tab) { text-transform: uppercase; letter-spacing: 1.5px; }
+html[data-theme="chef"]:not(.print-layout) :is(.site-title, .recipe-title, h1, h2) { font-weight: 700; }
 
-/* ---------- Country Kitchen: saddle leather, denim and kraft ---------- */
+/* ---------- Country Kitchen: kraft and leather, cast iron, cowboy boots ---------- */
 html[data-theme="country"]:not(.print-layout) {
   font-synthesis-weight: none; /* the western heading font has one weight; don't fake a bold one */
-  --paper: #F3E7D3; --card: #FFF9EE; --kraft: #D9C3A0; --line: #E3D3BA; --rule: #2F4B6E;
-  --accent: #8B3E22; --accent-ink: #7A3219; --ink: #2E2118; --ink-soft: #6B5440; --border: #C9AE88; --pen: #2F4B6E;
-  --on-accent: #fff; --accent-hover: #74331B; --link-hover: #5E2814; --focus: #D49A72;
-  --hover: #F1E0CC; --tint: #EEDFC6; --tint-2: #F4E8D6; --selected: #E9D3B2; --divider: #EADBC4; --tab-hover: #CBB18A;
-  --done: #8A735C; --stripe-a: #D9C3A0; --stripe-b: #CFB58D; --shadow-rgb: 70, 45, 20;
+  --paper: #C9A16E; --card: #FBF1DF; --kraft: #B48A5E; --line: #E6D2B0; --rule: #5A3A22;
+  --accent: #3A2A20; --accent-ink: #6B3B1E; --ink: #2B1A10; --ink-soft: #5E4430; --border: #B48F63; --pen: #6B3B1E;
+  --on-accent: #F6E7CC; --accent-hover: #241911; --link-hover: #4A2812; --focus: #C98F5A;
+  --hover: #F0DFC2; --tint: #EEDBBC; --tint-2: #F3E4CA; --selected: #E6CDA5; --divider: #EAD8B8; --tab-hover: #A98157;
+  --done: #8A735C; --stripe-a: #B88B5A; --stripe-b: #A97D4F; --shadow-rgb: 60, 35, 15;
   --font-display: 'Rye', Georgia, serif;
   --font-body: 'Bitter', Georgia, serif;
   --font-label: 'Courier Prime', 'Courier New', monospace;
 }
 html[data-theme="country"]:not(.print-layout) .site-title { letter-spacing: .5px; }
+html[data-theme="country"]:not(.print-layout) .tab { color: #2B1A10; }
+html[data-theme="country"]:not(.print-layout) .tab[aria-current="page"] { color: var(--on-accent); background: var(--accent); }
 
-/* ---------- Simply Clean: light, airy, minimal ---------- */
+/* ---------- Fresh Bamboo: light, airy, fresh green ---------- */
 html[data-theme="clean"]:not(.print-layout) {
-  --paper: #F7F7F4; --card: #FFFFFF; --kraft: #ECEDE8; --line: transparent; --rule: #A8BBA9;
-  --accent: #3E5B47; --accent-ink: #2F4A38; --ink: #1F2421; --ink-soft: #69706B; --border: #DADDD6; --pen: #3E5B47;
-  --on-accent: #fff; --accent-hover: #314A3A; --link-hover: #22382A; --focus: #A9BFAE;
-  --hover: #F0F3EF; --tint: #F2F4F0; --tint-2: #F4F6F2; --selected: #E6ECE5; --divider: #EEF0EC; --tab-hover: #E3E6DF;
-  --done: #9AA19B; --stripe-a: #ECEDE8; --stripe-b: #E6E8E2; --shadow-rgb: 20, 30, 25;
-  --shadow: 0 1px 2px rgba(20, 30, 25, .06), 0 6px 18px rgba(20, 30, 25, .06);
+  --paper: #FAFCF7; --card: #FFFFFF; --kraft: #E7F2DF; --line: transparent; --rule: #C9B98A;
+  --accent: #2F8552; --accent-ink: #23683F; --ink: #1C2B22; --ink-soft: #57675C; --border: #D5E3CF; --pen: #23683F;
+  --on-accent: #fff; --accent-hover: #276F45; --link-hover: #1A5232; --focus: #9FD3AE;
+  --hover: #EAF6EC; --tint: #F1F8EE; --tint-2: #F4FAF2; --selected: #DDF0DE; --divider: #EDF4EA; --tab-hover: #DDEFD6;
+  --done: #98A59C; --stripe-a: #EEF6E9; --stripe-b: #E4F0DC; --shadow-rgb: 30, 60, 40;
+  --shadow: 0 1px 2px rgba(30, 60, 40, .06), 0 6px 18px rgba(30, 60, 40, .07);
   --font-display: 'DM Sans', 'Helvetica Neue', Arial, sans-serif;
   --font-body: 'DM Sans', 'Helvetica Neue', Arial, sans-serif;
   --font-label: 'DM Sans', 'Helvetica Neue', Arial, sans-serif;
 }
-html[data-theme="clean"]:not(.print-layout) .label,
-html[data-theme="clean"]:not(.print-layout) .eyebrow { font-weight: 600; letter-spacing: .3px; }
-html[data-theme="clean"]:not(.print-layout) .site-header { border-bottom-style: solid; border-bottom-width: 1px; }
-html[data-theme="clean"]:not(.print-layout) .notes,
-html[data-theme="clean"]:not(.print-layout) .menu-list li,
-html[data-theme="clean"]:not(.print-layout) .notes-field { font-style: normal; }
+html[data-theme="clean"]:not(.print-layout) :is(.label, .eyebrow) { font-weight: 600; letter-spacing: .3px; }
+html[data-theme="clean"]:not(.print-layout) :is(.notes, .menu-list li, .notes-field) { font-style: normal; }
 
 /* ---------- Theme picker (Account window) ---------- */
 .theme-picker { border: 0; margin: 0; padding: 0; display: grid; gap: 8px; }
