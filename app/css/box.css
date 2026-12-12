@@ -102,7 +102,8 @@
 
 @media (max-width: 720px) {
   .box-index { max-width: none; }
-  .index-list { max-height: 260px; }
+  /* Phones: the card list is the main thing on the page, about ten names tall. */
+  .index-list { max-height: 62vh; }
   .ing-row { grid-template-columns: 64px 76px minmax(0, 1fr) 44px; gap: 6px; }
   .ing-row .field { padding: 0 8px; }
   .editor-actions .push-right { margin-left: 0; }
