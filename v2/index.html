@@ -8,8 +8,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,400&family=Lora:ital,wght@0,400;0,600;1,400&family=Special+Elite&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/base.css?v=202612111920">
-  <link rel="stylesheet" href="css/cookbook.css?v=202612111920">
+  <link rel="stylesheet" href="css/base.css?v=202612111925">
+  <link rel="stylesheet" href="css/cookbook.css?v=202612111925">
 </head>
 <body>
   <div class="page">
@@ -48,7 +48,10 @@
       </div>
       <ol class="menu-list" data-menu-list></ol>
       <p class="menu-empty" data-menu-empty>Nothing on the menu yet. Tap “Add to menu” on any recipe below.</p>
-      <a class="btn" href="list.html" data-make-list>Make my grocery list</a>
+      <div class="menu-actions">
+        <a class="btn" href="list.html" data-make-list>Make my grocery list</a>
+        <button class="btn-link" type="button" data-clear-menu>Clear menu</button>
+      </div>
     </section>
 
     <main data-signed-in hidden>
@@ -59,6 +62,7 @@
     <aside class="menu-float" aria-label="Current menu" data-menu-float hidden>
       <div class="float-panel" data-float-panel id="float-panel" hidden>
         <ol class="menu-list" data-float-list></ol>
+        <button class="btn-link float-clear" type="button" data-clear-menu>Clear menu</button>
       </div>
       <div class="float-bar">
         <button class="float-toggle" type="button" data-float-toggle aria-expanded="false" aria-controls="float-panel">
@@ -71,6 +75,6 @@
     </aside>
   </div>
 
-  <script type="module" src="js/pages/cookbook.js?v=202612111920"></script>
+  <script type="module" src="js/pages/cookbook.js?v=202612111925"></script>
 </body>
 </html>

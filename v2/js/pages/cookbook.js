@@ -272,6 +272,7 @@ function renderMenu() {
   $('[data-float-count]').textContent = count;
   $('[data-menu-empty]').hidden = !!items.length;
   $('[data-make-list]').hidden = !items.length;
+  document.querySelectorAll('[data-clear-menu]').forEach((b) => { b.hidden = !items.length; });
   hasMenu = items.length > 0;
   updateFloat();
 }
@@ -279,22 +280,54 @@ function renderMenu() {
 function menuLine({ recipe, times }) {
   const li = document.createElement('li');
   const name = document.createElement('span');
+  name.className = 'menu-name';
   name.textContent = recipe.title;
-  if (times > 1) {
-    const t = document.createElement('span');
-    t.className = 'menu-times';
-    t.textContent = `×${times}`;
-    name.append(t);
-  }
+
+  // −/+ right on the menu line; − at ×1 takes it off the menu.
+  const controls = document.createElement('span');
+  controls.className = 'menu-controls';
+  const stepper = document.createElement('span');
+  stepper.className = 'stepper small';
+  stepper.setAttribute('role', 'group');
+  stepper.setAttribute('aria-label', `How many times ${recipe.title} is on the menu`);
+  const count = document.createElement('output');
+  count.textContent = `×${times}`;
+  stepper.append(
+    stepButton('−', times > 1 ? `One fewer ${recipe.title}` : `Remove ${recipe.title} from the menu`, () => setTimes(recipe.id, times - 1)),
+    count,
+    stepButton('+', `One more ${recipe.title}`, () => setTimes(recipe.id, times + 1)),
+  );
   const remove = document.createElement('button');
   remove.type = 'button';
   remove.className = 'btn-link menu-remove';
   remove.textContent = 'Remove';
   remove.setAttribute('aria-label', `Remove ${recipe.title} from the menu`);
   remove.addEventListener('click', () => setTimes(recipe.id, 0));
-  li.append(name, remove);
+  controls.append(stepper, remove);
+
+  li.append(name, controls);
   return li;
 }
+
+// ---------- Clearing the whole menu ----------
+
+async function clearMenu() {
+  if (!menu.length || !confirm('Clear the whole menu? Your recipes stay in the cookbook.')) return;
+  const before = menu;
+  menu = [];
+  renderMenu();
+  before.forEach((m) => refreshMenuViews(m.recipeId));
+  try {
+    await saveMenu(uid, menu);
+  } catch (error) {
+    console.error(error);
+    menu = before;
+    renderMenu();
+    before.forEach((m) => refreshMenuViews(m.recipeId));
+    $('[data-grid-note]').textContent = 'Couldn’t clear the menu just now. Check your connection and try again.';
+  }
+}
+document.querySelectorAll('[data-clear-menu]').forEach((b) => b.addEventListener('click', clearMenu));
 
 // ---------- Floating menu: appears once the menu card scrolls out of view ----------
 
