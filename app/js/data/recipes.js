@@ -16,6 +16,7 @@ import {
 import { parseAmount } from '../lib/quantity.js';
 import { normalizeUnit } from '../lib/units.js';
 import { getLegacyRecipes } from './legacy.js';
+import { SAMPLE_RECIPES } from './samples.js';
 
 const recipesOf = (uid) => collection(db, 'users', uid, 'recipes');
 
@@ -36,11 +37,22 @@ export async function getRecipe(uid, id) {
 export async function saveRecipe(uid, recipe) {
   const data = cleanRecipe(recipe);
   if (recipe.id) {
-    await setDoc(doc(recipesOf(uid), recipe.id), { ...data, updatedAt: serverTimestamp() }, { merge: true });
+    // Editing a sample card makes it one of your own, so it loses its "Sample" label.
+    await setDoc(doc(recipesOf(uid), recipe.id), { ...data, sample: false, updatedAt: serverTimestamp() }, { merge: true });
     return recipe.id;
   }
   const ref = await addDoc(recipesOf(uid), { ...data, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
   return ref.id;
+}
+
+/** Adds the three example cards, marked as samples. They can be edited or deleted like any card. */
+export async function addSampleRecipes(uid) {
+  const now = Date.now();
+  await Promise.all(SAMPLE_RECIPES.map((r, i) => {
+    const created = Timestamp.fromMillis(now - (SAMPLE_RECIPES.length - i) * 1000);
+    return addDoc(recipesOf(uid), { ...cleanRecipe(r), sample: true, createdAt: created, updatedAt: created });
+  }));
+  return SAMPLE_RECIPES.length;
 }
 
 export function deleteRecipe(uid, id) {

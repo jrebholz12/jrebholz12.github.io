@@ -22,6 +22,8 @@
 
 .getting-started { max-width: 720px; }
 .getting-started ol { margin: 0 0 20px; padding-left: 22px; line-height: 32px; font-size: 17px; }
+.starter-buttons { display: flex; flex-wrap: wrap; gap: 12px; }
+.starter-note { margin: 14px 0 0; font-size: 15px; }
 
 
 

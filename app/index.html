@@ -15,8 +15,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,400&family=Lora:ital,wght@0,400;0,600;1,400&family=Special+Elite&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../css/base.css?v=202612120746">
-  <link rel="stylesheet" href="css/cookbook.css?v=202612120746">
+  <link rel="stylesheet" href="../css/base.css?v=202612120832">
+  <link rel="stylesheet" href="css/cookbook.css?v=202612120832">
 </head>
 <body>
   <div class="page">
@@ -57,7 +57,11 @@
         <li><strong>Come back here</strong> and add dinners to your menu.</li>
         <li><strong>Make your grocery list.</strong> It’s added up and sorted by store section for you.</li>
       </ol>
-      <a class="btn" href="box.html?new">Add your first recipe card</a>
+      <div class="starter-buttons">
+        <a class="btn" href="box.html?new">Add your first recipe card</a>
+        <button class="btn btn-outline" type="button" data-load-samples>Try 3 sample recipes</button>
+      </div>
+      <p class="muted starter-note">Not ready to type yet? The samples show how the menu and grocery list work. Delete them anytime from the Recipe Box.</p>
     </section>
 
     <section class="finder" aria-label="Find a recipe" data-signed-in hidden>
@@ -115,6 +119,6 @@
     </aside>
   </div>
 
-  <script type="module" src="js/pages/cookbook.js?v=202612120746"></script>
+  <script type="module" src="js/pages/cookbook.js?v=202612120832"></script>
 </body>
 </html>

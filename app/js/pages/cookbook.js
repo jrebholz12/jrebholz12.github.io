@@ -2,7 +2,7 @@
 
 import { initHeader, openSignIn, openSignUp } from '../ui/header.js';
 import { onUser } from '../auth.js';
-import { listRecipes, safeUrl, copyLegacyRecipesOnce } from '../data/recipes.js';
+import { listRecipes, safeUrl, copyLegacyRecipesOnce, addSampleRecipes } from '../data/recipes.js';
 import { getMenu, saveMenu } from '../data/menu.js';
 import { canInstall, install, onInstallChange } from '../ui/install.js';
 
@@ -49,6 +49,10 @@ onUser(async (user) => {
   } catch (error) {
     console.error('Copying old recipes failed', error);
   }
+  await loadCookbook();
+});
+
+async function loadCookbook() {
   try {
     [recipes, menu] = await Promise.all([listRecipes(uid), getMenu(uid)]);
   } catch (error) {
@@ -67,6 +71,23 @@ onUser(async (user) => {
   renderCuisines();
   renderMenu();
   renderGrid();
+}
+
+// New accounts can load three example cards to try things out.
+$('[data-load-samples]').addEventListener('click', async (event) => {
+  const button = event.currentTarget;
+  button.disabled = true;
+  button.textContent = 'Adding samples…';
+  try {
+    await addSampleRecipes(uid);
+    await loadCookbook();
+    $('[data-grid-note]').textContent = 'Added 3 sample recipes. Try “Add to menu” on a couple, then make your grocery list.';
+  } catch (error) {
+    console.error(error);
+    button.disabled = false;
+    button.textContent = 'Try 3 sample recipes';
+    document.querySelector('.starter-note').textContent = 'Couldn’t add the samples just now. Check your connection and try again.';
+  }
 });
 
 // ---------- Finding and sorting ----------
@@ -198,6 +219,7 @@ function cardElement(recipe) {
   const meta = document.createElement('p');
   meta.className = 'recipe-meta';
   meta.textContent = [
+    recipe.sample ? 'Sample' : '',
     recipe.cuisine,
     recipe.servings ? `serves ${recipe.servings}` : '',
     recipe.source ? `from ${recipe.source}` : '',
