@@ -10,8 +10,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,400&family=Lora:ital,wght@0,400;0,600;1,400&family=Special+Elite&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/base.css?v=202612111948">
-  <link rel="stylesheet" href="css/cookbook.css?v=202612111948">
+  <link rel="stylesheet" href="css/base.css?v=202612112047">
+  <link rel="stylesheet" href="css/welcome.css?v=202612112047">
+  <link rel="stylesheet" href="css/cookbook.css?v=202612112047">
 </head>
 <body>
   <div class="page">
@@ -19,10 +20,87 @@
 
     <p data-loading>Opening your cookbook…</p>
 
-    <section class="card ruled" data-signed-out hidden>
-      <h2>Cookbook</h2>
-      <p>Sign in with your RebzList account to see your recipes.</p>
-      <button class="btn" type="button" data-sign-in>Sign in</button>
+    <!-- Shown to visitors who aren't signed in -->
+    <div class="welcome" data-signed-out hidden>
+      <section class="hero" aria-labelledby="hero-title">
+        <div class="hero-text">
+          <p class="eyebrow">A FAMILY RECIPE BOX</p>
+          <h2 id="hero-title">Every family recipe in one box, and a grocery list that writes itself.</h2>
+          <p class="hero-lead">Keep the recipes you love on cards, pick what’s for dinner, and get one combined grocery list sorted by store section.</p>
+          <div class="hero-buttons">
+            <button class="btn" type="button" data-sign-up>Create an account</button>
+            <button class="btn btn-quiet" type="button" data-sign-in>Sign in</button>
+          </div>
+        </div>
+
+        <div class="hero-art" aria-hidden="true">
+          <div class="art-card art-back"></div>
+          <div class="art-card art-front ruled">
+            <p class="art-title">Sunday Pot Roast</p>
+            <p class="art-meta">Comfort · serves 6 · from Grandma</p>
+            <ul class="art-ings">
+              <li><b>3 lb</b> chuck roast</li>
+              <li><b>4</b> carrots</li>
+              <li><b>2 cups</b> beef broth</li>
+              <li><b>1</b> yellow onion</li>
+            </ul>
+            <p class="art-note">Low and slow, 4 hours.</p>
+          </div>
+          <div class="art-list">
+            <p class="art-list-title">Grocery List</p>
+            <p class="art-list-section">Produce</p>
+            <p class="art-row"><span class="art-box"></span><b>6</b> carrots</p>
+            <p class="art-row"><span class="art-box ticked"></span><s><b>2</b> onions</s></p>
+            <p class="art-list-section">Meat &amp; Seafood</p>
+            <p class="art-row"><span class="art-box"></span><b>3 lb</b> chuck roast</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="steps" aria-labelledby="steps-title">
+        <h2 class="steps-title" id="steps-title">How it works</h2>
+        <ol class="step-list">
+          <li class="step-card ruled">
+            <span class="step-num">1</span>
+            <h3>Fill your recipe box</h3>
+            <p>Type a recipe in, or paste the ingredient list from any website. Amounts, units and ingredients are sorted out for you.</p>
+          </li>
+          <li class="step-card ruled">
+            <span class="step-num">2</span>
+            <h3>Plan the menu</h3>
+            <p>Flip through your cookbook by photo, search by what’s in the fridge, and add dinners to the menu. Doubling one? Tap +.</p>
+          </li>
+          <li class="step-card ruled">
+            <span class="step-num">3</span>
+            <h3>Shop with one list</h3>
+            <p>Every recipe’s ingredients are added up (1/2 cup + 1/4 cup = 3/4 cup) and sorted by store section. Check the cupboard, then send it to your phone.</p>
+          </li>
+        </ol>
+      </section>
+
+      <ul class="perks" aria-label="Also">
+        <li>Works on your phone at the store</li>
+        <li>Recipe cards print neatly on one page</li>
+        <li>Your recipes are private to your account</li>
+      </ul>
+
+      <section class="closing">
+        <h2>Start your family’s cookbook</h2>
+        <button class="btn" type="button" data-sign-up>Create an account</button>
+        <p class="muted">Already have one? <button class="btn-link" type="button" data-sign-in>Sign in</button></p>
+      </section>
+    </div>
+
+    <!-- Shown to a signed-in account with no recipes yet -->
+    <section class="card getting-started" data-getting-started hidden>
+      <h2>Welcome to your cookbook</h2>
+      <p>Three steps and you’re shopping:</p>
+      <ol>
+        <li><strong>Add a few recipe cards</strong> in the Recipe Box. Pasting an ingredient list from a website works.</li>
+        <li><strong>Come back here</strong> and add dinners to your menu.</li>
+        <li><strong>Make your grocery list.</strong> It’s added up and sorted by store section for you.</li>
+      </ol>
+      <a class="btn" href="box.html?new">Add your first recipe card</a>
     </section>
 
     <section class="finder" aria-label="Find a recipe" data-signed-in hidden>
@@ -77,6 +155,6 @@
     </aside>
   </div>
 
-  <script type="module" src="js/pages/cookbook.js?v=202612111948"></script>
+  <script type="module" src="js/pages/cookbook.js?v=202612112047"></script>
 </body>
 </html>

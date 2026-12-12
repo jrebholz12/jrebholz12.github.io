@@ -1,6 +1,6 @@
 // Cookbook page: browse recipe cards by photo, search and filter, and build the current menu.
 
-import { initHeader, openSignIn } from '../ui/header.js';
+import { initHeader, openSignIn, openSignUp } from '../ui/header.js';
 import { onUser } from '../auth.js';
 import { listRecipes, safeUrl, copyLegacyRecipesOnce } from '../data/recipes.js';
 import { getMenu, saveMenu } from '../data/menu.js';
@@ -18,7 +18,8 @@ let cuisine = '';         // '' means all
 
 // ---------- Start ----------
 
-$('[data-sign-in]').addEventListener('click', openSignIn);
+document.querySelectorAll('[data-sign-in]').forEach((b) => b.addEventListener('click', openSignIn));
+document.querySelectorAll('[data-sign-up]').forEach((b) => b.addEventListener('click', openSignUp));
 
 try {
   const saved = localStorage.getItem(SORT_KEY);
@@ -29,6 +30,8 @@ onUser(async (user) => {
   uid = user?.uid ?? null;
   $('[data-loading]').hidden = true;
   $('[data-signed-out]').hidden = !!user;
+  $('[data-getting-started]').hidden = true;
+  document.body.classList.toggle('signed-out', !user);
   document.querySelectorAll('[data-signed-in]').forEach((el) => { el.hidden = !user; });
   if (!user) return;
 
@@ -47,6 +50,10 @@ onUser(async (user) => {
   // Drop menu entries for recipes that have since been deleted.
   const ids = new Set(recipes.map((r) => r.id));
   menu = menu.filter((m) => ids.has(m.recipeId));
+  // A brand-new account: show the getting-started card instead of an empty cookbook.
+  const empty = recipes.length === 0;
+  $('[data-getting-started]').hidden = !empty;
+  document.querySelectorAll('[data-signed-in]').forEach((el) => { el.hidden = empty; });
   reshuffle();
   renderCuisines();
   renderMenu();

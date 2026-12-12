@@ -222,6 +222,14 @@ export function openSignIn() {
   document.querySelector('#site-header [data-account]')?.click();
 }
 
+/** Opens the window straight to "Create an account". */
+export function openSignUp() {
+  openSignIn();
+  const switchLink = document.querySelector('#site-header [data-switch]');
+  if (switchLink?.textContent === 'Create an account') switchLink.click();
+  document.querySelector('#auth-email')?.focus();
+}
+
 function showMessage(el, text, kind = '') {
   el.textContent = text;
   el.className = `message ${kind}`.trim();

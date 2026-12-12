@@ -1,0 +1,91 @@
+/* Welcome page for visitors who aren't signed in, and the getting-started card for new accounts. */
+
+.welcome { display: flex; flex-direction: column; gap: 56px; padding-bottom: 24px; }
+
+/* ---------- Hero ---------- */
+
+.hero { display: flex; flex-wrap: wrap; align-items: center; gap: 40px 56px; padding-top: 12px; }
+.hero-text { flex: 1 1 420px; display: flex; flex-direction: column; gap: 16px; }
+.hero-text h2 {
+  margin: 0; font-family: var(--font-display); font-weight: 600;
+  font-size: clamp(32px, 4.4vw, 52px); line-height: 1.12; text-wrap: balance;
+}
+.hero-lead { margin: 0; font-size: 19px; line-height: 1.6; color: var(--ink-soft); max-width: 34em; }
+.hero-buttons { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 8px; }
+
+/* A drawing of a recipe card and a grocery list, made from plain boxes. */
+.hero-art { flex: 1 1 380px; position: relative; min-height: 380px; max-width: 520px; }
+.art-card {
+  position: absolute; background: var(--card); border-radius: 6px; border-top: 3px solid var(--rule);
+  box-shadow: 0 1px 2px rgba(60, 40, 20, .18), 0 14px 30px rgba(60, 40, 20, .14);
+}
+.art-back { inset: 18px 40px 50px 34px; transform: rotate(-5deg); background: #F6EEDC; }
+.art-front { top: 8px; left: 0; width: 78%; padding: 20px 24px 22px; transform: rotate(-1.5deg); }
+.art-title { margin: 0; font-family: var(--font-display); font-weight: 600; font-size: 26px; line-height: 32px; }
+.art-meta { margin: 0 0 8px; font-family: var(--font-label); font-size: 12px; line-height: 32px; color: var(--ink-soft); }
+.art-ings { list-style: none; margin: 0; padding: 0; }
+.art-ings li { font-size: 16px; line-height: 32px; }
+.art-ings b { color: var(--ink-soft); }
+.art-note { margin: 0; font-family: var(--font-display); font-style: italic; font-size: 19px; line-height: 32px; color: var(--pen); }
+.art-list {
+  position: absolute; right: 0; bottom: 0; width: 56%; padding: 16px 18px 18px;
+  background: #FFF8DB; border-radius: 4px; transform: rotate(3deg);
+  box-shadow: 0 1px 2px rgba(60, 40, 20, .2), 0 12px 26px rgba(60, 40, 20, .18);
+}
+.art-list-title { margin: 0 0 4px; font-family: var(--font-display); font-weight: 600; font-size: 19px; }
+.art-list-section { margin: 8px 0 2px; font-family: var(--font-label); font-size: 11px; letter-spacing: 1px; color: var(--accent-ink); text-transform: uppercase; }
+.art-row { margin: 0; display: flex; align-items: center; gap: 8px; font-size: 15px; line-height: 26px; }
+.art-row s { color: #7A6B57; }
+.art-box { width: 14px; height: 14px; border: 1.5px solid var(--ink-soft); border-radius: 3px; flex-shrink: 0; }
+.art-box.ticked { background: var(--accent); border-color: var(--accent); }
+
+/* ---------- How it works ---------- */
+
+.steps { display: flex; flex-direction: column; gap: 20px; }
+.steps-title, .closing h2 {
+  margin: 0; font-family: var(--font-display); font-weight: 600; font-size: 32px; line-height: 1.2;
+}
+.step-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 24px; }
+.step-card {
+  background-color: var(--card); border-radius: 6px; border-top: 3px solid var(--rule);
+  box-shadow: var(--shadow); padding: 22px 24px 24px; display: flex; flex-direction: column; gap: 6px;
+}
+.step-num {
+  width: 36px; height: 36px; border-radius: 18px; background: var(--accent); color: #fff;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-family: var(--font-label); font-size: 16px;
+}
+.step-card h3 { margin: 6px 0 0; font-family: var(--font-display); font-weight: 600; font-size: 23px; line-height: 32px; }
+.step-card p { margin: 0; font-size: 16px; line-height: 32px; }
+
+/* ---------- Perks and closing ---------- */
+
+.perks {
+  list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 32px;
+  font-family: var(--font-label); font-size: 14px; color: var(--ink-soft);
+}
+.perks li::before { content: "✓"; color: var(--accent-ink); margin-right: 8px; }
+
+.closing {
+  display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center;
+  padding: 36px 24px; border-top: 2px dashed var(--border);
+}
+.closing p { margin: 0; }
+
+/* ---------- Getting started (new account, no recipes yet) ---------- */
+
+.getting-started { max-width: 720px; }
+.getting-started ol { margin: 0 0 20px; padding-left: 22px; line-height: 32px; font-size: 17px; }
+
+/* ---------- Phones ---------- */
+
+@media (max-width: 720px) {
+  .welcome { gap: 40px; }
+  .hero-lead { font-size: 17px; }
+  .hero-buttons .btn { flex: 1 1 100%; }
+  .hero-art { min-height: 330px; flex-basis: 100%; }
+  .art-front { width: 84%; padding: 16px 18px 18px; }
+  .art-title { font-size: 22px; }
+  .art-list { width: 62%; }
+  .steps-title, .closing h2 { font-size: 26px; }
+}
