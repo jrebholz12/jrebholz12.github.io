@@ -3,7 +3,8 @@
 .finder { display: flex; flex-direction: column; gap: 14px; }
 .finder-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
 .finder-row .search { flex: 1 1 320px; min-height: 48px; border-radius: 24px; padding: 0 18px; }
-.finder-row select { width: auto; padding: 0 12px; font-size: 15px; }
+.finder-row select { width: auto; max-width: 100%; padding: 0 12px; font-size: 15px; }
+.filter-pair { display: inline-flex; align-items: center; gap: 10px; min-width: 0; }
 
 .chip {
   font-family: var(--font-body); font-size: 15px; min-height: 44px; padding: 0 18px;
@@ -135,4 +136,7 @@ main { padding-bottom: 96px; } /* room so the floating bar never covers the last
   .recipe-grid { grid-template-columns: 1fr; gap: 24px; }
   .menu-card { padding: 18px 20px; }
   .finder-row .search { flex-basis: 100%; }
+  .filter-pair { flex: 1 1 100%; }
+  .filter-pair .label { min-width: 56px; }
+  .filter-pair select { flex: 1; min-width: 0; }
 }

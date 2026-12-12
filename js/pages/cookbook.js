@@ -73,26 +73,31 @@ function reshuffle() {
   shuffleOrder = new Map(recipes.map((r) => [r.id, Math.random()]));
 }
 
+/** The cuisine drop-down, built from the account's own recipes, with how many of each. */
 function renderCuisines() {
-  const box = $('[data-cuisines]');
-  box.querySelectorAll('.chip').forEach((c) => c.remove());
-  const names = [...new Set(recipes.map((r) => r.cuisine).filter(Boolean))]
-    .sort((a, b) => a.localeCompare(b));
-  box.hidden = names.length < 2;
-  for (const name of ['', ...names]) {
-    const chip = document.createElement('button');
-    chip.type = 'button';
-    chip.className = 'chip';
-    chip.textContent = name || 'All';
-    chip.setAttribute('aria-pressed', String(name === cuisine));
-    chip.addEventListener('click', () => {
-      cuisine = name;
-      box.querySelectorAll('.chip').forEach((c) => c.setAttribute('aria-pressed', String(c === chip)));
-      renderGrid();
-    });
-    box.append(chip);
+  const select = $('#cuisine');
+  const counts = new Map();
+  for (const r of recipes) {
+    if (!r.cuisine) continue;
+    const key = r.cuisine.toLowerCase();
+    const entry = counts.get(key) ?? { name: r.cuisine, count: 0 };
+    entry.count += 1;
+    counts.set(key, entry);
   }
+  const names = [...counts.values()].sort((a, b) => a.name.localeCompare(b.name));
+  $('[data-cuisine-wrap]').hidden = names.length < 2;
+  if (!names.some((n) => n.name.toLowerCase() === cuisine.toLowerCase())) cuisine = '';
+  select.replaceChildren(
+    new Option('All cuisines', ''),
+    ...names.map((n) => new Option(`${n.name} (${n.count})`, n.name)),
+  );
+  select.value = cuisine;
 }
+
+$('#cuisine').addEventListener('change', () => {
+  cuisine = $('#cuisine').value;
+  renderGrid();
+});
 
 /** Every word typed must appear in the title, cuisine, source or an ingredient. */
 function matches(recipe, words) {

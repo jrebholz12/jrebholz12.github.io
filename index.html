@@ -10,9 +10,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,400&family=Lora:ital,wght@0,400;0,600;1,400&family=Special+Elite&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/base.css?v=202612112047">
-  <link rel="stylesheet" href="css/welcome.css?v=202612112047">
-  <link rel="stylesheet" href="css/cookbook.css?v=202612112047">
+  <link rel="stylesheet" href="css/base.css?v=202612120722">
+  <link rel="stylesheet" href="css/welcome.css?v=202612120722">
+  <link rel="stylesheet" href="css/cookbook.css?v=202612120722">
 </head>
 <body>
   <div class="page">
@@ -107,7 +107,12 @@
       <div class="finder-row">
         <label class="label" for="find">Find</label>
         <input class="field search" id="find" type="search" placeholder="Ingredient, title, cuisine..." autocomplete="off">
-        <label class="label" for="sort">Sort</label>
+        <span class="filter-pair" data-cuisine-wrap hidden>
+          <label class="label" for="cuisine">Cuisine</label>
+          <select class="field" id="cuisine"></select>
+        </span>
+        <span class="filter-pair">
+          <label class="label" for="sort">Sort</label>
         <select class="field" id="sort">
           <option value="shuffle">Shuffle</option>
           <option value="az">A to Z</option>
@@ -115,9 +120,7 @@
           <option value="oldest">Oldest first</option>
           <option value="cuisine">By cuisine</option>
         </select>
-      </div>
-      <div class="finder-row" role="group" aria-label="Cuisine" data-cuisines>
-        <span class="label">Cuisine</span>
+        </span>
       </div>
     </section>
 
@@ -155,6 +158,6 @@
     </aside>
   </div>
 
-  <script type="module" src="js/pages/cookbook.js?v=202612112047"></script>
+  <script type="module" src="js/pages/cookbook.js?v=202612120722"></script>
 </body>
 </html>
