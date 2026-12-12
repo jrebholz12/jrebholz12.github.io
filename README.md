@@ -1,6 +1,9 @@
-# RebzList v2
+# RebzList
 
-The rebuilt site. It runs alongside the current site at rebzlist.com/v2 and uses the same Firebase project.
+The family recipe box at rebzlist.com: recipe cards, a cookbook to plan a menu from, and a grocery list sorted by store section. Runs on GitHub Pages with Firebase (sign-in and Firestore).
+
+- `old/` is the previous version of the site, kept as a fallback at rebzlist.com/old. It reads the same Firebase data.
+- `v2/` and `add-recipe.html`, `browse-recipes.html`, `final-screen.html` only forward old links to the new pages.
 
 ## Files
 
