@@ -34,6 +34,11 @@
 .inbox-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; }
 .inbox-actions .btn { min-height: 40px; padding: 0 18px; font-size: 15px; }
 .inbox-done { margin: 0; font-size: 15px; color: var(--good); }
+.family-invite-item { flex-direction: column; align-items: flex-start; gap: 10px; }
+.family-invite-text { margin: 0; line-height: 1.5; }
+.family-invite-sub { margin: 0; font-size: 15px; color: var(--ink-soft); }
+.check-line { display: flex; align-items: center; gap: 10px; font-size: 16px; cursor: pointer; }
+.check-line input { width: 20px; height: 20px; accent-color: var(--accent); }
 .inbox-preview { width: min(520px, calc(100vw - 24px)); max-height: 85vh; }
 .inbox-preview .label { margin: -8px 0 10px; }
 .preview-ingredients { margin: 0 0 12px; padding-left: 20px; line-height: 1.6; }

@@ -6,7 +6,8 @@ import { initHeader, openSignIn } from '../ui/header.js';
 import { onUser } from '../auth.js';
 import { listRecipes } from '../data/recipes.js';
 import { getMenu } from '../data/menu.js';
-import { getList, saveList, getListSettings, saveSectionOverride, setStaple } from '../data/grocery.js';
+import { boxFor } from '../data/family.js';
+import { getList, saveList, watchList, getListSettings, saveSectionOverride, setStaple } from '../data/grocery.js';
 import { buildItems, mergeWithPrevious, fromLabel, listAsText, ingredientKey } from '../lib/grocery.js';
 import { SECTIONS, sectionLabel, sectionFor } from '../lib/sections.js';
 import { parseIngredientLine, formatAmount } from '../lib/quantity.js';
@@ -46,6 +47,7 @@ onUser(async (user) => {
     $('[data-empty]').hidden = true;
     return;
   }
+  uid = (await boxFor(user)).boxUid; // in a family box, the shared list
   try {
     const [recipes, menu, saved, settings] = await Promise.all([
       listRecipes(uid), getMenu(uid), getList(uid), getListSettings(uid),
@@ -80,7 +82,42 @@ onUser(async (user) => {
     return;
   }
   render();
+  watchForChanges();
 });
+
+// ---------- Live updates: changes from other phones and family members ----------
+
+let stopWatching = null;
+let waitingChange = null; // arrived while someone was typing here
+
+function watchForChanges() {
+  stopWatching?.();
+  stopWatching = watchList(uid, (remote) => {
+    if (busyEditing()) {
+      waitingChange = remote;
+      return;
+    }
+    applyRemote(remote);
+  });
+}
+
+function applyRemote(remote) {
+  waitingChange = null;
+  list = { signature: remote.signature, recipes: remote.recipes || [], items: remote.items || [] };
+  render();
+}
+
+// Don't redraw under someone's fingers: an open window or a box being typed in waits a moment.
+function busyEditing() {
+  const active = document.activeElement;
+  return !!document.querySelector('dialog[open]') || !!(active && active.matches('input, textarea, select'));
+}
+document.addEventListener('focusout', () => setTimeout(() => {
+  if (waitingChange && !busyEditing()) applyRemote(waitingChange);
+}, 50));
+document.addEventListener('close', () => {
+  if (waitingChange && !busyEditing()) applyRemote(waitingChange);
+}, true);
 
 // ---------- Drawing the list ----------
 

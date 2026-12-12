@@ -3,6 +3,8 @@
 
 import { onUser, signIn, signUp, resetPassword, signOutUser, friendlyError } from '../auth.js';
 import { getProfile, saveFamilyName, saveTheme } from '../data/profile.js';
+import { boxFor } from '../data/family.js';
+import { openFamilyDialog } from './familyDialog.js';
 import { THEMES, applyTheme, currentTheme } from './theme.js';
 import { canInstall, install, onInstallChange } from './install.js';
 
@@ -66,6 +68,7 @@ const TEMPLATE = `
       </div>
       <p class="message" data-account-message role="status"></p>
       <button class="btn" type="submit">Save</button>
+      <button class="btn btn-outline" type="button" data-family-open>Family box: share with family</button>
       <fieldset class="theme-picker" data-theme-picker>
         <legend class="label">Theme: colors and fonts</legend>
       </fieldset>
@@ -177,7 +180,7 @@ export function initHeader() {
   $('[data-account-form]').addEventListener('submit', async (event) => {
     event.preventDefault();
     try {
-      await saveFamilyName(user.uid, familyInput.value);
+      await saveFamilyName((await boxFor(user)).boxUid, familyInput.value);
       setTitle(familyInput.value);
       accountDialog.close();
     } catch {
@@ -233,6 +236,12 @@ export function initHeader() {
     install();
   });
 
+  $('[data-family-open]').addEventListener('click', () => {
+    if (!user) return;
+    accountDialog.close();
+    openFamilyDialog(user);
+  });
+
   $('[data-signout]').addEventListener('click', async () => {
     await signOutUser();
     accountDialog.close();
@@ -264,7 +273,12 @@ export function initHeader() {
     if (!user) return setTitle('');
     $('[data-account-email]').textContent = `Signed in as ${user.email}`;
     try {
-      const { familyName, theme } = await getProfile(user.uid);
+      // The family name belongs to the box (shared in a family box); the theme is each person's own.
+      const box = await boxFor(user);
+      const [{ theme }, { familyName }] = await Promise.all([
+        getProfile(user.uid),
+        box.boxUid === user.uid ? getProfile(user.uid) : getProfile(box.boxUid),
+      ]);
       familyInput.value = familyName;
       setTitle(familyName);
       // A theme picked on another device comes along to this one.

@@ -1,7 +1,7 @@
 // Recipe photos: shrink a picture on the device, store it in Firebase Storage, delete it when it's replaced.
 // Files live at users/{uid}/photos/{random}.jpg; storage rules only let the owner add or remove them.
 
-import { app } from '../firebase.js';
+import { app, auth } from '../firebase.js';
 
 const SDK = 'https://www.gstatic.com/firebasejs/10.12.0/firebase-storage.js';
 const MAX_SIDE = 1600;   // pixels on the longest side: sharp on any screen, small to upload
@@ -60,8 +60,13 @@ async function decode(file) {
   }
 }
 
-/** Uploads a prepared JPEG. Returns where it lives and the address used to show it. */
-export async function uploadPhoto(uid, blob) {
+/**
+ * Uploads a prepared JPEG to the signed-in person's own photo folder (in a family box, too).
+ * Returns where it lives and the address used to show it.
+ */
+export async function uploadPhoto(blob) {
+  const uid = auth.currentUser?.uid;
+  if (!uid) throw new PhotoError('Sign in again, then add the photo.');
   const { storage, ref, uploadBytes, getDownloadURL } = await sdk();
   const id = (crypto.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`).replaceAll('-', '');
   const path = `users/${uid}/photos/${id}.jpg`;

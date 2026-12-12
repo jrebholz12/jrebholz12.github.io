@@ -19,7 +19,7 @@ export const normalEmail = (email) => String(email ?? '').trim().toLowerCase();
 export const looksLikeEmail = (email) => EMAIL.test(normalEmail(email));
 
 /** Sends a copy of the recipe as it is right now. */
-export async function sendRecipe(user, recipe, { toEmail, fromName, note }) {
+export async function sendRecipe(user, boxUid, recipe, { toEmail, fromName, note }) {
   const copy = cleanRecipe(recipe);
   delete copy.photoPath; // the photo file stays the sender's; the copy just shows it
   await addDoc(shared, {
@@ -32,7 +32,7 @@ export async function sendRecipe(user, recipe, { toEmail, fromName, note }) {
   });
   // An uploaded photo now appears in someone else's box too, so it is kept even if the sender replaces it.
   if (recipe.photoPath) {
-    await setDoc(doc(db, 'users', user.uid, 'settings', 'sharedPhotos'), { paths: arrayUnion(recipe.photoPath) }, { merge: true });
+    await setDoc(doc(db, 'users', boxUid, 'settings', 'sharedPhotos'), { paths: arrayUnion(recipe.photoPath) }, { merge: true });
   }
 }
 

@@ -7,6 +7,7 @@ import { parseIngredientLines } from '../lib/quantity.js';
 import { UNIT_SUGGESTIONS } from '../lib/units.js';
 import { shrinkPhoto, uploadPhoto, deletePhoto as deleteStoredPhoto, findImageFile, PhotoError } from '../data/photos.js';
 import { sharedPhotoPaths } from '../data/sharing.js';
+import { boxFor } from '../data/family.js';
 import { updateSharedPage, removeSharedPage } from '../data/publicRecipes.js';
 
 initHeader();
@@ -44,12 +45,13 @@ onUser(async (user) => {
   $('[data-signed-in]').hidden = !user;
   if (!user) return;
   try {
-    const copied = await copyLegacyRecipesOnce(uid);
+    const copied = await copyLegacyRecipesOnce(user.uid);
     if (copied) toast(`Copied ${copied} recipes from your old recipe box. The old one is unchanged.`);
   } catch (error) {
     console.error('Copying old recipes failed', error);
     toast('Your old recipes couldn’t be copied over yet. They’re safe; try reloading.');
   }
+  uid = (await boxFor(user)).boxUid; // in a family box, the shared box
   keepPhotos = await sharedPhotoPaths(uid);
   await refreshList();
   const params = new URLSearchParams(location.search);
@@ -252,7 +254,7 @@ async function addPhoto(file) {
     renderPhoto('Getting your photo ready…');
     const blob = await shrinkPhoto(file);
     renderPhoto('Uploading…');
-    const { path, url } = await uploadPhoto(uid, blob);
+    const { path, url } = await uploadPhoto(blob);
     if (current !== cardAtStart) { // they moved to another card meanwhile
       deletePhoto(path);
       return;

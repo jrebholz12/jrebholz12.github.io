@@ -3,6 +3,7 @@
 import { initHeader, openSignIn, openSignUp } from '../ui/header.js';
 import { onUser, refreshVerified, sendVerification } from '../auth.js';
 import { listIncoming, acceptIncoming, declineIncoming } from '../data/sharing.js';
+import { boxFor, myInvites, joinFamily, declineInvite, FamilyError } from '../data/family.js';
 import { unitLabel } from '../lib/units.js';
 import { listRecipes, safeUrl, copyLegacyRecipesOnce, addSampleRecipes } from '../data/recipes.js';
 import { getMenu, saveMenu } from '../data/menu.js';
@@ -51,11 +52,13 @@ onUser(async (user) => {
     inbox = [];
     renderInbox();
     $('[data-verify]').hidden = true;
+    $('[data-family-invites]').hidden = true;
     return;
   }
+  uid = (await boxFor(user)).boxUid; // in a family box, the shared box
 
   try {
-    await copyLegacyRecipesOnce(uid);
+    await copyLegacyRecipesOnce(user.uid);
   } catch (error) {
     console.error('Copying old recipes failed', error);
   }
@@ -474,6 +477,75 @@ async function loadInbox(user) {
     inbox = [];
   }
   renderInbox();
+  loadFamilyInvites(user);
+}
+
+// ---------- Family box invitations ----------
+
+async function loadFamilyInvites(user) {
+  let invites = [];
+  try {
+    const box = await boxFor(user);
+    // Someone already in a family box leaves it before joining another.
+    if (box.role !== 'member') invites = await myInvites(user);
+  } catch (error) {
+    console.error('Couldn’t load family invitations', error);
+  }
+  $('[data-family-invites]').hidden = !invites.length;
+  $('[data-family-invite-list]').replaceChildren(...invites.map((inv) => familyInviteItem(user, inv)));
+}
+
+function familyInviteItem(user, invite) {
+  const li = document.createElement('li');
+  li.className = 'inbox-item family-invite-item';
+  const text = document.createElement('p');
+  text.className = 'family-invite-text';
+  const who = document.createElement('strong');
+  who.textContent = invite.fromName || 'A family';
+  text.append(who, ' invited you to share their recipe box, menu and grocery list. You’ll see their recipes, and changes either of you make show up for everyone.');
+  const sub = document.createElement('p');
+  sub.className = 'family-invite-sub';
+  sub.textContent = 'Your own recipes stay safe and come back if you ever leave.';
+  li.append(text, sub);
+  const mine = recipes.filter((r) => !r.sample).length;
+  let bring = null;
+  if (mine) {
+    const label = document.createElement('label');
+    label.className = 'check-line';
+    bring = document.createElement('input');
+    bring.type = 'checkbox';
+    bring.checked = true;
+    label.append(bring, `Bring my ${mine} recipe${mine === 1 ? '' : 's'} into the family box`);
+    li.append(label);
+  }
+  const actions = document.createElement('div');
+  actions.className = 'inbox-actions';
+  const join = button('Join family box', 'btn', async () => {
+    actions.querySelectorAll('button').forEach((b) => { b.disabled = true; });
+    join.textContent = 'Joining…';
+    try {
+      await joinFamily(user, invite, { bringRecipes: !!bring?.checked });
+      location.reload();
+    } catch (error) {
+      console.error(error);
+      join.textContent = 'Join family box';
+      actions.querySelectorAll('button').forEach((b) => { b.disabled = false; });
+      alertInline(li, error instanceof FamilyError ? error.message : 'Couldn’t join just now. Check your connection and try again.');
+    }
+  });
+  const no = button('No thanks', 'btn-link', async () => {
+    try {
+      await declineInvite(invite);
+      li.remove();
+      if (!$('[data-family-invite-list]').children.length) $('[data-family-invites]').hidden = true;
+    } catch (error) {
+      console.error(error);
+      alertInline(li, 'Couldn’t remove it just now. Try again.');
+    }
+  });
+  actions.append(join, no);
+  li.append(actions);
+  return li;
 }
 
 function renderInbox() {

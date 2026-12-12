@@ -3,6 +3,7 @@
 import { initHeader, openSignIn, openSignUp } from '../ui/header.js';
 import { onUser } from '../auth.js';
 import { getProfile } from '../data/profile.js';
+import { boxFor } from '../data/family.js';
 import { sendRecipe, looksLikeEmail, normalEmail } from '../data/sharing.js';
 import { shareRecipe, unshareRecipe, shareLink, getSharedRecipe, saveSharedRecipe } from '../data/publicRecipes.js';
 import { getRecipe, safeUrl } from '../data/recipes.js';
@@ -29,7 +30,7 @@ $('[data-sign-in]').addEventListener('click', openSignIn);
 
 onUser(async (signedIn) => {
   user = signedIn;
-  uid = user?.uid ?? null;
+  uid = user ? (await boxFor(user)).boxUid : null; // in a family box, the shared box
   if (shareId) return openShared();
   $('[data-loading]').hidden = true;
   if (!user) return showMessage('Recipe card', 'Sign in to see this recipe.', true);
@@ -327,7 +328,7 @@ sendForm.addEventListener('submit', async (event) => {
   button.disabled = true;
   sendMessage('Sending…');
   try {
-    await sendRecipe(user, recipe, { toEmail: to, fromName, note: $('#send-note').value });
+    await sendRecipe(user, uid, recipe, { toEmail: to, fromName, note: $('#send-note').value });
     store(FROM_KEY, fromName);
     store(RECENT_KEY, [to, ...remember(RECENT_KEY, []).filter((e) => e !== to)].slice(0, 8));
     $('[data-send-done-text]').textContent = `Sent “${recipe.title}” to ${to}.`;
@@ -378,7 +379,7 @@ async function openShared() {
 }
 
 function renderSharedBits() {
-  const own = user && user.uid === sharedPage.ownerUid;
+  const own = user && uid === sharedPage.ownerUid;
   $('[data-edit]').hidden = true;
   $('[data-menu-control]').hidden = true;
   $('[data-send-open]').hidden = true;

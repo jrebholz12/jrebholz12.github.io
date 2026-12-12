@@ -6,7 +6,7 @@
 
 import { db } from '../firebase.js';
 import {
-  doc, getDoc, setDoc, serverTimestamp, arrayUnion, arrayRemove,
+  doc, getDoc, setDoc, serverTimestamp, arrayUnion, arrayRemove, onSnapshot,
 } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
 
 const listRef = (uid) => doc(db, 'users', uid, 'groceryLists', 'current');
@@ -18,8 +18,23 @@ export async function getList(uid) {
   return snap.exists() ? snap.data() : null;
 }
 
+// Each save is tagged, so this device can tell its own changes from someone else's.
+const mySaves = new Set();
+
 export function saveList(uid, list) {
-  return setDoc(listRef(uid), { ...list, updatedAt: serverTimestamp() });
+  const rev = Math.random().toString(36).slice(2, 12);
+  mySaves.add(rev);
+  return setDoc(listRef(uid), { ...list, rev, updatedAt: serverTimestamp() });
+}
+
+/** Calls back with the list whenever someone else (another phone, a family member) changes it. */
+export function watchList(uid, onChange) {
+  return onSnapshot(listRef(uid), (snap) => {
+    if (!snap.exists()) return;
+    const data = snap.data();
+    if (mySaves.has(data.rev)) return;
+    onChange(data);
+  }, (error) => console.warn('Live list updates paused', error));
 }
 
 /** { overrides, staples } for building the list. */

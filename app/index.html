@@ -41,9 +41,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,400&family=Lora:ital,wght@0,400;0,600;1,400&family=Special+Elite&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../css/base.css?v=202612121334">
-  <link rel="stylesheet" href="css/themes.css?v=202612121334">
-  <link rel="stylesheet" href="css/cookbook.css?v=202612121334">
+  <link rel="stylesheet" href="../css/base.css?v=202612121348">
+  <link rel="stylesheet" href="css/themes.css?v=202612121348">
+  <link rel="stylesheet" href="css/cookbook.css?v=202612121348">
 </head>
 <body>
   <div class="page">
@@ -79,6 +79,12 @@
     <section class="inbox" data-inbox hidden aria-labelledby="inbox-title">
       <h2 class="inbox-title" id="inbox-title">Sent to you</h2>
       <ul class="inbox-list" data-inbox-list></ul>
+    </section>
+
+    <!-- Invitations to join someone's family box -->
+    <section class="inbox family-invites" data-family-invites hidden aria-labelledby="family-invite-title">
+      <h2 class="inbox-title" id="family-invite-title">Family box invitation</h2>
+      <ul class="inbox-list" data-family-invite-list></ul>
     </section>
 
     <!-- Email not confirmed yet: recipes sent to it can't be shown -->
@@ -189,6 +195,6 @@
     </div>
   </dialog>
 
-  <script type="module" src="js/pages/cookbook.js?v=202612121334"></script>
+  <script type="module" src="js/pages/cookbook.js?v=202612121348"></script>
 </body>
 </html>

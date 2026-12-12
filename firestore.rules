@@ -1,0 +1,95 @@
+rules_version = '2';
+// RebzList Firestore security rules. Paste into Firebase console > Firestore Database > Rules.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function confirmed() { return request.auth.token.email_verified == true; }
+    function myEmail() { return request.auth.token.email.lower(); }
+    function householdPath(boxUid) { return /databases/$(database)/documents/households/$(boxUid); }
+    // The box's owner, or a member of its family box.
+    function inBox(boxUid) {
+      return signedIn() && (request.auth.uid == boxUid
+        || (exists(householdPath(boxUid)) && request.auth.uid in get(householdPath(boxUid)).data.members));
+    }
+    function onlyMeAdded() {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members', 'memberInfo'])
+        && request.resource.data.members.toSet().difference(resource.data.members.toSet()) == [request.auth.uid].toSet()
+        && resource.data.members.toSet().difference(request.resource.data.members.toSet()).size() == 0
+        && request.resource.data.memberInfo.diff(resource.data.memberInfo).affectedKeys().hasOnly([request.auth.uid]);
+    }
+    function onlyMeRemoved() {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members', 'memberInfo'])
+        && resource.data.members.toSet().difference(request.resource.data.members.toSet()) == [request.auth.uid].toSet()
+        && request.resource.data.members.toSet().difference(resource.data.members.toSet()).size() == 0
+        && request.resource.data.memberInfo.diff(resource.data.memberInfo).affectedKeys().hasOnly([request.auth.uid]);
+    }
+
+    // Each person's recipes, menu, grocery list and settings; shared with their family box.
+    match /users/{uid}/{document=**} {
+      allow read, write: if inBox(uid);
+    }
+
+    // Family boxes: the document id is the owner's uid.
+    match /households/{ownerUid} {
+      allow get: if signedIn() && (request.auth.uid == ownerUid || request.auth.uid in resource.data.members);
+      allow create: if signedIn() && request.auth.uid == ownerUid
+        && request.resource.data.ownerUid == ownerUid
+        && request.resource.data.members == [ownerUid];
+      allow update: if
+        // The owner manages it, but can't hand it over or leave it.
+        (signedIn() && request.auth.uid == ownerUid
+          && request.resource.data.ownerUid == ownerUid
+          && ownerUid in request.resource.data.members
+          && request.resource.data.members.size() <= 6)
+        // Someone invited (with a confirmed email) adds only themselves.
+        || (signedIn() && confirmed()
+          && exists(/databases/$(database)/documents/familyInvites/$(ownerUid + '_' + myEmail()))
+          && onlyMeAdded()
+          && request.resource.data.members.size() <= 6)
+        // A member removes only themselves.
+        || (signedIn() && request.auth.uid != ownerUid
+          && request.auth.uid in resource.data.members
+          && onlyMeRemoved());
+      allow delete: if signedIn() && request.auth.uid == ownerUid;
+    }
+
+    // Family box invitations: id is {ownerUid}_{email}.
+    match /familyInvites/{id} {
+      allow create: if signedIn()
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.toEmail is string
+        && request.resource.data.toEmail == request.resource.data.toEmail.lower()
+        && id == request.auth.uid + '_' + request.resource.data.toEmail
+        && request.resource.data.keys().hasOnly(['ownerUid', 'toEmail', 'fromName', 'sentAt']);
+      allow list: if signedIn() && confirmed() && resource.data.toEmail == myEmail();
+      allow get, delete: if signedIn() && (id.split('_')[0] == request.auth.uid
+        || (confirmed() && resource.data.toEmail == myEmail()));
+    }
+
+    // Recipes sent to someone by email.
+    match /sharedRecipes/{id} {
+      allow create: if signedIn()
+        && request.resource.data.fromUid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['toEmail', 'fromUid', 'fromName', 'note', 'recipe', 'sentAt'])
+        && request.resource.data.toEmail is string
+        && request.resource.data.toEmail.size() < 200
+        && request.resource.data.toEmail == request.resource.data.toEmail.lower();
+      allow list: if signedIn() && confirmed() && resource.data.toEmail == myEmail();
+      allow get, delete: if signedIn() && (
+        resource.data.fromUid == request.auth.uid
+        || (confirmed() && resource.data.toEmail == myEmail()));
+    }
+
+    // Share links: anyone with the link can open one page; the box's family manages it.
+    match /publicRecipes/{id} {
+      allow get: if true;
+      allow create: if inBox(request.resource.data.ownerUid)
+        && request.resource.data.keys().hasOnly(['ownerUid', 'fromName', 'recipe', 'updatedAt']);
+      allow update: if inBox(resource.data.ownerUid)
+        && request.resource.data.ownerUid == resource.data.ownerUid
+        && request.resource.data.keys().hasOnly(['ownerUid', 'fromName', 'recipe', 'updatedAt']);
+      allow delete: if inBox(resource.data.ownerUid);
+    }
+  }
+}
