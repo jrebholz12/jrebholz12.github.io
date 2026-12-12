@@ -3,11 +3,13 @@
 // Recipe shape:
 // {
 //   title, cuisine, source, sourceUrl, photoUrl, notes,   // text
+//   photoPath,                                            // Storage file of an uploaded photo, or ''
 //   servings,                                             // number or null
 //   ingredients: [{ amountText, amount, unit, name }],    // see lib/quantity.js
 //   createdAt, updatedAt                                  // Firestore timestamps
 // }
 
+import { PHOTO_PATH } from './photos.js';
 import { db } from '../firebase.js';
 import {
   collection, doc, getDoc, getDocs, addDoc, setDoc, deleteDoc, runTransaction,
@@ -69,6 +71,8 @@ export function cleanRecipe(recipe) {
     source: text(recipe.source, 120),
     sourceUrl: safeUrl(recipe.sourceUrl),
     photoUrl: safeUrl(recipe.photoUrl),
+    // Set only for photos uploaded to RebzList, so the file can be removed when it's replaced.
+    photoPath: safeUrl(recipe.photoUrl) && PHOTO_PATH.test(recipe.photoPath || '') ? recipe.photoPath : '',
     notes: text(recipe.notes, 5000),
     servings: Number.isFinite(servings) && servings > 0 ? servings : null,
     ingredients: (recipe.ingredients || [])

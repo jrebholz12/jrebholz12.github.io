@@ -41,9 +41,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,400&family=Lora:ital,wght@0,400;0,600;1,400&family=Special+Elite&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../css/base.css?v=202612121230">
-  <link rel="stylesheet" href="css/themes.css?v=202612121230">
-  <link rel="stylesheet" href="css/box.css?v=202612121230">
+  <link rel="stylesheet" href="../css/base.css?v=202612121302">
+  <link rel="stylesheet" href="css/themes.css?v=202612121302">
+  <link rel="stylesheet" href="css/box.css?v=202612121302">
 </head>
 <body>
   <div class="page">
@@ -74,12 +74,23 @@
 
           <div class="editor-top">
             <div class="editor-photo">
-              <div class="photo-frame" data-photo-frame>No photo yet</div>
-              <div class="stack">
-                <label class="label" for="r-photo">Photo link</label>
-                <input class="field" id="r-photo" name="photoUrl" type="url" placeholder="https://…" autocomplete="off" aria-describedby="photo-hint">
-                <p class="hint" id="photo-hint">Right-click a photo online and choose “Copy image address”. Uploading from your phone comes later.</p>
+              <div class="photo-frame" data-photo-frame aria-live="polite">No photo yet</div>
+              <div class="photo-buttons">
+                <button class="btn btn-outline photo-camera" type="button" data-photo-camera>Take photo</button>
+                <button class="btn btn-outline" type="button" data-photo-choose>Choose photo</button>
+                <button class="btn-link" type="button" data-photo-remove hidden>Remove photo</button>
+                <input type="file" accept="image/*" capture="environment" hidden data-photo-camera-input>
+                <input type="file" accept="image/*" hidden data-photo-file-input>
               </div>
+              <p class="hint photo-drop-hint">You can also drag a picture onto the card, or paste one.</p>
+              <details class="photo-link" data-photo-link>
+                <summary>Use a picture from the web</summary>
+                <div class="stack">
+                  <label class="label" for="r-photo">Picture link</label>
+                  <input class="field" id="r-photo" name="photoUrl" type="url" placeholder="https://…" autocomplete="off" aria-describedby="photo-hint">
+                  <p class="hint" id="photo-hint">Right-click a picture online and choose “Copy image address”, then paste it here.</p>
+                </div>
+              </details>
             </div>
 
             <div class="editor-fields">
@@ -156,6 +167,6 @@
     </main>
   </div>
 
-  <script type="module" src="js/pages/box.js?v=202612121230"></script>
+  <script type="module" src="js/pages/box.js?v=202612121302"></script>
 </body>
 </html>

@@ -5,6 +5,7 @@ import { onUser } from '../auth.js';
 import { listRecipes, saveRecipe, deleteRecipe, cleanRecipe, safeUrl, copyLegacyRecipesOnce } from '../data/recipes.js';
 import { parseIngredientLines } from '../lib/quantity.js';
 import { UNIT_SUGGESTIONS } from '../lib/units.js';
+import { shrinkPhoto, uploadPhoto, deletePhoto, findImageFile, PhotoError } from '../data/photos.js';
 
 initHeader();
 
@@ -18,6 +19,8 @@ let uid = null;
 let recipes = [];          // every card, A to Z
 let current = blankRecipe(); // the card in the editor
 let savedSnapshot = '';    // what `current` looked like when last loaded or saved
+let unsavedUploads = new Set(); // photos uploaded for the open card but not saved with it yet
+let photoBusy = false;
 
 // Unit suggestions under every unit box
 $('#unit-options').append(...UNIT_SUGGESTIONS.map((u) => new Option(u)));
@@ -98,7 +101,7 @@ $('[data-new]').addEventListener('click', () => switchTo(blankRecipe()));
 // ---------- Loading a card into the editor ----------
 
 function blankRecipe() {
-  return { id: null, title: '', cuisine: '', servings: '', source: '', sourceUrl: '', photoUrl: '', notes: '',
+  return { id: null, title: '', cuisine: '', servings: '', source: '', sourceUrl: '', photoUrl: '', photoPath: '', notes: '',
     ingredients: [blankRow(), blankRow(), blankRow()] };
 }
 function blankRow() {
@@ -116,6 +119,7 @@ async function switchTo(recipe) {
 }
 
 function load(recipe) {
+  discardUnsavedUploads();
   current = structuredClone({
     ...blankRecipe(),
     ...recipe,
@@ -133,6 +137,7 @@ function load(recipe) {
   $('#r-quick').value = '';
   showMessage('');
   renderRows();
+  $('[data-photo-link]').open = false;
   renderPhoto();
   renderIndex();
   history.replaceState(null, '', current.id ? `?id=${encodeURIComponent(current.id)}` : location.pathname);
@@ -150,12 +155,26 @@ function editedText(ts) {
 form.addEventListener('input', (event) => {
   const name = event.target.name;
   if (fields.includes(name)) current[name] = event.target.value;
-  if (name === 'photoUrl') renderPhoto();
+  if (name === 'photoUrl') {
+    current.photoPath = ''; // a web link replaces any uploaded photo
+    renderPhoto();
+  }
 });
 
-function renderPhoto() {
+function renderPhoto(status = '') {
   const frame = $('[data-photo-frame]');
   const url = safeUrl(current.photoUrl);
+  $('[data-photo-remove]').hidden = !url || photoBusy;
+  frame.classList.toggle('busy', photoBusy);
+  // Uploaded photos aren't shown in the web-link box; a web link opens the box so it can be edited.
+  const linkValue = current.photoPath ? '' : current.photoUrl;
+  if (form.elements.photoUrl.value !== linkValue) form.elements.photoUrl.value = linkValue;
+  if (url && !current.photoPath) $('[data-photo-link]').open = true;
+  if (status) {
+    frame.classList.remove('has-photo');
+    frame.textContent = status;
+    return;
+  }
   frame.classList.toggle('has-photo', !!url);
   if (!url) {
     frame.textContent = 'No photo yet';
@@ -165,10 +184,87 @@ function renderPhoto() {
   img.alt = current.title ? `Photo of ${current.title}` : 'Recipe photo';
   img.onerror = () => {
     frame.classList.remove('has-photo');
-    frame.textContent = 'That link doesn’t open as a picture. Try copying the image address again.';
+    frame.textContent = current.photoPath
+      ? 'The photo couldn’t be shown. Check your connection.'
+      : 'That link doesn’t open as a picture. Try copying the image address again.';
   };
   img.src = url;
   frame.replaceChildren(img);
+}
+
+// ---------- Adding a photo: camera, file, drag and drop, paste ----------
+
+$('[data-photo-camera]').addEventListener('click', () => $('[data-photo-camera-input]').click());
+$('[data-photo-choose]').addEventListener('click', () => $('[data-photo-file-input]').click());
+for (const input of [$('[data-photo-camera-input]'), $('[data-photo-file-input]')]) {
+  input.addEventListener('change', () => {
+    const file = findImageFile(input.files);
+    input.value = ''; // so picking the same picture again still counts
+    if (file) addPhoto(file);
+  });
+}
+
+$('[data-photo-remove]').addEventListener('click', () => {
+  current.photoUrl = '';
+  current.photoPath = '';
+  renderPhoto();
+});
+
+const frameEl = $('[data-photo-frame]');
+frameEl.addEventListener('dragover', (event) => {
+  if (![...event.dataTransfer.types].includes('Files')) return;
+  event.preventDefault();
+  frameEl.classList.add('drag-over');
+});
+frameEl.addEventListener('dragleave', () => frameEl.classList.remove('drag-over'));
+frameEl.addEventListener('drop', (event) => {
+  event.preventDefault();
+  frameEl.classList.remove('drag-over');
+  const file = findImageFile(event.dataTransfer.files);
+  if (file) addPhoto(file);
+  else showMessage('Drop a picture file here (JPEG, PNG or a phone photo).', 'error');
+});
+
+// Pasting a copied picture anywhere on the page puts it on the card.
+document.addEventListener('paste', (event) => {
+  if (!uid || $('[data-signed-in]').hidden) return;
+  const file = findImageFile(event.clipboardData?.files);
+  if (!file) return;
+  event.preventDefault();
+  addPhoto(file);
+});
+
+async function addPhoto(file) {
+  if (photoBusy || !uid) return;
+  photoBusy = true;
+  showMessage('');
+  const cardAtStart = current;
+  try {
+    renderPhoto('Getting your photo ready…');
+    const blob = await shrinkPhoto(file);
+    renderPhoto('Uploading…');
+    const { path, url } = await uploadPhoto(uid, blob);
+    if (current !== cardAtStart) { // they moved to another card meanwhile
+      deletePhoto(path);
+      return;
+    }
+    unsavedUploads.add(path);
+    current.photoUrl = url;
+    current.photoPath = path;
+    showMessage('Photo added. Save the card to keep it.', 'success');
+  } catch (error) {
+    console.error(error);
+    showMessage(error instanceof PhotoError ? error.message : 'The photo couldn’t be uploaded. Check your connection and try again.', 'error');
+  } finally {
+    photoBusy = false;
+    if (current === cardAtStart) renderPhoto();
+  }
+}
+
+// Photos uploaded for a card that was then left without saving aren't kept.
+function discardUnsavedUploads(keep = '') {
+  for (const path of unsavedUploads) if (path !== keep) deletePhoto(path);
+  unsavedUploads = new Set();
 }
 
 // ---------- Ingredient rows ----------
@@ -252,7 +348,16 @@ form.addEventListener('submit', async (event) => {
   const button = $('[data-save]');
   button.disabled = true;
   try {
+    if (photoBusy) {
+      showMessage('Wait a moment for the photo to finish uploading, then save.', 'error');
+      return;
+    }
+    const before = current.id ? recipes.find((r) => r.id === current.id) : null;
     const id = await saveRecipe(uid, current);
+    // The old uploaded photo goes once the card no longer uses it.
+    if (before?.photoPath && before.photoPath !== current.photoPath) deletePhoto(before.photoPath);
+    unsavedUploads.delete(current.photoPath);
+    discardUnsavedUploads();
     await refreshList();
     load(recipes.find((r) => r.id === id) || { ...current, id });
     showMessage('Saved.', 'success');
@@ -279,7 +384,9 @@ $('[data-delete]').addEventListener('click', async () => {
   });
   if (!ok) return;
   try {
+    const saved = recipes.find((r) => r.id === current.id);
     await deleteRecipe(uid, current.id);
+    if (saved?.photoPath) deletePhoto(saved.photoPath);
     await refreshList();
     load(blankRecipe());
     toast('Card deleted.');
