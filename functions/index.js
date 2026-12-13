@@ -192,3 +192,24 @@ exports.importRecipe = onCall({ timeoutSeconds: 30 }, async (request) => {
     throw new HttpsError('internal', 'Something went wrong reading that page. Try again, or paste the recipe in yourself.');
   }
 });
+
+// ---------- Fill in a card from a photo of a recipe card (RebzList Plus in the app) ----------
+
+const { readRecipeCard, CardError } = require('./readCard');
+
+exports.readRecipeCard = onCall({ timeoutSeconds: 90, memory: '512MiB' }, async (request) => {
+  if (!request.auth) throw new HttpsError('unauthenticated', 'Sign in first.');
+  if (!(await allowed(`card_${request.auth.uid}`, { gapSeconds: 3, perDay: 40 }))) {
+    throw new HttpsError('resource-exhausted', 'That’s a lot of recipe cards for one day. Try again tomorrow.');
+  }
+  try {
+    return await readRecipeCard(request.data?.images, logger);
+  } catch (error) {
+    if (error instanceof CardError) {
+      const code = { 'bad-photo': 'invalid-argument', 'not-a-recipe': 'not-found', setup: 'failed-precondition', busy: 'resource-exhausted' }[error.code] || 'unavailable';
+      throw new HttpsError(code, error.message);
+    }
+    logger.error('Recipe card read failed', { error: String(error) });
+    throw new HttpsError('internal', 'The card couldn’t be read just now. Try again in a minute.');
+  }
+});

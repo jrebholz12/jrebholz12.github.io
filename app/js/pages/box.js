@@ -164,6 +164,7 @@ function load(recipe) {
   // Filling in from a link is for new cards, so it can't overwrite a saved one.
   $('[data-import]').hidden = Boolean(current.id);
   showImportMessage('');
+  clearSnap();
   showMessage('');
   renderRows();
   $('[data-photo-link]').open = false;
@@ -489,6 +490,103 @@ async function importFromText() {
   form.elements.title.focus();
 }
 
+// ---------- Snap a recipe card: read a photo of a handwritten or printed card (Plus) ----------
+
+let snapFiles = [];      // up to two photos: front, then back
+let snapPreviews = [];   // object URLs for the thumbnails
+let reading = false;
+
+function renderSnap() {
+  snapPreviews.forEach((u) => URL.revokeObjectURL(u));
+  snapPreviews = snapFiles.map((f) => URL.createObjectURL(f));
+  const box = $('[data-snap-photos]');
+  box.hidden = !snapFiles.length;
+  box.replaceChildren(...snapPreviews.map((url, i) => {
+    const fig = document.createElement('figure');
+    const img = document.createElement('img');
+    img.src = url;
+    img.alt = i ? 'Back of the card' : 'Front of the card';
+    const cap = document.createElement('figcaption');
+    cap.textContent = i ? 'Back' : snapFiles.length > 1 ? 'Front' : 'Your card';
+    fig.append(img, cap);
+    return fig;
+  }));
+  $('[data-snap-add]').hidden = snapFiles.length > 0;
+  $('[data-snap-read]').hidden = !snapFiles.length;
+  $('[data-snap-more]').hidden = snapFiles.length !== 1;
+  $('[data-snap-clear]').hidden = !snapFiles.length;
+}
+
+function clearSnap() {
+  snapFiles = [];
+  renderSnap();
+}
+
+async function pickSnap() {
+  if (!(await requirePlus('cards'))) return;
+  $('[data-snap-input]').click();
+}
+
+$('[data-snap-add]').addEventListener('click', pickSnap);
+$('[data-snap-more]').addEventListener('click', () => $('[data-snap-input]').click());
+$('[data-snap-clear]').addEventListener('click', () => { clearSnap(); showImportMessage(''); });
+$('[data-snap-input]').addEventListener('change', (event) => {
+  const picked = [...event.target.files].filter((f) => /^image\//.test(f.type) || /\.(heic|heif)$/i.test(f.name));
+  event.target.value = '';
+  if (!picked.length) return;
+  snapFiles = [...snapFiles, ...picked].slice(0, 2);
+  renderSnap();
+  showImportMessage(snapFiles.length === 1 ? 'Got it. If the recipe continues on the back, add that too.' : '');
+});
+
+const toBase64 = (blob) => new Promise((resolve, reject) => {
+  const reader = new FileReader();
+  reader.onload = () => resolve(String(reader.result).split(',')[1]);
+  reader.onerror = () => reject(reader.error);
+  reader.readAsDataURL(blob);
+});
+
+async function readSnap() {
+  if (reading || !snapFiles.length) return;
+  if (!(await requirePlus('cards'))) return;
+  if (isDirty() && !(await confirmDialog({
+    title: 'Replace what you’ve typed?',
+    text: 'Filling in from the recipe card replaces what’s on this card so far.',
+    yes: 'Replace it',
+  }))) return;
+  reading = true;
+  const button = $('[data-snap-read]');
+  button.disabled = true;
+  button.textContent = 'Reading the card…';
+  showImportMessage('This can take up to 30 seconds.');
+  const files = [...snapFiles];
+  try {
+    const images = [];
+    for (const file of files) images.push({ mimeType: 'image/jpeg', data: await toBase64(await shrinkPhoto(file)) });
+    const found = await callServer('readRecipeCard', { images });
+    fillCard({ ...found, source: '', sourceUrl: '', importedFrom: '' });
+    clearSnap();
+    const unsure = [...found.ingredients, ...found.directions, found.title].some((t) => String(t).includes('[?]'));
+    showImportMessage(unsure
+      ? 'Filled in from your card. A few words were hard to read and are marked [?]. Fix those, then Save card.'
+      : 'Filled in from your card. Check it over, then Save card.', 'success');
+    form.elements.title.focus();
+    // Keep the card itself as the recipe's picture, so the handwriting stays with it.
+    addPhoto(files[0]);
+  } catch (error) {
+    console.error(error);
+    const message = String(error?.message || '');
+    const known = /^functions\/(invalid-argument|not-found|failed-precondition|resource-exhausted|unavailable|internal)$/.test(error?.code || '');
+    showImportMessage(known && message ? message : error instanceof PhotoError ? error.message
+      : 'Couldn’t read the card just now. Check your connection and try again.', 'error');
+  } finally {
+    reading = false;
+    button.disabled = false;
+    button.textContent = 'Read this card';
+  }
+}
+
+$('[data-snap-read]').addEventListener('click', readSnap);
 $('[data-import-text-go]').addEventListener('click', importFromText);
 $('[data-import-go]').addEventListener('click', importFromLink);
 $('#r-import').addEventListener('keydown', (event) => {

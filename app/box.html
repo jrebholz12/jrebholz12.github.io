@@ -26,7 +26,7 @@
   <meta property="og:title" content="RebzList">
   <meta property="og:description" content="Your family recipe box, menu and grocery list. Sign in to open your cookbook.">
   <meta property="og:url" content="https://rebzlist.com/app/">
-  <meta property="og:image" content="https://rebzlist.com/og-image.png?v=202612130845">
+  <meta property="og:image" content="https://rebzlist.com/og-image.png?v=202612130930">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="RebzList: Your family recipe box. A recipe card for Weeknight Spaghetti and a grocery list.">
@@ -43,9 +43,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,400&family=Lora:ital,wght@0,400;0,600;1,400&family=Special+Elite&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../css/base.css?v=202612130845">
-  <link rel="stylesheet" href="css/themes.css?v=202612130845">
-  <link rel="stylesheet" href="css/box.css?v=202612130845">
+  <link rel="stylesheet" href="../css/base.css?v=202612130930">
+  <link rel="stylesheet" href="css/themes.css?v=202612130930">
+  <link rel="stylesheet" href="css/box.css?v=202612130930">
 </head>
 <body>
   <div class="page">
@@ -76,7 +76,19 @@
           </div>
 
           <div class="import-strip" data-import>
-            <label class="import-label" for="r-import">Found a recipe online? Paste its link and we’ll fill in the card.</label>
+            <p class="import-title">Fill in the card for me</p>
+            <div class="snap" data-snap>
+              <p class="import-label">Have an old recipe card? Snap a photo and we’ll type it up.</p>
+              <div class="snap-photos" data-snap-photos hidden></div>
+              <div class="snap-actions">
+                <button class="btn" type="button" data-snap-add>Snap a recipe card</button>
+                <button class="btn" type="button" data-snap-read hidden>Read this card</button>
+                <button class="btn-link" type="button" data-snap-more hidden>+ Add the back of the card</button>
+                <button class="btn-link" type="button" data-snap-clear hidden>Start over</button>
+              </div>
+              <input type="file" accept="image/*" multiple hidden data-snap-input>
+            </div>
+            <label class="import-label" for="r-import">Found a recipe online? Paste its link.</label>
             <div class="import-row">
               <input class="field" id="r-import" type="url" inputmode="url" placeholder="https://…" autocomplete="off" aria-describedby="r-import-msg">
               <button class="btn btn-outline" type="button" data-import-go>Fill in the card</button>
@@ -203,6 +215,6 @@
     </main>
   </div>
 
-  <script type="module" src="js/pages/box.js?v=202612130845"></script>
+  <script type="module" src="js/pages/box.js?v=202612130930"></script>
 </body>
 </html>

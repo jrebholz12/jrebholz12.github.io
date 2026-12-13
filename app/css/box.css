@@ -36,7 +36,14 @@
 .editor-head h2 { margin: 0; }
 
 .import-strip { display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; border: 2px dashed var(--border); border-radius: 12px; background: var(--paper); }
-.import-label { font-weight: 600; font-size: 16px; }
+.import-label { font-weight: 600; font-size: 16px; margin: 0; }
+.import-title { margin: 0 0 2px; font-family: var(--font-display); font-weight: 600; font-size: 20px; color: var(--accent-ink); }
+.snap { display: flex; flex-direction: column; gap: 10px; padding-bottom: 12px; margin-bottom: 2px; border-bottom: 1px dashed var(--border); }
+.snap-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+.snap-photos { display: flex; gap: 10px; }
+.snap-photos figure { margin: 0; display: flex; flex-direction: column; gap: 4px; align-items: center; }
+.snap-photos img { width: 120px; height: 120px; object-fit: cover; border-radius: 8px; border: 1px solid var(--border); background: var(--card); }
+.snap-photos figcaption { font-size: 13px; color: var(--ink-soft); }
 .import-row { display: flex; gap: 10px; flex-wrap: wrap; }
 .import-row .field { flex: 1 1 220px; }
 .import-row .btn { flex: 0 0 auto; }
