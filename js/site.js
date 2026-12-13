@@ -2,6 +2,8 @@
 // Each page has <header id="site-nav" data-page="home|how|faq|about"></header> and <footer id="site-footer"></footer>.
 // Signed-in visitors see "Open my cookbook" instead of "Sign in" / "Get started".
 
+import './source.js'; // remembers ?utm_source= tags for sign-up counts
+
 const LINKS = [
   { id: 'how', label: 'How it works', href: 'how-it-works.html' },
   { id: 'faq', label: 'FAQ', href: 'faq.html' },

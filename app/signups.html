@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Sign-ups · RebzList</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="../favicon-32.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Lora:wght@400;600&family=Special+Elite&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/base.css?v=202612122235">
+  <style>
+    main { max-width: 760px; margin: 0 auto; padding: 24px 16px 64px; }
+    h1 { font-family: var(--font-display); font-size: 34px; margin: 12px 0 4px; }
+    .note { color: var(--ink-soft); margin: 0 0 20px; }
+    .stats { width: 100%; border-collapse: collapse; background: var(--card, #FFFDF8); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+    .stats th, .stats td { padding: 12px 14px; text-align: right; border-bottom: 1px solid var(--border); font-variant-numeric: tabular-nums; }
+    .stats th:first-child, .stats td:first-child { text-align: left; }
+    .stats thead th { font-family: var(--font-label); font-weight: normal; font-size: 13px; letter-spacing: 1px; color: var(--ink-soft); }
+    .stats tfoot td { font-weight: 600; border-bottom: 0; }
+    .stats tr.untracked td { color: var(--ink-soft); }
+    .box { background: var(--card, #FFFDF8); border: 1px solid var(--border); border-radius: 12px; padding: 18px; }
+    .box code { word-break: break-all; font-size: 15px; background: var(--paper); padding: 2px 6px; border-radius: 6px; }
+    .links { margin-top: 28px; }
+    .links h2 { font-family: var(--font-display); font-size: 22px; margin: 0 0 8px; }
+    .links li { margin: 6px 0; }
+    .links code { display: block; overflow-wrap: anywhere; }
+    .stats thead th { white-space: nowrap; }
+    .stats-key { font-size: 14px; color: var(--ink-soft); margin: 10px 0 0; }
+    button.btn { margin-top: 16px; }
+  </style>
+</head>
+<body>
+  <main>
+    <a class="eyebrow eyebrow-logo" href="./" aria-label="RebzList"><img class="logo-light" src="../media/rebzlist-wordmark.png" alt="" width="79" height="24"></a>
+    <h1>Sign-ups by source</h1>
+    <p class="note" data-note>Loading…</p>
+    <div data-out></div>
+    <section class="links">
+      <h2>Profile links</h2>
+      <p class="note">Put these in each profile so sign-ups get counted under that platform.</p>
+      <ul>
+        <li>Instagram: <code>rebzlist.com/?utm_source=instagram</code></li>
+        <li>Facebook: <code>rebzlist.com/?utm_source=facebook</code></li>
+        <li>Pinterest: <code>rebzlist.com/?utm_source=pinterest</code></li>
+        <li>TikTok: <code>rebzlist.com/?utm_source=tiktok</code></li>
+      </ul>
+    </section>
+  </main>
+  <script type="module">
+    import { onUser, callServer } from './js/auth.js?v=202612122235';
+    const note = document.querySelector('[data-note]');
+    const out = document.querySelector('[data-out]');
+    const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const NAMES = { instagram: 'Instagram', facebook: 'Facebook', pinterest: 'Pinterest', tiktok: 'TikTok', direct: 'Direct', 'not tracked': 'Before tracking' };
+
+    async function load(user) {
+      if (!user) {
+        note.textContent = 'Sign in to RebzList first, then come back to this page.';
+        out.innerHTML = '<a class="btn" href="./">Sign in</a>';
+        return;
+      }
+      note.textContent = 'Loading…';
+      try {
+        const { rows, totalAccounts, asOf } = await callServer('signupStats');
+        const sum = (k) => rows.reduce((n, r) => n + r[k], 0);
+        note.textContent = `${totalAccounts} accounts in all. Updated ${new Date(asOf).toLocaleString()}.`;
+        out.innerHTML = `<table class="stats">
+          <thead><tr><th scope="col">Source</th><th scope="col">7 days</th><th scope="col">All time</th><th scope="col">Paying</th></tr></thead>
+          <tbody>${rows.map((r) => `<tr class="${r.source === 'not tracked' ? 'untracked' : ''}"><td>${esc(NAMES[r.source] || r.source)}</td><td>${r.week}</td><td>${r.all}</td><td>${r.paying}</td></tr>`).join('')}</tbody>
+          <tfoot><tr><td>Total</td><td>${sum('week')}</td><td>${sum('all')}</td><td>${sum('paying')}</td></tr></tfoot>
+        </table><p class="stats-key">Direct: typed rebzlist.com in, or came from a link with no tag. Paying: on a paid Plus plan now.</p><button class="btn" type="button" data-refresh>Refresh</button>`;
+        out.querySelector('[data-refresh]').addEventListener('click', () => load(user));
+      } catch (error) {
+        if (error?.code === 'functions/permission-denied') {
+          note.textContent = 'This account isn’t set up to see sign-ups yet.';
+          out.innerHTML = `<div class="box"><p>Your account id is <code>${esc(user.uid)}</code></p>
+            <p>To turn this page on for you: in the Firebase console, open Firestore Database, start a collection called <code>admins</code>, and add a document whose id is the code above (it needs no fields). Then refresh this page.</p></div>`;
+        } else {
+          note.textContent = 'The sign-up numbers couldn’t load just now. Check your connection and try again.';
+          out.innerHTML = '<button class="btn" type="button" data-retry>Try again</button>';
+          out.querySelector('[data-retry]').addEventListener('click', () => load(user));
+        }
+      }
+    }
+    onUser(load);
+  </script>
+</body>
+</html>

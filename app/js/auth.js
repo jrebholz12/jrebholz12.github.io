@@ -1,6 +1,7 @@
 // Sign in, sign up, sign out and password reset. No page code talks to Firebase Auth directly.
 
 import { app, auth } from './firebase.js';
+import { signupSource } from '../../js/source.js';
 import {
   onAuthStateChanged,
   createUserWithEmailAndPassword,
@@ -42,8 +43,11 @@ export async function callServer(name, data) {
 const SERVER_ANSWERS = new Set(['functions/resource-exhausted', 'functions/invalid-argument', 'functions/unauthenticated']);
 
 /** New accounts get RebzList's welcome email (with the confirm link) from the server. */
-export function signUp(email, password) {
-  return createUserWithEmailAndPassword(auth, email.trim(), password);
+export async function signUp(email, password) {
+  const result = await createUserWithEmailAndPassword(auth, email.trim(), password);
+  // Where they came from (?utm_source=instagram, say), for the sign-ups page. Never blocks signing up.
+  callServer('noteSignup', { source: signupSource() }).catch(() => {});
+  return result;
 }
 
 /** Emails a link that confirms the address belongs to this person. */

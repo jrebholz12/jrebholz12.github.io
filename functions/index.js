@@ -164,3 +164,9 @@ exports.checkPlan = billing.checkPlan;
 exports.createCheckout = billing.createCheckout;
 exports.createPortal = billing.createPortal;
 exports.stripeWebhook = billing.stripeWebhook;
+
+// ---------- Where sign-ups come from (?utm_source= tags) ----------
+
+const signups = require('./signups');
+exports.noteSignup = signups.noteSignup;
+exports.signupStats = signups.signupStats;
