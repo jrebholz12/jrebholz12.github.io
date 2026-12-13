@@ -18,6 +18,20 @@ initHeader();
 
 const $ = (sel) => document.querySelector(sel);
 const params = new URLSearchParams(location.search);
+
+// Opened from a recipe name on the grocery list: the back link returns there.
+if (params.get('from') === 'list') {
+  const back = document.querySelector('[data-back]');
+  back.textContent = '← Back to the grocery list';
+  back.href = 'list.html';
+  back.addEventListener('click', (event) => {
+    // Going back keeps the list exactly where it was scrolled.
+    if (document.referrer && new URL(document.referrer).pathname.endsWith('/list.html') && history.length > 1) {
+      event.preventDefault();
+      history.back();
+    }
+  });
+}
 const id = params.get('id');
 const shareId = params.get('share'); // opened from a share link: anyone can view, signed in or not
 

@@ -23,6 +23,7 @@ const HOME_ICON =
 
 let uid = null;
 let list = null;           // { items, recipes, signature }
+let recipeIds = new Map(); // recipe title → card id, so the names under items open the card
 let staples = new Set();
 let overrides = {};
 
@@ -53,6 +54,7 @@ onUser(async (user) => {
       listRecipes(uid), getMenu(uid), getList(uid), getListSettings(uid),
     ]);
     overrides = settings.overrides;
+    recipeIds = new Map(recipes.map((r) => [r.title, r.id]));
     staples = new Set(settings.staples);
 
     const entries = menu
@@ -188,14 +190,27 @@ function itemText(item) {
     span.append(amount);
   }
   span.append(item.displayName);
-  const from = fromLabel(item.from);
-  if (from) {
-    const f = document.createElement('span');
-    f.className = 'item-from';
-    f.textContent = from;
-    span.append(f);
-  }
   return span;
+}
+
+/** "Tacos, Lasagna ×2" under an item; each name opens its recipe card. */
+function fromLine(item) {
+  if (!item.from?.length) return null;
+  const line = document.createElement('span');
+  line.className = 'item-from';
+  item.from.forEach((f, i) => {
+    if (i) line.append(', ');
+    const label = f.times > 1 ? `${f.title} ×${f.times}` : f.title;
+    const id = recipeIds.get(f.title);
+    if (!id) return line.append(label);
+    const a = document.createElement('a');
+    a.className = 'from-link';
+    a.href = `recipe.html?id=${encodeURIComponent(id)}&from=list`;
+    a.textContent = label;
+    a.setAttribute('aria-label', `Open the ${f.title} recipe card`);
+    line.append(a);
+  });
+  return line;
 }
 
 function itemElement(item) {
@@ -232,7 +247,13 @@ function editableText(item) {
   button.setAttribute('aria-label', `Change ${item.displayName}`);
   button.append(itemText(item));
   button.addEventListener('click', () => startInlineEdit(item, button));
-  return button;
+  // The recipe names sit outside the button, so tapping one opens the card instead of editing.
+  const main = document.createElement('div');
+  main.className = 'item-main';
+  main.append(button);
+  const from = fromLine(item);
+  if (from) main.append(from);
+  return main;
 }
 
 function startInlineEdit(item, button) {
