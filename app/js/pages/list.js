@@ -13,6 +13,7 @@ import { SECTIONS, sectionLabel, sectionFor } from '../lib/sections.js';
 import { parseIngredientLine, formatAmount } from '../lib/quantity.js';
 import { unitLabel } from '../lib/units.js';
 import { openQuickLook } from '../ui/quickLook.js';
+import { noteMade } from '../data/made.js';
 
 initHeader();
 
@@ -79,6 +80,8 @@ onUser(async (user) => {
         console.error(error);
         $('[data-save-status]').textContent = 'Not saved yet. Check your connection; it will save with your next change.';
       });
+      // A new list counts as making these recipes (for "Most made" in the Cookbook); once per few days.
+      noteMade(uid, entries.map((e) => e.recipe.id)).catch((error) => console.error('Made counts not saved', error));
     }
   } catch (error) {
     console.error(error);

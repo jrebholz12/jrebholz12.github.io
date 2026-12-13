@@ -8,6 +8,7 @@ import { canAddRecipe } from '../data/plan.js';
 import { openUpgrade } from '../ui/upgrade.js';
 import { sendRecipe, looksLikeEmail, normalEmail } from '../data/sharing.js';
 import { shareRecipe, unshareRecipe, shareLink, getSharedRecipe, saveSharedRecipe } from '../data/publicRecipes.js';
+import { getMade, madeLabel } from '../data/made.js';
 import { getRecipe, safeUrl } from '../data/recipes.js';
 import { getMenu, saveMenu } from '../data/menu.js';
 import { samplePhotoFor } from '../data/samples.js';
@@ -41,6 +42,7 @@ let user = null;
 let recipe = null;
 let menu = [];
 let inFamily = false;     // several people share this box: show who added the card
+let made = {};             // how often each recipe has been made (on a grocery list)
 let sharedPage = null;     // the shared copy, when opened from a link
 let saveAfterSignIn = false;
 
@@ -56,7 +58,7 @@ onUser(async (signedIn) => {
   if (!user) return showMessage('Recipe card', 'Sign in to see this recipe.', true);
   if (!id) return showMessage('No recipe picked', 'Go back to the cookbook and choose a recipe.');
   try {
-    [recipe, menu] = await Promise.all([getRecipe(uid, id), getMenu(uid)]);
+    [recipe, menu, made] = await Promise.all([getRecipe(uid, id), getMenu(uid), getMade(uid).catch(() => ({}))]);
   } catch (error) {
     console.error(error);
     return showMessage('Couldn’t open this recipe', 'Check your connection and reload the page.');
@@ -126,6 +128,8 @@ function render() {
     bits.push(from);
   }
   if (inFamily && !sharedPage && recipe.addedBy?.name) bits.push(document.createTextNode(`added by ${recipe.addedBy.name}`));
+  const madeText = sharedPage ? '' : madeLabel(made?.[recipe.id]);
+  if (madeText) bits.push(document.createTextNode(madeText.replace(/^M/, 'm')));
   bits.forEach((b, i) => meta.append(...(i ? [' · ', b] : [b])));
 
   if (sharedPage) {

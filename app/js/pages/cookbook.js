@@ -12,6 +12,7 @@ import { getMenu, saveMenu, watchMenu } from '../data/menu.js';
 import { canInstall, install, onInstallChange } from '../ui/install.js';
 import { samplePhotoFor } from '../data/samples.js';
 import { openQuickLook, quickLookRecipe, refreshQuickLook } from '../ui/quickLook.js';
+import { getMade } from '../data/made.js';
 
 initHeader();
 
@@ -21,6 +22,7 @@ const VIEW_KEY = 'rebzlist.cookbookView';
 
 let uid = null;
 let recipes = [];
+let made = {};          // recipe id → { n, last }: how often it's been on a grocery list
 let menu = [];            // [{ recipeId, times }]
 let shuffleOrder = new Map(); // recipe id → random rank, fixed until the next shuffle
 let cuisine = '';         // '' means all
@@ -74,7 +76,7 @@ onUser(async (user) => {
 
 async function loadCookbook() {
   try {
-    [recipes, menu] = await Promise.all([listRecipes(uid), getMenu(uid)]);
+    [recipes, menu, made] = await Promise.all([listRecipes(uid), getMenu(uid), getMade(uid).catch(() => ({}))]);
   } catch (error) {
     console.error(error);
     $('[data-grid-note]').textContent = 'Your recipes couldn’t be loaded. Check your connection and reload.';
@@ -234,12 +236,19 @@ function matches(recipe, words) {
 
 function sorted(list) {
   const time = (r) => r.createdAt?.toMillis?.() ?? 0;
+  const count = (r) => made[r.id]?.n || 0;
+  const lastMade = (r) => made[r.id]?.last?.getTime?.() ?? 0;
+  const az = (a, b) => a.title.localeCompare(b.title, undefined, { sensitivity: 'base' });
   const by = {
     shuffle: (a, b) => (shuffleOrder.get(a.id) ?? 0) - (shuffleOrder.get(b.id) ?? 0),
     az: (a, b) => a.title.localeCompare(b.title, undefined, { sensitivity: 'base' }),
     newest: (a, b) => time(b) - time(a),
     oldest: (a, b) => time(a) - time(b),
     // Cuisine A to Z (recipes with no cuisine last), then title A to Z within each.
+    // Most made first; ties by most recent, then A to Z.
+    most: (a, b) => (count(b) - count(a)) || (lastMade(b) - lastMade(a)) || az(a, b),
+    // Longest since it was made first (never-made cards first of all), then A to Z.
+    stale: (a, b) => (lastMade(a) - lastMade(b)) || az(a, b),
     cuisine: (a, b) =>
       (!a.cuisine - !b.cuisine) ||
       a.cuisine.localeCompare(b.cuisine, undefined, { sensitivity: 'base' }) ||
