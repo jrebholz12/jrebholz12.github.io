@@ -5,10 +5,16 @@
   box-shadow: 0 1px 2px rgba(var(--shadow-rgb), .18), 0 14px 36px rgba(var(--shadow-rgb), .12);
   padding: 28px 40px 32px; display: flex; flex-direction: column; gap: 24px;
 }
-.list-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; }
+.list-top { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 12px; }
+/* Title and buttons share the first line; "For: …" runs underneath across the full width. */
+.list-top > .stack { display: contents; }
+.list-top h2 { grid-column: 1; grid-row: 1; }
+.list-top .list-actions { grid-column: 2; grid-row: 1; }
+.list-top .list-for { grid-column: 1 / -1; grid-row: 2; }
 .list-top h2 { margin: 0; font-family: var(--font-display); font-weight: 600; font-size: 32px; line-height: 40px; }
 .list-for { margin: 0; font-family: var(--font-label); font-size: 14px; color: var(--ink-soft); }
-.list-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.list-actions { display: flex; gap: 8px; }
+.list-actions .btn { min-height: 36px; padding: 0 14px; font-size: 15px; }
 
 .pantry-strip {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px;
@@ -108,7 +114,8 @@
 
 @media (max-width: 720px) {
   .list-sheet { padding: 20px 16px 24px; border-top-width: 10px; }
-  .list-top h2 { font-size: 28px; }
+  .list-top h2 { font-size: 26px; line-height: 34px; white-space: nowrap; }
+  .list-actions .btn { padding: 0 12px; font-size: 14px; }
   .sections, .have-list { grid-template-columns: 1fr; }
   .add-select { flex: 1; }
 }
