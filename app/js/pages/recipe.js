@@ -179,14 +179,18 @@ async function setTimes(times) {
   else if (entry) entry.times = times;
   else menu.push({ recipeId: recipe.id, times });
   renderMenuControl();
+  // The change is kept on this device right away and sent on in the background, so there's no need to
+  // wait for Firebase's servers before going back (that wait was the slow part). If it fails fast, it's undone.
+  const saved = saveMenu(uid, menu);
   try {
-    await saveMenu(uid, menu);
+    await Promise.race([saved, new Promise((resolve) => setTimeout(resolve, 300))]);
   } catch (error) {
     console.error(error);
     menu = before;
     renderMenuControl();
     return;
   }
+  saved.catch((error) => console.error('Menu change not saved', error));
   // Added? Go straight back to the cookbook to keep picking.
   if (times > 0) backToCookbook();
 }

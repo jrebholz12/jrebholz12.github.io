@@ -2,16 +2,24 @@
 // "times" is how many times that recipe is planned (Chicken Enchiladas ×2).
 
 import { db } from '../firebase.js';
-import { doc, getDoc, setDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
+import { doc, getDoc, setDoc, serverTimestamp, onSnapshot } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
 
 const menuRef = (uid) => doc(db, 'users', uid, 'menu', 'current');
 
-export async function getMenu(uid) {
-  const snap = await getDoc(menuRef(uid));
+function itemsOf(snap) {
   const items = snap.exists() ? snap.data().items : [];
   return Array.isArray(items)
     ? items.filter((i) => i && typeof i.recipeId === 'string' && i.times > 0)
     : [];
+}
+
+export async function getMenu(uid) {
+  return itemsOf(await getDoc(menuRef(uid)));
+}
+
+/** Calls back with the menu now and whenever it changes (on this phone, another, or a family member's). */
+export function watchMenu(uid, onChange) {
+  return onSnapshot(menuRef(uid), (snap) => onChange(itemsOf(snap), snap.metadata.hasPendingWrites), (error) => console.warn('Live menu updates paused', error));
 }
 
 export function saveMenu(uid, items) {

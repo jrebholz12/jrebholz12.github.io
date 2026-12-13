@@ -8,7 +8,7 @@ import { openUpgrade } from '../ui/upgrade.js';
 import { boxFor, myInvites, joinFamily, compareRecipes, bringRecipes, finishJoin, declineInvite, FamilyError } from '../data/family.js';
 import { unitLabel } from '../lib/units.js';
 import { listRecipes, safeUrl, copyLegacyRecipesOnce, addSampleRecipes } from '../data/recipes.js';
-import { getMenu, saveMenu } from '../data/menu.js';
+import { getMenu, saveMenu, watchMenu } from '../data/menu.js';
 import { canInstall, install, onInstallChange } from '../ui/install.js';
 import { samplePhotoFor } from '../data/samples.js';
 
@@ -88,7 +88,53 @@ async function loadCookbook() {
   renderCuisines();
   renderMenu();
   renderGrid();
+  watchMenuChanges();
 }
+
+// ---------- The menu stays current: changes made on a recipe card, another phone or by family ----------
+
+let stopMenuWatch = null;
+function watchMenuChanges() {
+  stopMenuWatch?.();
+  stopMenuWatch = watchMenu(uid, (latest, pending) => {
+    // This phone's own change still on its way: the screen already shows it.
+    if (pending && savesInFlight) return;
+    applyMenu(latest);
+  });
+}
+
+let savesInFlight = 0;
+async function saveMenuNow(items) {
+  savesInFlight += 1;
+  try {
+    await saveMenu(uid, items);
+  } finally {
+    savesInFlight -= 1;
+  }
+}
+
+function applyMenu(latest) {
+  const ids = new Set(recipes.map((r) => r.id));
+  const next = latest.filter((m) => ids.has(m.recipeId));
+  const same = (a, b) => a.length === b.length && a.every((m, i) => m.recipeId === b[i].recipeId && m.times === b[i].times);
+  if (same(next, menu)) return;
+  const changed = new Set([...menu, ...next].map((m) => m.recipeId));
+  menu = next;
+  renderMenu();
+  changed.forEach((id) => refreshMenuViews(id));
+}
+
+// Coming back to the Cookbook (for example after "Add to menu" on a recipe card), the browser may show
+// the page as it was left; read the menu again so it's up to date.
+window.addEventListener('pageshow', async (event) => {
+  if (!event.persisted || !uid) return;
+  try {
+    applyMenu(await getMenu(uid));
+  } catch (error) {
+    console.warn('Menu not refreshed', error);
+  }
+  watchMenuChanges();
+});
 
 // New accounts can load three example cards to try things out.
 $('[data-load-samples]').addEventListener('click', async (event) => {
@@ -311,7 +357,7 @@ async function setTimes(recipeId, times) {
   else menu.push({ recipeId, times });
   refreshMenuViews(recipeId);
   try {
-    await saveMenu(uid, menu);
+    await saveMenuNow(menu);
   } catch (error) {
     console.error(error);
     menu = before; // put it back the way it was
@@ -390,7 +436,7 @@ async function clearMenu() {
   renderMenu();
   before.forEach((m) => refreshMenuViews(m.recipeId));
   try {
-    await saveMenu(uid, menu);
+    await saveMenuNow(menu);
   } catch (error) {
     console.error(error);
     menu = before;
