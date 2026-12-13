@@ -26,8 +26,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,400&family=Lora:ital,wght@0,400;0,600;1,400&family=Special+Elite&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/base.css?v=202612122204">
-  <link rel="stylesheet" href="css/site.css?v=202612122204">
+  <link rel="stylesheet" href="css/base.css?v=202612122208">
+  <link rel="stylesheet" href="css/site.css?v=202612122208">
 </head>
 <body>
   <div class="page site-page">
@@ -39,6 +39,17 @@
           <p class="eyebrow">A FAMILY RECIPE BOX</p>
           <h1 id="hero-title">Every family recipe in one box, and a grocery list that writes itself.</h1>
           <p class="hero-lead">Keep the recipes you love on cards, pick what’s for dinner, and get one combined grocery list sorted by store section.</p>
+          <!-- The 30-second introduction video: starts with sound when tapped -->
+          <div class="video-frame hero-video">
+            <video data-intro-video preload="none" playsinline poster="media/rebzlist-intro-poster.jpg"
+                   aria-label="A 30-second tour of RebzList: save your family recipes, plan the week and shop from one grocery list">
+              <source src="media/rebzlist-intro.mp4" type="video/mp4">
+            </video>
+            <button class="video-play" type="button" data-intro-play aria-label="Play the 30-second tour, with sound">
+              <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>
+              <span>Play</span><small>0:30</small>
+            </button>
+          </div>
           <div class="hero-buttons">
             <a class="btn" href="app/?signup" data-cta>Create an account</a>
             <a class="btn btn-quiet" href="app/?signin" data-signed-out-only>Sign in</a>
@@ -66,21 +77,6 @@
             <p class="art-list-section">Meat &amp; Seafood</p>
             <p class="art-row"><span class="art-box"></span><b>3 lb</b> chuck roast</p>
           </div>
-        </div>
-      </section>
-
-      <!-- The 30-second introduction video: starts with sound when tapped -->
-      <section class="intro-video" aria-labelledby="intro-video-title">
-        <h2 id="intro-video-title">See RebzList in 30 seconds</h2>
-        <div class="video-frame">
-          <video data-intro-video preload="none" playsinline poster="media/rebzlist-intro-poster.jpg"
-                 aria-label="A 30-second tour of RebzList: save your family recipes, plan the week and shop from one grocery list">
-            <source src="media/rebzlist-intro.mp4" type="video/mp4">
-          </video>
-          <button class="video-play" type="button" data-intro-play aria-label="Play the 30-second tour, with sound">
-            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>
-            <span>Play</span><small>0:30</small>
-          </button>
         </div>
       </section>
 
@@ -137,6 +133,6 @@
       video.addEventListener('ended', function () { video.controls = false; play.hidden = false; video.load(); });
     })();
   </script>
-  <script type="module" src="js/site.js?v=202612122204"></script>
+  <script type="module" src="js/site.js?v=202612122208"></script>
 </body>
 </html>
