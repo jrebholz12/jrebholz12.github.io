@@ -4,6 +4,7 @@ import { initHeader, openSignIn } from '../ui/header.js';
 import { onUser, callServer } from '../auth.js';
 import { listRecipes, saveRecipe, deleteRecipe, cleanRecipe, safeUrl, copyLegacyRecipesOnce, listDeleted, restoreRecipe, clearOldDeleted } from '../data/recipes.js';
 import { parseIngredientLines } from '../lib/quantity.js';
+import { parseRecipeText } from '../lib/recipeText.js';
 import { UNIT_SUGGESTIONS } from '../lib/units.js';
 import { shrinkPhoto, uploadPhoto, deletePhoto as deleteStoredPhoto, findImageFile, PhotoError } from '../data/photos.js';
 import { sharedPhotoPaths } from '../data/sharing.js';
@@ -404,21 +405,8 @@ async function importFromLink() {
   showImportMessage('');
   try {
     const found = await callServer('importRecipe', { url: link });
-    const lines = parseIngredientLines((found.ingredients || []).join('\n'));
-    load({
-      ...blankRecipe(),
-      title: found.title || '',
-      cuisine: found.cuisine || '',
-      servings: found.servings ?? '',
-      source: found.source || '',
-      sourceUrl: found.sourceUrl || link,
-      photoUrl: found.photoUrl || '',
-      importedFrom: found.source || '',
-      directions: found.directions || [],
-      ingredients: lines.length ? lines.map((l) => ({ amountText: l.amountText, unit: l.unit, name: l.name })) : undefined,
-    });
-    // Not saved yet: leaving the page will ask first.
-    savedSnapshot = JSON.stringify(cleanRecipe(blankRecipe()));
+    fillCard({ ...found, sourceUrl: found.sourceUrl || link, importedFrom: found.source || '' });
+    $('[data-import-paste]').open = false;
     const where = found.source ? ` from ${found.source}` : '';
     if (found.complete) {
       showImportMessage(`Filled in${where}. Check the ingredients split correctly, then Save card.`, 'success');
@@ -432,7 +420,9 @@ async function importFromLink() {
     const friendly = /^functions\/(invalid-argument|unavailable|resource-exhausted|internal)$/.test(error?.code || '') && message
       ? message
       : 'Couldn’t read that link just now. Check your connection and try again.';
-    showImportMessage(friendly, 'error');
+    const short = friendly.replace(/\s*You can still paste[^.]*\.\s*$/, '');
+    showImportMessage(`${short} You can copy the recipe from the page and paste it below instead.`, 'error');
+    $('[data-import-paste]').open = true;
   } finally {
     importing = false;
     button.disabled = false;
@@ -440,6 +430,62 @@ async function importFromLink() {
   }
 }
 
+/** Puts a found recipe on a new, unsaved card. */
+function fillCard(found) {
+  const lines = parseIngredientLines((found.ingredients || []).join('\n'));
+  load({
+    ...blankRecipe(),
+    title: found.title || '',
+    cuisine: found.cuisine || '',
+    servings: found.servings ?? '',
+    source: found.source || '',
+    sourceUrl: found.sourceUrl || '',
+    photoUrl: found.photoUrl || '',
+    importedFrom: found.importedFrom || '',
+    directions: found.directions || [],
+    notes: found.notes || '',
+    ingredients: lines.length ? lines.map((l) => ({ amountText: l.amountText, unit: l.unit, name: l.name })) : undefined,
+  });
+  // Not saved yet: leaving the page will ask first.
+  savedSnapshot = JSON.stringify(cleanRecipe(blankRecipe()));
+  $('[data-import]').hidden = false;
+}
+
+async function importFromText() {
+  const text = $('#r-import-text').value;
+  if (!text.trim()) {
+    showImportMessage('Paste the recipe into the box first.', 'error');
+    $('#r-import-text').focus();
+    return;
+  }
+  // A link pasted here belongs in the link box.
+  if (/^\s*https?:\/\/\S+\s*$/.test(text)) {
+    $('#r-import').value = text.trim();
+    $('#r-import-text').value = '';
+    return importFromLink();
+  }
+  if (!(await requirePlus('import'))) return;
+  const found = parseRecipeText(text);
+  if (!found.found) {
+    showImportMessage('We couldn’t find ingredients or steps in that text. Try copying from the title down to the last step.', 'error');
+    return;
+  }
+  if (isDirty() && !(await confirmDialog({
+    title: 'Replace what you’ve typed?',
+    text: 'Filling in from the pasted recipe replaces what’s on this card so far.',
+    yes: 'Replace it',
+  }))) return;
+  // Keep the link someone typed above, if it's the same recipe.
+  const link = safeUrl($('#r-import').value);
+  const site = link ? new URL(link).hostname.replace(/^www\./, '') : '';
+  fillCard({ ...found, sourceUrl: link, source: site, importedFrom: site });
+  $('#r-import-text').value = '';
+  $('[data-import-paste]').open = false;
+  showImportMessage(`Filled in ${found.ingredients.length} ingredient${found.ingredients.length === 1 ? '' : 's'} and ${found.directions.length} step${found.directions.length === 1 ? '' : 's'}. Check everything over, then Save card.`, 'success');
+  form.elements.title.focus();
+}
+
+$('[data-import-text-go]').addEventListener('click', importFromText);
 $('[data-import-go]').addEventListener('click', importFromLink);
 $('#r-import').addEventListener('keydown', (event) => {
   if (event.key === 'Enter') {
