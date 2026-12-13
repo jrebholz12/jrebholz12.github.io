@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Connection check · RebzList</title>
+  <style>
+    body { font: 16px/1.5 system-ui, sans-serif; margin: 0; padding: 16px; background: #F6EFE3; color: #2B2420; }
+    h1 { font-size: 22px; margin: 0 0 4px; }
+    p { margin: 0 0 12px; }
+    ol { padding-left: 20px; }
+    li { margin: 0 0 10px; word-break: break-word; }
+    .ok { color: #2f6b2f; } .bad { color: #a3302a; } .note { color: #5E4A40; font-size: 14px; }
+    button { font: 600 16px system-ui, sans-serif; min-height: 44px; padding: 0 18px; border-radius: 22px; border: 2px solid #A44E36; background: #A44E36; color: #fff; margin: 6px 8px 6px 0; }
+    button.quiet { background: transparent; color: #A44E36; }
+  </style>
+</head>
+<body>
+  <h1>RebzList connection check</h1>
+  <p class="note">This page only reads. Take a screenshot of the results and send it to Justin.</p>
+  <ol data-out><li>Checking…</li></ol>
+  <button type="button" data-clear>Clear this phone’s saved copy</button>
+  <button type="button" class="quiet" onclick="location.href='./'">Back to RebzList</button>
+  <p class="note" data-clear-note>Clearing only removes RebzList’s saved copy on this phone. Your recipes are safe on the server; the app downloads them again.</p>
+  <script type="module">
+    import { auth, db } from './js/firebase.js';
+    import { onUser } from './js/auth.js';
+    import { boxFor } from './js/data/family.js';
+    import {
+      doc, getDocFromServer, getDocFromCache, getDocsFromServer, collection, query, where, terminate, clearIndexedDbPersistence,
+    } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
+
+    const out = document.querySelector('[data-out]');
+    const lines = [];
+    const show = () => { out.innerHTML = lines.map(([cls, t]) => `<li class="${cls}">${t.replace(/</g, '&lt;')}</li>`).join(''); };
+    const add = (cls, t) => { lines.push([cls, t]); show(); };
+    const why = (e) => `${e?.code || 'error'}: ${String(e?.message || e).slice(0, 140)}`;
+
+    onUser(async (user) => {
+      lines.length = 0;
+      if (!user) return add('bad', 'Not signed in. Sign in to RebzList first, then open this page again.');
+      add('', `Signed in as ${user.email} (id ${user.uid})`);
+      add('', `Online: ${navigator.onLine ? 'yes' : 'NO'}`);
+      let serverBox = '';
+      try {
+        const s = await getDocFromServer(doc(db, 'users', user.uid));
+        serverBox = s.exists() ? s.data().boxUid || '' : '';
+        add('ok', `Account on the server: family box = ${serverBox || '(none, own box)'}`);
+      } catch (e) { add('bad', `Account on the server: couldn’t read (${why(e)})`); }
+      try {
+        const c = await getDocFromCache(doc(db, 'users', user.uid));
+        const cb = c.exists() ? c.data().boxUid || '' : '';
+        add(cb === serverBox ? 'ok' : 'bad', `Saved copy on this phone: family box = ${cb || '(none, own box)'}${c.metadata.hasPendingWrites ? ' (has unsent changes)' : ''}`);
+      } catch (e) { add('', `Saved copy on this phone: none (${e?.code || 'empty'})`); }
+      if (serverBox) {
+        try {
+          const h = await getDocFromServer(doc(db, 'households', serverBox));
+          const members = h.exists() ? h.data().members || [] : [];
+          add(members.includes(user.uid) ? 'ok' : 'bad', h.exists()
+            ? `Family box: found, ${members.length} member(s), ${members.includes(user.uid) ? 'you are a member' : 'you are NOT listed'}`
+            : 'Family box: not found');
+        } catch (e) { add('bad', `Family box: couldn’t read (${why(e)})`); }
+      }
+      try {
+        const q = await getDocsFromServer(query(collection(db, 'households'), where('members', 'array-contains', user.uid)));
+        add('ok', `Families that list you: ${q.docs.map((d) => d.id).join(', ') || 'none'}`);
+      } catch (e) { add('bad', `Families that list you: couldn’t check (${why(e)})`); }
+      try {
+        const box = await boxFor(user);
+        add(box.role === 'member' ? 'ok' : '', `The app uses: ${box.role === 'member' ? `the family box ${box.boxUid}` : 'your own box'}`);
+      } catch (e) { add('bad', `The app’s check failed (${why(e)})`); }
+    });
+
+    document.querySelector('[data-clear]').addEventListener('click', async () => {
+      const note = document.querySelector('[data-clear-note]');
+      try {
+        await terminate(db);
+        await clearIndexedDbPersistence(db);
+        note.textContent = 'Cleared. Reopening RebzList…';
+        setTimeout(() => { location.href = './'; }, 800);
+      } catch (e) {
+        note.textContent = `Couldn’t clear it while RebzList is open in another tab. Close other RebzList tabs and try again. (${why(e)})`;
+      }
+    });
+  </script>
+</body>
+</html>
