@@ -40,6 +40,8 @@ service cloud.firestore {
     // Family boxes: the document id is the owner's uid.
     match /households/{ownerUid} {
       allow get: if signedIn() && (request.auth.uid == ownerUid || request.auth.uid in resource.data.members);
+      // Finding the family that lists you as a member (to repair a lost link to it).
+      allow list: if signedIn() && request.auth.uid in resource.data.members;
       allow create: if signedIn() && request.auth.uid == ownerUid
         && request.resource.data.ownerUid == ownerUid
         && request.resource.data.members == [ownerUid];

@@ -35,8 +35,11 @@ let cached = null; // { uid, promise }
 export function boxFor(user) {
   if (!user) return Promise.resolve(null);
   if (cached?.uid === user.uid) return cached.promise;
-  const promise = resolveBox(user).catch((error) => {
-    console.error('Couldn’t check the family box; using your own', error);
+  const promise = resolveBoxWithRetries(user).catch((error) => {
+    // Still couldn't check (say, no signal). Use their own box for this page only; nothing is saved,
+    // so the next page tries again and finds their family box.
+    console.error('Couldn’t check the family box; using your own for now', error);
+    cached = null;
     return { boxUid: user.uid, role: 'owner', household: null };
   });
   cached = { uid: user.uid, promise };
@@ -48,21 +51,59 @@ export function refreshBox() {
   cached = null;
 }
 
+async function resolveBoxWithRetries(user) {
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      return await resolveBox(user);
+    } catch (error) {
+      if (attempt >= 2) throw error;
+      await new Promise((r) => setTimeout(r, 700 * (attempt + 1)));
+    }
+  }
+}
+
+// Errors that mean "you're not allowed to see that family any more", as opposed to a bad signal.
+const isRefused = (error) => error?.code === 'permission-denied';
+
 async function resolveBox(user) {
   const profile = await getDoc(profileRef(user.uid));
   const boxUid = profile.exists() ? profile.data().boxUid || '' : '';
   if (boxUid && boxUid !== user.uid) {
+    let snap = null;
     try {
-      const snap = await getDoc(householdRef(boxUid));
-      if (snap.exists() && (snap.data().members || []).includes(user.uid)) {
-        return { boxUid, role: 'member', household: snap.data() };
-      }
-    } catch { /* no longer allowed to read it: they were removed */ }
-    // Removed from that family, or it was closed: back to their own box.
+      snap = await getDoc(householdRef(boxUid));
+    } catch (error) {
+      // A weak signal or a hiccup is not being removed: try again rather than leaving the family.
+      if (!isRefused(error)) throw error;
+    }
+    if (snap?.exists() && (snap.data().members || []).includes(user.uid)) {
+      return { boxUid, role: 'member', household: snap.data() };
+    }
+    // Definitely removed from that family, or it was closed: back to their own box.
     await setDoc(profileRef(user.uid), { boxUid: '' }, { merge: true });
+  } else {
+    // Not pointed at a family box: if a family still lists them as a member (their link was lost),
+    // put them back in it. The family's member list is what counts.
+    const family = await findMyFamily(user.uid);
+    if (family) {
+      await setDoc(profileRef(user.uid), { boxUid: family.ownerUid }, { merge: true });
+      return { boxUid: family.ownerUid, role: 'member', household: family };
+    }
   }
   const own = await getDoc(householdRef(user.uid)).catch(() => null);
   return { boxUid: user.uid, role: 'owner', household: own?.exists() ? own.data() : null };
+}
+
+/** Another person's family box that lists this login as a member, or null. */
+async function findMyFamily(uid) {
+  try {
+    const snap = await getDocs(query(collection(db, 'households'), where('members', 'array-contains', uid)));
+    const theirs = snap.docs.map((d) => d.data()).find((h) => h.ownerUid && h.ownerUid !== uid);
+    return theirs || null;
+  } catch (error) {
+    if (isRefused(error)) return null; // rules not deployed yet: carry on as before
+    throw error;
+  }
 }
 
 /** Invites someone by email to share this login's box. */
