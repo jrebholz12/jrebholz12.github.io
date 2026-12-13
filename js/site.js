@@ -48,7 +48,7 @@ if (footer) {
       <a href="privacy.html">Privacy</a>
     </nav>
     <nav class="footer-social" aria-label="RebzList on social media, @rebzlist">
-      ${SOCIAL.map((s) => `<a href="${s.href}" target="_blank" rel="noopener" aria-label="RebzList on ${s.label}" title="${s.label}"><img src="media/social/${s.icon}.png" alt="" width="36" height="36"></a>`).join('')}
+      ${SOCIAL.map((s) => `<a href="${s.href}" target="_blank" rel="noopener" aria-label="RebzList on ${s.label}" title="${s.label}"><img src="media/social/${s.icon}.png" alt="" width="22" height="22"></a>`).join('')}
     </nav>
     <p>© ${new Date().getFullYear()} RebzList</p>`;
 }

@@ -108,17 +108,17 @@
 .site-footer a { color: var(--ink-soft); min-height: 36px; display: inline-flex; align-items: center; }
 .site-footer p { margin: 0; }
 /* Centered footer: page links, then the social buttons, then the copyright line */
-.site-footer { flex-direction: column; justify-content: center; align-items: center; text-align: center; gap: 14px; }
+.site-footer { flex-direction: column; justify-content: center; align-items: center; text-align: center; gap: 8px; }
 .site-footer nav { justify-content: center; }
-.site-footer .footer-social { gap: 18px; }
+.site-footer .footer-social { gap: 0; }
 /* Official icons from each platform's brand kit, shown as they come */
 .footer-social a {
   min-height: 44px; min-width: 44px; justify-content: center; border-radius: 50%;
   transition: transform .15s ease;
 }
 .footer-social a:hover { transform: translateY(-2px); }
-.footer-social a:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
-.footer-social img { display: block; width: 36px; height: 36px; }
+.footer-social a:focus-visible { outline: 3px solid var(--focus); outline-offset: -4px; }
+.footer-social img { display: block; width: 22px; height: 22px; }
 
 /* ---------- Inner pages: How it works, FAQ, About ---------- */
 
