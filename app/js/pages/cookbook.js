@@ -11,6 +11,7 @@ import { listRecipes, safeUrl, copyLegacyRecipesOnce, addSampleRecipes } from '.
 import { getMenu, saveMenu, watchMenu } from '../data/menu.js';
 import { canInstall, install, onInstallChange } from '../ui/install.js';
 import { samplePhotoFor } from '../data/samples.js';
+import { openQuickLook, quickLookRecipe, refreshQuickLook } from '../ui/quickLook.js';
 
 initHeader();
 
@@ -328,44 +329,9 @@ function cardElement(recipe) {
 
 // ---------- Quick look: tap a card for the basics, without leaving your spot ----------
 
-const quickDialog = $('[data-quick]');
-let quickRecipe = null;
-
-function openQuickLook(recipe) {
-  quickRecipe = recipe;
-  $('[data-quick-title]').textContent = recipe.title || 'Recipe';
-  $('[data-quick-meta]').textContent = [recipe.cuisine, recipe.servings ? `Serves ${recipe.servings}` : '', recipe.source ? `From ${recipe.source}` : '']
-    .filter(Boolean).join(' · ');
-  const photo = $('[data-quick-photo]');
-  const url = safeUrl(samplePhotoFor(recipe));
-  photo.hidden = !url;
-  if (url) {
-    const img = new Image();
-    img.src = url;
-    img.alt = '';
-    img.onerror = () => { photo.hidden = true; };
-    photo.replaceChildren(img);
-  } else {
-    photo.replaceChildren();
-  }
-  $('[data-quick-ingredients]').replaceChildren(...(recipe.ingredients || []).map((ing) => {
-    const line = document.createElement('li');
-    const unit = ing.unit ? unitLabel(ing.unit, ing.amount) : '';
-    line.textContent = [ing.amountText, unit, ing.name].filter(Boolean).join(' ');
-    return line;
-  }));
-  renderActions($('[data-quick-menu]'), recipe);
-  $('[data-quick-open]').href = `recipe.html?id=${encodeURIComponent(recipe.id)}`;
-  quickDialog.showModal();
-  quickDialog.scrollTop = 0;
+function quickLook(recipe) {
+  openQuickLook(recipe, { extra: (box, r) => renderActions(box, r) });
 }
-
-quickDialog.addEventListener('close', () => { quickRecipe = null; });
-$('[data-quick-close]').addEventListener('click', () => quickDialog.close());
-// Tapping outside the window closes it too.
-quickDialog.addEventListener('click', (event) => {
-  if (event.target === quickDialog) quickDialog.close();
-});
 
 // A plain tap on a card's photo or title opens the quick look. Ctrl/Cmd-click, a middle click or
 // "open in new tab" still go straight to the full card.
@@ -375,7 +341,7 @@ $('[data-grid]').addEventListener('click', (event) => {
   const recipe = recipes.find((r) => r.id === link.closest('.recipe-card')?.dataset.id);
   if (!recipe) return;
   event.preventDefault();
-  openQuickLook(recipe);
+  quickLook(recipe);
 });
 
 function fallback(title) {
@@ -439,7 +405,7 @@ async function setTimes(recipeId, times) {
 
 function refreshMenuViews(recipeId) {
   renderMenu();
-  if (quickRecipe?.id === recipeId) renderActions($('[data-quick-menu]'), quickRecipe);
+  if (quickLookRecipe()?.id === recipeId) refreshQuickLook();
   // Update just the changed card, so the grid doesn't jump around.
   const recipe = recipes.find((r) => r.id === recipeId);
   const actions = document.querySelector(`.recipe-card[data-id="${CSS.escape(recipeId)}"] .recipe-actions`);

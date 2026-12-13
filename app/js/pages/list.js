@@ -12,6 +12,7 @@ import { buildItems, mergeWithPrevious, fromLabel, listAsText, ingredientKey } f
 import { SECTIONS, sectionLabel, sectionFor } from '../lib/sections.js';
 import { parseIngredientLine, formatAmount } from '../lib/quantity.js';
 import { unitLabel } from '../lib/units.js';
+import { openQuickLook } from '../ui/quickLook.js';
 
 initHeader();
 
@@ -24,6 +25,7 @@ const HOME_ICON =
 let uid = null;
 let list = null;           // { items, recipes, signature }
 let recipeIds = new Map(); // recipe title → card id, so the names under items open the card
+let recipesById = new Map();
 let staples = new Set();
 let overrides = {};
 
@@ -55,6 +57,7 @@ onUser(async (user) => {
     ]);
     overrides = settings.overrides;
     recipeIds = new Map(recipes.map((r) => [r.title, r.id]));
+    recipesById = new Map(recipes.map((r) => [r.id, r]));
     staples = new Set(settings.staples);
 
     const entries = menu
@@ -207,7 +210,14 @@ function fromLine(item) {
     a.className = 'from-link';
     a.href = `recipe.html?id=${encodeURIComponent(id)}&from=list`;
     a.textContent = label;
-    a.setAttribute('aria-label', `Open the ${f.title} recipe card`);
+    a.setAttribute('aria-label', `Quick look at the ${f.title} recipe`);
+    // A plain tap shows the basics in a window, so the list stays put; Ctrl/Cmd-click opens the full card.
+    a.addEventListener('click', (event) => {
+      const recipe = recipesById.get(id);
+      if (!recipe || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      openQuickLook(recipe, { fullCardHref: a.href });
+    });
     line.append(a);
   });
   return line;
