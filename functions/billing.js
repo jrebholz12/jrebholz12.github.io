@@ -2,7 +2,7 @@
 //
 // entitlements/{uid} (written only here; the app can read its own and its family box's):
 //   founding: true            accounts from before the paywall: Plus free for life
-//   trialEnds: Timestamp      new accounts: 7 days of Plus, no card needed, then the Free plan
+//   trialEnds: Timestamp      new accounts: 14 days of Plus, no card needed
 //   paidUntil: Timestamp      a Stripe subscription's current period end (null when it has ended)
 //   status, interval, cancelAtPeriodEnd, customerId, subscriptionId
 //   plusUntil: Timestamp      the one field the app and security rules check: Plus while it's in the future
@@ -26,7 +26,7 @@ const PRICES = {
   monthly: 'price_1UlwYeHeamj8K56rHxSCiVKB', // $3.99 a month (test mode)
   yearly: 'price_1UlwYdHeamj8K56rbxf1XpSe', // $29 a year (test mode)
 };
-const TRIAL_DAYS = 7;
+const TRIAL_DAYS = 14;
 const GRACE_DAYS = 3; // a late card payment doesn't switch Plus off straight away
 const FOREVER = Date.parse('9999-12-31T00:00:00Z');
 const APP_URL = 'https://rebzlist.com/app/';
@@ -84,7 +84,7 @@ async function ensureEntitlement(uid) {
   return (await entRef(uid).get()).data();
 }
 
-// ---------- New accounts start a 7-day trial ----------
+// ---------- New accounts start a 14-day trial ----------
 
 exports.startTrial = functionsV1.auth.user().onCreate(async (user) => {
   try {
@@ -206,22 +206,4 @@ exports.stripeWebhook = onRequest({ secrets: [STRIPE_SECRET_KEY, STRIPE_WEBHOOK_
 });
 
 // For tests.
-// ---------- For other server code: may this account use a Plus feature? ----------
-
-/**
- * True before launch (paywallLive off), or when the account's box has Plus: in a family box the
- * owner's Plus covers everyone, so both the account and its box owner are checked.
- */
-async function hasPlus(uid) {
-  const db = admin.firestore();
-  const cfg = await db.collection('config').doc('app').get();
-  if (!(cfg.exists && cfg.data().paywallLive === true)) return true;
-  const household = await db.collection('households').where('members', 'array-contains', uid).limit(1).get();
-  const owners = [uid, ...household.docs.map((d) => d.id)];
-  const ents = await Promise.all([...new Set(owners)].map((id) => entRef(id).get()));
-  const now = Date.now();
-  return ents.some((e) => e.exists && e.data().plusUntil?.toMillis?.() > now);
-}
-
-exports.hasPlus = hasPlus;
 exports._test = { plusUntilOf, periodEnd, PRICES };

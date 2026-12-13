@@ -179,9 +179,6 @@ exports.importRecipe = onCall({ timeoutSeconds: 30 }, async (request) => {
   if (!request.auth) throw new HttpsError('unauthenticated', 'Sign in first.');
   const link = String(request.data?.url ?? '').trim().slice(0, 2000);
   if (!link) throw new HttpsError('invalid-argument', 'Paste a recipe’s web link first.');
-  if (!(await billing.hasPlus(request.auth.uid))) {
-    throw new HttpsError('permission-denied', 'Filling in a card from a web link is part of RebzList Plus.');
-  }
   if (!(await allowed(`import_${request.auth.uid}`, { gapSeconds: 2, perDay: 60 }))) {
     throw new HttpsError('resource-exhausted', 'That’s a lot of imports for one day. Try again tomorrow.');
   }
@@ -202,9 +199,6 @@ const { readRecipeCard, CardError } = require('./readCard');
 
 exports.readRecipeCard = onCall({ timeoutSeconds: 90, memory: '512MiB' }, async (request) => {
   if (!request.auth) throw new HttpsError('unauthenticated', 'Sign in first.');
-  if (!(await billing.hasPlus(request.auth.uid))) {
-    throw new HttpsError('permission-denied', 'Reading recipe cards is part of RebzList Plus.');
-  }
   if (!(await allowed(`card_${request.auth.uid}`, { gapSeconds: 3, perDay: 40 }))) {
     throw new HttpsError('resource-exhausted', 'That’s a lot of recipe cards for one day. Try again tomorrow.');
   }

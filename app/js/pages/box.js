@@ -434,7 +434,7 @@ async function importFromLink() {
     form.elements.title.focus();
   } catch (error) {
     const message = String(error?.message || '');
-    const friendly = /^functions\/(invalid-argument|permission-denied|unavailable|resource-exhausted|internal)$/.test(error?.code || '') && message
+    const friendly = /^functions\/(invalid-argument|unavailable|resource-exhausted|internal)$/.test(error?.code || '') && message
       ? message
       : 'Couldn’t read that link just now. Check your connection and try again.';
     const short = friendly.replace(/\s*You can still paste[^.]*\.\s*$/, '');
@@ -588,7 +588,7 @@ async function readSnap() {
   } catch (error) {
     console.error(error);
     const message = String(error?.message || '');
-    const known = /^functions\/(invalid-argument|permission-denied|not-found|failed-precondition|resource-exhausted|unavailable|internal)$/.test(error?.code || '');
+    const known = /^functions\/(invalid-argument|not-found|failed-precondition|resource-exhausted|unavailable|internal)$/.test(error?.code || '');
     showImportMessage(known && message ? message : error instanceof PhotoError ? error.message
       : 'Couldn’t read the card just now. Check your connection and try again.', 'error');
   } finally {
