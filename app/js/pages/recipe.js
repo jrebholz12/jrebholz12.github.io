@@ -165,53 +165,49 @@ function renderMenuControl() {
   button.type = 'button';
   button.className = 'menu-btn';
   button.setAttribute('aria-pressed', String(!!entry));
-  button.textContent = entry ? (entry.times > 1 ? `On the menu ×${entry.times}` : 'On the menu') : 'Add to menu';
+  button.textContent = entry ? (entry.times > 1 ? `✓ On the menu ×${entry.times}` : '✓ On the menu') : 'Add to menu';
   button.setAttribute('aria-label', entry ? `Remove ${recipe.title} from the menu` : `Add ${recipe.title} to the menu`);
   button.addEventListener('click', () => setTimes(entry ? 0 : 1));
   box.replaceChildren(button);
+  // A short confirmation under the buttons, with a way back to keep picking.
+  const note = $('[data-menu-note]');
+  note.hidden = !menuNote;
+  if (!menuNote) return;
+  const back = Object.assign(document.createElement('a'), { href: './', textContent: 'Back to the cookbook' });
+  const text = {
+    added: 'Added to this week’s menu. ',
+    removed: 'Taken off the menu. ',
+    failed: 'The menu couldn’t be updated just now. Check your connection and try again. ',
+  }[menuNote];
+  note.className = `menu-note${menuNote === 'failed' ? ' error' : ''}`;
+  note.replaceChildren(text, ...(menuNote === 'failed' ? [] : [back]));
 
 }
 
-// Adding goes through the Cookbook: this page tells it which recipe to add and goes back, and the Cookbook
-// (the page you're about to see) makes the change, so it shows up instantly. Phones often keep a frozen
-// copy of the Cookbook that wouldn't hear about a change saved from here.
-const HANDOFF_KEY = 'rebzlist.menuAdd';
+// Adding stays on this card: the button turns into "✓ On the menu" with a note and a way back.
+// (Jumping straight back to the Cookbook showed a frozen copy of it on iPhones, without the new item.)
+const MENU_CHANGED_KEY = 'rebzlist.menuChanged';
+let menuNote = '';
 async function setTimes(times) {
-  if (times > 0 && !menu.some((m) => m.recipeId === recipe.id)) {
-    try {
-      sessionStorage.setItem(HANDOFF_KEY, JSON.stringify({ uid, recipeId: recipe.id, at: Date.now() }));
-      return backToCookbook();
-    } catch { /* storage unavailable: save from here instead */ }
-  }
   const before = menu.map((m) => ({ ...m }));
   const entry = menu.find((m) => m.recipeId === recipe.id);
   if (times <= 0) menu = menu.filter((m) => m.recipeId !== recipe.id);
   else if (entry) entry.times = times;
   else menu.push({ recipeId: recipe.id, times });
+  menuNote = times > 0 ? 'added' : 'removed';
   renderMenuControl();
-  // The change is kept on this device right away and sent on in the background, so there's no need to
-  // wait for Firebase's servers before going back (that wait was the slow part). If it fails fast, it's undone.
-  const saved = saveMenu(uid, menu);
   try {
-    await Promise.race([saved, new Promise((resolve) => setTimeout(resolve, 300))]);
+    await saveMenu(uid, menu);
+    // Tells the Cookbook to show the latest menu when you go back to it.
+    try { sessionStorage.setItem(MENU_CHANGED_KEY, String(Date.now())); } catch { /* ignore */ }
   } catch (error) {
     console.error(error);
     menu = before;
+    menuNote = 'failed';
     renderMenuControl();
-    return;
   }
-  saved.catch((error) => console.error('Menu change not saved', error));
-  // Added? Go straight back to the cookbook to keep picking.
-  if (times > 0) backToCookbook();
 }
 
-function backToCookbook() {
-  // Coming from the cookbook, going "back" keeps your place, search and filters there.
-  const from = document.referrer ? new URL(document.referrer) : null;
-  const fromCookbook = from && from.origin === location.origin && /\/app\/(index\.html)?$/.test(from.pathname);
-  if (fromCookbook && history.length > 1) history.back();
-  else location.href = './';
-}
 
 // ---------- Send to someone ----------
 

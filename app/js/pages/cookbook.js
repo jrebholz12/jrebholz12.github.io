@@ -64,6 +64,7 @@ onUser(async (user) => {
   } catch (error) {
     console.error('Copying old recipes failed', error);
   }
+  try { sessionStorage.removeItem('rebzlist.menuChanged'); } catch { /* ignore */ }
   await loadCookbook();
   takeMenuHandoff();
   loadInbox(user);
@@ -129,6 +130,13 @@ function applyMenu(latest) {
 // the page as it was left; read the menu again so it's up to date.
 window.addEventListener('pageshow', (event) => {
   if (!event.persisted || !uid) return;
+  // The menu was changed on a recipe card: this frozen copy may not know, so load the page fresh.
+  let changed = false;
+  try {
+    changed = !!sessionStorage.getItem('rebzlist.menuChanged');
+    sessionStorage.removeItem('rebzlist.menuChanged');
+  } catch { /* ignore */ }
+  if (changed) return location.reload();
   watchMenuChanges();
   takeMenuHandoff();
 });

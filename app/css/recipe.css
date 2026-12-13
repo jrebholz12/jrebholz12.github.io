@@ -108,3 +108,8 @@
 .shared-promo h2 { margin: 0 0 8px; font-family: var(--font-display); font-weight: 600; font-size: 24px; }
 .shared-promo p { margin: 0 0 16px; }
 .shared-done { color: var(--good); }
+
+/* "Added to this week's menu. Back to the cookbook" under the buttons */
+.menu-note { margin: 12px 0 0; font-size: 16px; color: var(--good); }
+.menu-note.error { color: var(--error); }
+.menu-note a { font-weight: 600; }
