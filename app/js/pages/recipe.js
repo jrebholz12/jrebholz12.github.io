@@ -172,7 +172,17 @@ function renderMenuControl() {
 
 }
 
+// Adding goes through the Cookbook: this page tells it which recipe to add and goes back, and the Cookbook
+// (the page you're about to see) makes the change, so it shows up instantly. Phones often keep a frozen
+// copy of the Cookbook that wouldn't hear about a change saved from here.
+const HANDOFF_KEY = 'rebzlist.menuAdd';
 async function setTimes(times) {
+  if (times > 0 && !menu.some((m) => m.recipeId === recipe.id)) {
+    try {
+      sessionStorage.setItem(HANDOFF_KEY, JSON.stringify({ uid, recipeId: recipe.id, at: Date.now() }));
+      return backToCookbook();
+    } catch { /* storage unavailable: save from here instead */ }
+  }
   const before = menu.map((m) => ({ ...m }));
   const entry = menu.find((m) => m.recipeId === recipe.id);
   if (times <= 0) menu = menu.filter((m) => m.recipeId !== recipe.id);

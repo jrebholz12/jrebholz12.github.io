@@ -65,6 +65,7 @@ onUser(async (user) => {
     console.error('Copying old recipes failed', error);
   }
   await loadCookbook();
+  takeMenuHandoff();
   loadInbox(user);
   showPlanBanner(user);
 });
@@ -126,15 +127,24 @@ function applyMenu(latest) {
 
 // Coming back to the Cookbook (for example after "Add to menu" on a recipe card), the browser may show
 // the page as it was left; read the menu again so it's up to date.
-window.addEventListener('pageshow', async (event) => {
+window.addEventListener('pageshow', (event) => {
   if (!event.persisted || !uid) return;
-  try {
-    applyMenu(await getMenu(uid));
-  } catch (error) {
-    console.warn('Menu not refreshed', error);
-  }
   watchMenuChanges();
+  takeMenuHandoff();
 });
+
+// "Add to menu" on a recipe card leaves a note for the Cookbook, which adds it here, instantly.
+function takeMenuHandoff() {
+  let note = null;
+  try {
+    note = JSON.parse(sessionStorage.getItem('rebzlist.menuAdd') || 'null');
+    sessionStorage.removeItem('rebzlist.menuAdd');
+  } catch { /* storage unavailable */ }
+  if (!note || note.uid !== uid || Date.now() - note.at > 10 * 60 * 1000) return;
+  if (!recipes.some((r) => r.id === note.recipeId)) return;
+  if (menu.some((m) => m.recipeId === note.recipeId)) return; // already there
+  setTimes(note.recipeId, 1);
+}
 
 // New accounts can load three example cards to try things out.
 $('[data-load-samples]').addEventListener('click', async (event) => {
