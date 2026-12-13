@@ -107,6 +107,9 @@
 .site-footer nav { display: flex; flex-wrap: wrap; gap: 4px 20px; }
 .site-footer a { color: var(--ink-soft); min-height: 36px; display: inline-flex; align-items: center; }
 .site-footer p { margin: 0; }
+.footer-social { align-items: center; }
+.footer-social span { color: var(--ink-soft); }
+.footer-social a { color: var(--accent-ink); font-weight: 600; }
 
 /* ---------- Inner pages: How it works, FAQ, About ---------- */
 

@@ -8,6 +8,14 @@ const LINKS = [
   { id: 'about', label: 'About', href: 'about.html' },
 ];
 
+// RebzList's social accounts: @rebzlist everywhere.
+const SOCIAL = [
+  { label: 'Pinterest', href: 'https://www.pinterest.com/rebzlist/' },
+  { label: 'Instagram', href: 'https://www.instagram.com/rebzlist/' },
+  { label: 'Facebook', href: 'https://www.facebook.com/rebzlist' },
+  { label: 'TikTok', href: 'https://www.tiktok.com/@rebzlist' },
+];
+
 const nav = document.getElementById('site-nav');
 if (nav) {
   nav.className = 'site-nav';
@@ -38,6 +46,10 @@ if (footer) {
       <a href="app/">Open the app</a>
       <a href="terms.html">Terms</a>
       <a href="privacy.html">Privacy</a>
+    </nav>
+    <nav class="footer-social" aria-label="RebzList on social media">
+      <span>Follow along @rebzlist:</span>
+      ${SOCIAL.map((s) => `<a href="${s.href}" target="_blank" rel="noopener">${s.label}</a>`).join('')}
     </nav>
     <p>© ${new Date().getFullYear()} RebzList</p>`;
 }
