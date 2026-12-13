@@ -21,10 +21,11 @@ const admin = require('firebase-admin');
 const STRIPE_SECRET_KEY = defineSecret('STRIPE_SECRET_KEY');
 const STRIPE_WEBHOOK_SECRET = defineSecret('STRIPE_WEBHOOK_SECRET');
 
-// Stripe price ids for RebzList Plus (test mode first; swapped for live ones at launch).
+// Stripe price ids for RebzList Plus (live mode, set Dec 13, 2026).
+// Test-mode ids, for reference: monthly price_1UlwYeHeamj8K56rHxSCiVKB, yearly price_1UlwYdHeamj8K56rbxf1XpSe.
 const PRICES = {
-  monthly: 'price_1UlwYeHeamj8K56rHxSCiVKB', // $3.99 a month (test mode)
-  yearly: 'price_1UlwYdHeamj8K56rbxf1XpSe', // $29 a year (test mode)
+  monthly: 'price_1UmIhTHTA7Qf8OPicTNR5vrP', // $3.99 a month
+  yearly: 'price_1UmIhVHTA7Qf8OPiebZqpo9I', // $29 a year
 };
 const TRIAL_DAYS = 14;
 const GRACE_DAYS = 3; // a late card payment doesn't switch Plus off straight away
