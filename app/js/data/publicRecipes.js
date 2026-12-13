@@ -21,6 +21,8 @@ function newShareId() {
 function publicCopy(recipe) {
   const copy = cleanRecipe(recipe);
   delete copy.photoPath;
+  // A website's written steps belong to that website: a public link points to the original instead.
+  if (copy.importedFrom && copy.sourceUrl) copy.directions = [];
   return copy;
 }
 

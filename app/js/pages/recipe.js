@@ -125,6 +125,16 @@ function render() {
     li.textContent = step;
     return li;
   }));
+  // A share link of a card filled in from a website: the steps live on the original page.
+  const original = safeUrl(recipe.sourceUrl);
+  const pointer = $('[data-directions-original]');
+  pointer.hidden = !(sharedPage && !steps.length && recipe.importedFrom && original);
+  if (!pointer.hidden) {
+    $('[data-directions-wrap]').hidden = false;
+    const a = pointer.querySelector('a');
+    a.href = original;
+    a.textContent = `the original recipe on ${recipe.importedFrom}`;
+  }
 
   // Notes
   $('[data-notes-wrap]').hidden = !recipe.notes;

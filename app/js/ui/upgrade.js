@@ -12,6 +12,7 @@ const REASONS = {
   recipes: `The Free plan holds up to ${FREE_RECIPE_LIMIT} recipe cards. Every card you have stays yours; Plus makes room for as many as you like.`,
   photos: 'Taking and uploading photos is part of RebzList Plus. A link to a picture from the web still works on the Free plan.',
   themes: 'Themes are part of RebzList Plus. Classic is always free.',
+  import: 'Filling in a card from a recipe’s web link is part of RebzList Plus. You can always type or paste a recipe in yourself.',
   family: 'Sharing one recipe box, menu and grocery list with family is part of RebzList Plus.',
   plan: 'Unlock everything RebzList can do for your family.',
 };
@@ -19,6 +20,7 @@ const REASONS = {
 const PERKS = [
   'Unlimited recipe cards',
   'Take or upload photos for every card',
+  'Fill in a card from any recipe’s web link',
   'Family box: one recipe box, menu and live grocery list for up to 6 people',
   'All six themes, plus new ones as they arrive',
 ];

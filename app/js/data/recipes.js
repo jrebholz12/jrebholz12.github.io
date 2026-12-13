@@ -7,6 +7,7 @@
 //   servings,                                             // number or null
 //   ingredients: [{ amountText, amount, unit, name }],    // see lib/quantity.js
 //   directions: ['Preheat the oven…', …],                  // the steps, in order (cards made before Dec 2026 have none)
+//   importedFrom,                                          // the website's name, if filled in from a link (else '')
 //   createdAt, updatedAt                                  // Firestore timestamps
 //   addedBy, editedBy: { uid, name }                      // who, for "Added by Mom" in a family box
 // }
@@ -118,6 +119,7 @@ export function cleanRecipe(recipe) {
     photoPath: safeUrl(recipe.photoUrl) && PHOTO_PATH.test(recipe.photoPath || '') ? recipe.photoPath : '',
     directions: directionLines(recipe.directions),
     notes: text(recipe.notes, 5000),
+    importedFrom: text(recipe.importedFrom, 120),
     servings: Number.isFinite(servings) && servings > 0 ? servings : null,
     ingredients: (recipe.ingredients || [])
       .map((ing) => {

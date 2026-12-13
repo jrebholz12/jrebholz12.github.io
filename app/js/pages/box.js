@@ -1,7 +1,7 @@
 // Recipe Box page: pick a card from the A–Z index, edit it, save it.
 
 import { initHeader, openSignIn } from '../ui/header.js';
-import { onUser } from '../auth.js';
+import { onUser, callServer } from '../auth.js';
 import { listRecipes, saveRecipe, deleteRecipe, cleanRecipe, safeUrl, copyLegacyRecipesOnce, listDeleted, restoreRecipe, clearOldDeleted } from '../data/recipes.js';
 import { parseIngredientLines } from '../lib/quantity.js';
 import { UNIT_SUGGESTIONS } from '../lib/units.js';
@@ -156,6 +156,9 @@ function load(recipe) {
   if (current.id) $('[data-view]').href = `recipe.html?id=${encodeURIComponent(current.id)}`;
   $('#r-quick').value = '';
   fitDirections();
+  // Filling in from a link is for new cards, so it can't overwrite a saved one.
+  $('[data-import]').hidden = Boolean(current.id);
+  showImportMessage('');
   showMessage('');
   renderRows();
   $('[data-photo-link]').open = false;
@@ -366,6 +369,82 @@ $('#r-quick').addEventListener('keydown', (event) => {
   if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
     event.preventDefault();
     addQuickLines();
+  }
+});
+
+// ---------- Fill in the card from a recipe's web link (Plus) ----------
+
+let importing = false;
+
+function showImportMessage(text, kind = '') {
+  const el = $('[data-import-msg]');
+  el.textContent = text;
+  el.className = `import-msg${kind ? ` ${kind}` : ''}`;
+}
+
+async function importFromLink() {
+  const link = $('#r-import').value.trim();
+  if (importing) return;
+  if (!link) {
+    showImportMessage('Paste a recipe’s web link first.', 'error');
+    $('#r-import').focus();
+    return;
+  }
+  if (!(await requirePlus('import'))) return;
+  if (isDirty() && !(await confirmDialog({
+    title: 'Replace what you’ve typed?',
+    text: 'Filling in from the link replaces what’s on this card so far.',
+    yes: 'Replace it',
+  }))) return;
+
+  importing = true;
+  const button = $('[data-import-go]');
+  button.disabled = true;
+  button.textContent = 'Reading the recipe…';
+  showImportMessage('');
+  try {
+    const found = await callServer('importRecipe', { url: link });
+    const lines = parseIngredientLines((found.ingredients || []).join('\n'));
+    load({
+      ...blankRecipe(),
+      title: found.title || '',
+      cuisine: found.cuisine || '',
+      servings: found.servings ?? '',
+      source: found.source || '',
+      sourceUrl: found.sourceUrl || link,
+      photoUrl: found.photoUrl || '',
+      importedFrom: found.source || '',
+      directions: found.directions || [],
+      ingredients: lines.length ? lines.map((l) => ({ amountText: l.amountText, unit: l.unit, name: l.name })) : undefined,
+    });
+    // Not saved yet: leaving the page will ask first.
+    savedSnapshot = JSON.stringify(cleanRecipe(blankRecipe()));
+    const where = found.source ? ` from ${found.source}` : '';
+    if (found.complete) {
+      showImportMessage(`Filled in${where}. Check the ingredients split correctly, then Save card.`, 'success');
+    } else {
+      showImportMessage(`That page doesn’t label its recipe, so we could only fill in the title${found.photoUrl ? ' and photo' : ''}. Paste the ingredients and steps below.`, 'error');
+    }
+    $('[data-import]').hidden = false;
+    form.elements.title.focus();
+  } catch (error) {
+    const message = String(error?.message || '');
+    const friendly = /^functions\/(invalid-argument|unavailable|resource-exhausted|internal)$/.test(error?.code || '') && message
+      ? message
+      : 'Couldn’t read that link just now. Check your connection and try again.';
+    showImportMessage(friendly, 'error');
+  } finally {
+    importing = false;
+    button.disabled = false;
+    button.textContent = 'Fill in the card';
+  }
+}
+
+$('[data-import-go]').addEventListener('click', importFromLink);
+$('#r-import').addEventListener('keydown', (event) => {
+  if (event.key === 'Enter') {
+    event.preventDefault();
+    importFromLink();
   }
 });
 

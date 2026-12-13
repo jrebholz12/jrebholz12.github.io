@@ -170,3 +170,25 @@ exports.stripeWebhook = billing.stripeWebhook;
 const signups = require('./signups');
 exports.noteSignup = signups.noteSignup;
 exports.signupStats = signups.signupStats;
+
+// ---------- Fill in a card from a recipe's web link (RebzList Plus in the app) ----------
+
+const { importFromLink, ImportError } = require('./importRecipe');
+
+exports.importRecipe = onCall({ timeoutSeconds: 30 }, async (request) => {
+  if (!request.auth) throw new HttpsError('unauthenticated', 'Sign in first.');
+  const link = String(request.data?.url ?? '').trim().slice(0, 2000);
+  if (!link) throw new HttpsError('invalid-argument', 'Paste a recipe’s web link first.');
+  if (!(await allowed(`import_${request.auth.uid}`, { gapSeconds: 2, perDay: 60 }))) {
+    throw new HttpsError('resource-exhausted', 'That’s a lot of imports for one day. Try again tomorrow.');
+  }
+  try {
+    return await importFromLink(link);
+  } catch (error) {
+    if (error instanceof ImportError) {
+      throw new HttpsError(error.code === 'bad-link' ? 'invalid-argument' : 'unavailable', error.message);
+    }
+    logger.error('Recipe import failed', { link, error: String(error) });
+    throw new HttpsError('internal', 'Something went wrong reading that page. Try again, or paste the recipe in yourself.');
+  }
+});
