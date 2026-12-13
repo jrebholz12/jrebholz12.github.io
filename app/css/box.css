@@ -97,6 +97,8 @@
   background-position: 0 10px; background-attachment: local;
 }
 
+.directions-field { padding: 10px 14px; line-height: 26px; min-height: 170px; resize: vertical; font-size: 17px; overflow-y: hidden; }
+
 .editor-actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; border-top: 1px dashed var(--border); padding-top: 20px; }
 .editor-actions .push-right { margin-left: auto; }
 

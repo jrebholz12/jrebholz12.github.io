@@ -17,7 +17,7 @@ initHeader();
 
 const $ = (sel) => document.querySelector(sel);
 const form = $('[data-editor]');
-const fields = ['title', 'cuisine', 'servings', 'source', 'sourceUrl', 'photoUrl', 'notes'];
+const fields = ['title', 'cuisine', 'servings', 'source', 'sourceUrl', 'photoUrl', 'directions', 'notes'];
 const REMOVE_ICON =
   '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
 
@@ -119,7 +119,7 @@ $('[data-new]').addEventListener('click', () => switchTo(blankRecipe()));
 // ---------- Loading a card into the editor ----------
 
 function blankRecipe() {
-  return { id: null, title: '', cuisine: '', servings: '', source: '', sourceUrl: '', photoUrl: '', photoPath: '', notes: '',
+  return { id: null, title: '', cuisine: '', servings: '', source: '', sourceUrl: '', photoUrl: '', photoPath: '', directions: '', notes: '',
     ingredients: [blankRow(), blankRow(), blankRow()] };
 }
 function blankRow() {
@@ -142,6 +142,8 @@ function load(recipe) {
     ...blankRecipe(),
     ...recipe,
     servings: recipe.servings ?? '',
+    // Edited as text, one step per line; saved as a list.
+    directions: Array.isArray(recipe.directions) ? recipe.directions.join('\n') : (recipe.directions ?? ''),
     ingredients: recipe.ingredients?.length
       ? recipe.ingredients.map((i) => ({ amountText: i.amountText ?? '', unit: i.unit ?? '', name: i.name ?? '' }))
       : blankRecipe().ingredients,
@@ -153,6 +155,7 @@ function load(recipe) {
   $('[data-view]').hidden = !current.id;
   if (current.id) $('[data-view]').href = `recipe.html?id=${encodeURIComponent(current.id)}`;
   $('#r-quick').value = '';
+  fitDirections();
   showMessage('');
   renderRows();
   $('[data-photo-link]').open = false;
@@ -180,6 +183,7 @@ function editedText(recipe) {
 form.addEventListener('input', (event) => {
   const name = event.target.name;
   if (fields.includes(name)) current[name] = event.target.value;
+  if (name === 'directions') fitDirections();
   if (name === 'photoUrl') {
     current.photoPath = ''; // a web link replaces any uploaded photo
     renderPhoto();
@@ -552,6 +556,13 @@ function isDirty() {
 }
 
 // ---------- Small helpers ----------
+
+/** The Directions box grows to show every step, so nothing hides below a scroll bar. */
+function fitDirections() {
+  const box = form.elements.directions;
+  box.style.height = 'auto';
+  box.style.height = `${box.scrollHeight + 2}px`;
+}
 
 function showMessage(text, kind = '') {
   const el = $('[data-editor-message]');

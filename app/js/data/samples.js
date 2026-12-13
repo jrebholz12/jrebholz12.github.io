@@ -13,7 +13,13 @@ export const SAMPLE_RECIPES = [
     photoUrl: art('sheet-pan-fajitas.svg'),
     cuisine: 'Mexican',
     servings: 4,
-    notes: 'Toss everything on one sheet pan and roast at 425°F for 20 to 25 minutes, stirring once. Warm the tortillas and squeeze lime over the top.',
+    directions: [
+      'Heat the oven to 425°F.',
+      'Toss the chicken, peppers and onion with the olive oil, chili powder, cumin, garlic powder and salt.',
+      'Spread everything on one sheet pan and roast for 20 to 25 minutes, stirring once.',
+      'Warm the tortillas, fill them, and squeeze lime over the top.',
+    ],
+    notes: 'Leftovers make a great rice bowl the next day.',
     ingredients: [
       line('1 1/2', 'lb', 'chicken breast, sliced'),
       line('3', '', 'bell peppers, sliced'),
@@ -32,7 +38,14 @@ export const SAMPLE_RECIPES = [
     photoUrl: art('weeknight-spaghetti.svg'),
     cuisine: 'Italian',
     servings: 4,
-    notes: 'Brown the beef with the onion and garlic, stir in the tomatoes and oregano, and simmer while the pasta cooks. Finish with parmesan.',
+    directions: [
+      'Put a big pot of salted water on to boil.',
+      'Brown the beef in the olive oil with the onion and garlic.',
+      'Stir in the tomatoes, oregano and salt, and simmer while the pasta cooks.',
+      'Cook the spaghetti, drain it, and toss it with the sauce.',
+      'Finish with parmesan.',
+    ],
+    notes: '',
     ingredients: [
       line('1', 'lb', 'spaghetti'),
       line('1', 'lb', 'ground beef'),
@@ -50,7 +63,13 @@ export const SAMPLE_RECIPES = [
     photoUrl: art('chicken-noodle-soup.svg'),
     cuisine: 'Comfort',
     servings: 6,
-    notes: 'Simmer the chicken in the broth with the vegetables for 20 minutes, shred it, then add the noodles for the last 8 minutes. Even better the next day.',
+    directions: [
+      'Put the chicken, broth, carrots, celery, onion, garlic, thyme, salt and pepper in a big pot.',
+      'Bring it to a boil, then simmer for 20 minutes.',
+      'Lift out the chicken, shred it with two forks, and put it back in the pot.',
+      'Add the noodles for the last 8 minutes.',
+    ],
+    notes: 'Even better the next day.',
     ingredients: [
       line('1', 'lb', 'chicken breast'),
       line('8', 'cup', 'chicken broth'),

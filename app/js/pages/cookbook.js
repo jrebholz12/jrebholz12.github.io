@@ -733,6 +733,11 @@ function preview(item, li) {
     line.textContent = [ing.amountText, unit, ing.name].filter(Boolean).join(' ');
     return line;
   }));
+  $('[data-preview-directions]').replaceChildren(...(Array.isArray(r.directions) ? r.directions : []).map((step) => {
+    const line = document.createElement('li');
+    line.textContent = step;
+    return line;
+  }));
   $('[data-preview-notes]').textContent = r.notes || '';
   previewDialog.showModal();
 }

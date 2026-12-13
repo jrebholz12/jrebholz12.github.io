@@ -6,6 +6,7 @@
 //   photoPath,                                            // Storage file of an uploaded photo, or ''
 //   servings,                                             // number or null
 //   ingredients: [{ amountText, amount, unit, name }],    // see lib/quantity.js
+//   directions: ['Preheat the oven…', …],                  // the steps, in order (cards made before Dec 2026 have none)
 //   createdAt, updatedAt                                  // Firestore timestamps
 //   addedBy, editedBy: { uid, name }                      // who, for "Added by Mom" in a family box
 // }
@@ -115,6 +116,7 @@ export function cleanRecipe(recipe) {
     photoUrl: safeUrl(recipe.photoUrl),
     // Set only for photos uploaded to RebzList, so the file can be removed when it's replaced.
     photoPath: safeUrl(recipe.photoUrl) && PHOTO_PATH.test(recipe.photoPath || '') ? recipe.photoPath : '',
+    directions: directionLines(recipe.directions),
     notes: text(recipe.notes, 5000),
     servings: Number.isFinite(servings) && servings > 0 ? servings : null,
     ingredients: (recipe.ingredients || [])
@@ -124,6 +126,22 @@ export function cleanRecipe(recipe) {
       })
       .filter((ing) => ing.name),
   };
+}
+
+/**
+ * Steps from the editor's text box (one per line) or a saved list. Blank lines are dropped,
+ * and typed numbering ("1.", "2)", "Step 3:") or bullets are removed, since steps are numbered for you.
+ */
+export function directionLines(value) {
+  const lines = Array.isArray(value) ? value : String(value ?? '').split(/\r?\n/);
+  return lines
+    .map((line) => String(line ?? '')
+      .replace(/^\s*(?:step\s*)?\d{1,2}(?:[.)](?!\d)|\s*:|\s+-\s)\s*/i, '')
+      .replace(/^\s*[-*•]\s+/, '')
+      .trim()
+      .slice(0, 1000))
+    .filter(Boolean)
+    .slice(0, 60);
 }
 
 /** Only web addresses (http/https) are kept, so a stored link can never run code. */

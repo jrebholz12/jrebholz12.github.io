@@ -50,6 +50,9 @@
 .inbox-preview { width: min(520px, calc(100vw - 24px)); max-height: 85vh; }
 .inbox-preview .label { margin: -8px 0 10px; }
 .preview-ingredients { margin: 0 0 12px; padding-left: 20px; line-height: 1.6; }
+.preview-directions { margin: 0 0 12px; padding-left: 24px; line-height: 1.6; }
+.preview-directions:empty { display: none; }
+.preview-directions li + li { margin-top: 4px; }
 .preview-notes { margin: 0 0 16px; white-space: pre-line; font-style: italic; color: var(--ink-soft); }
 .preview-notes:empty { display: none; }
 @media (max-width: 720px) {

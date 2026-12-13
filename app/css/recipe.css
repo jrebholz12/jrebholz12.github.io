@@ -35,6 +35,14 @@
 .ingredients li { display: flex; gap: 14px; font-size: 17px; line-height: 32px; }
 .ingredients .amt { font-weight: 600; min-width: 104px; flex-shrink: 0; color: var(--ink-soft); }
 
+/* Directions: numbered steps that sit on the card's ruled lines */
+.directions { margin: 0; padding: 0; list-style: none; counter-reset: step; }
+.directions li { counter-increment: step; position: relative; padding-left: 40px; font-size: 18px; line-height: 32px; }
+.directions li::before {
+  content: counter(step); position: absolute; left: 0; top: 0; width: 28px;
+  font-family: var(--font-display); font-weight: 700; font-size: 20px; color: var(--accent-ink); text-align: right;
+}
+
 .notes {
   margin: 0; white-space: pre-line; font-family: var(--font-display); font-style: italic;
   font-size: 21px; line-height: 32px; color: var(--pen);
@@ -76,6 +84,9 @@
 .print-layout .ingredients li { font-size: 11pt; line-height: 1.45; break-inside: avoid; gap: 10px; }
 .print-layout .ingredients .amt { min-width: 0.95in; }
 .print-layout .notes { font-size: 12pt; line-height: 1.5; }
+.print-layout .directions li { font-size: 11.5pt; line-height: 1.45; padding-left: 0.35in; break-inside: avoid; }
+.print-layout .directions li + li { margin-top: 4px; }
+.print-layout .directions li::before { font-size: 12pt; width: 0.25in; }
 
 @media print {
   #site-header, .no-print, .recipe-photo-big { display: none !important; }

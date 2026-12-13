@@ -117,6 +117,15 @@ function render() {
     $('[data-edit]').href = `box.html?id=${encodeURIComponent(recipe.id)}`;
   }
 
+  // Directions, numbered
+  const steps = Array.isArray(recipe.directions) ? recipe.directions.filter(Boolean) : [];
+  $('[data-directions-wrap]').hidden = !steps.length;
+  $('[data-directions]').replaceChildren(...steps.map((step) => {
+    const li = document.createElement('li');
+    li.textContent = step;
+    return li;
+  }));
+
   // Notes
   $('[data-notes-wrap]').hidden = !recipe.notes;
   $('[data-notes]').textContent = recipe.notes || '';
