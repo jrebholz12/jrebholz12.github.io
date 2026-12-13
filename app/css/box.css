@@ -31,6 +31,7 @@
 
 .box-editor { flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 22px; }
 
+.box-editor { scroll-margin-top: 12px; }
 .editor-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
 .editor-head h2 { margin: 0; }
 

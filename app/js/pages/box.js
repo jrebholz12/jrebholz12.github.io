@@ -67,6 +67,8 @@ onUser(async (user) => {
   // If they started a card while the box was loading, keep what they typed.
   if (wanted || !isDirty()) load(wanted || blankRecipe());
   else renderIndex();
+  // Opened to edit a card (from the Cookbook's "Edit card"): skip past the card list to the card.
+  if (wanted) requestAnimationFrame(() => form.scrollIntoView({ block: 'start' }));
 });
 
 // ---------- The A–Z index ----------
