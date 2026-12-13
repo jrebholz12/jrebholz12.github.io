@@ -20,7 +20,7 @@ const nav = document.getElementById('site-nav');
 if (nav) {
   nav.className = 'site-nav';
   nav.innerHTML = `
-    <a class="wordmark" href="./">REBZLIST</a>
+    <a class="wordmark" href="./"><img src="media/rebzlist-wordmark.png" alt="RebzList" width="99" height="30"></a>
     <nav class="nav-links" aria-label="Website"></nav>
     <div class="nav-actions">
       <a class="nav-signin" href="app/?signin" data-signed-out-only>Sign in</a>

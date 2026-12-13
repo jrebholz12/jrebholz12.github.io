@@ -91,7 +91,8 @@
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 28px;
   padding-bottom: 18px; border-bottom: 2px dashed var(--border);
 }
-.wordmark { font-family: var(--font-label); font-size: 20px; letter-spacing: 3px; color: var(--ink); text-decoration: none; }
+.wordmark { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; }
+.wordmark img { display: block; height: 30px; width: auto; }
 .nav-links { display: flex; flex-wrap: wrap; gap: 4px 24px; margin-right: auto; }
 .nav-links a { font-size: 16px; color: var(--ink); text-decoration: none; min-height: 44px; display: inline-flex; align-items: center; }
 .nav-links a:hover, .nav-links a[aria-current="page"] { color: var(--accent-ink); text-decoration: underline; text-underline-offset: 4px; }
