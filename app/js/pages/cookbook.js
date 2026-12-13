@@ -77,6 +77,7 @@ async function loadCookbook() {
   } catch (error) {
     console.error(error);
     $('[data-grid-note]').textContent = 'Your recipes couldn’t be loaded. Check your connection and reload.';
+    $('[data-menu-loading]').hidden = true;
     return;
   }
   // Drop menu entries for recipes that have since been deleted.
@@ -404,6 +405,7 @@ function renderMenu() {
   const count = items.length ? `${items.length} recipe${items.length === 1 ? '' : 's'}` : '';
   $('[data-menu-meta]').textContent = count;
   $('[data-float-count]').textContent = count;
+  $('[data-menu-loading]').hidden = true; // the menu has loaded
   $('[data-menu-empty]').hidden = !!items.length;
   $('.menu-card').classList.toggle('is-empty', !items.length);
   $('[data-make-list]').hidden = !items.length;

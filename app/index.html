@@ -41,9 +41,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,400&family=Lora:ital,wght@0,400;0,600;1,400&family=Special+Elite&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../css/base.css?v=202612121940">
-  <link rel="stylesheet" href="css/themes.css?v=202612121940">
-  <link rel="stylesheet" href="css/cookbook.css?v=202612121940">
+  <link rel="stylesheet" href="../css/base.css?v=202612121944">
+  <link rel="stylesheet" href="css/themes.css?v=202612121944">
+  <link rel="stylesheet" href="css/cookbook.css?v=202612121944">
 </head>
 <body>
   <div class="page">
@@ -158,13 +158,14 @@
       </div>
     </section>
 
-    <section class="menu-card" aria-labelledby="menu-title" data-signed-in hidden>
+    <section class="menu-card is-empty" aria-labelledby="menu-title" data-signed-in hidden>
       <div class="stack">
         <h2 id="menu-title">Current menu</h2>
         <p class="menu-meta" data-menu-meta></p>
       </div>
       <ol class="menu-list" data-menu-list></ol>
-      <p class="menu-empty" data-menu-empty>Nothing on it yet. Tap “Add to menu” on a recipe below.</p>
+      <p class="menu-empty" data-menu-loading>Loading your menu…</p>
+      <p class="menu-empty" data-menu-empty hidden>Nothing on it yet. Tap “Add to menu” on a recipe below.</p>
       <div class="menu-actions">
         <a class="btn" href="list.html" data-make-list>Make my grocery list</a>
         <button class="btn-link" type="button" data-clear-menu>Clear menu</button>
@@ -216,6 +217,6 @@
     </div>
   </dialog>
 
-  <script type="module" src="js/pages/cookbook.js?v=202612121940"></script>
+  <script type="module" src="js/pages/cookbook.js?v=202612121944"></script>
 </body>
 </html>
