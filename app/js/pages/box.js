@@ -25,7 +25,7 @@ const REMOVE_ICON =
 let uid = null;
 let recipes = [];          // every card, A to Z
 let current = blankRecipe(); // the card in the editor
-let savedSnapshot = '';    // what `current` looked like when last loaded or saved
+let savedSnapshot = JSON.stringify(cleanRecipe(current)); // what `current` looked like when last loaded or saved (blank at first, so nothing counts as unsaved before the box loads)
 let unsavedUploads = new Set(); // photos uploaded for the open card but not saved with it yet
 let photoBusy = false;
 let inFamily = false; // several people share this box: show who added and edited cards
@@ -64,7 +64,9 @@ onUser(async (user) => {
   tidyDeleted();
   const params = new URLSearchParams(location.search);
   const wanted = params.get('id') && recipes.find((r) => r.id === params.get('id'));
-  load(wanted || blankRecipe());
+  // If they started a card while the box was loading, keep what they typed.
+  if (wanted || !isDirty()) load(wanted || blankRecipe());
+  else renderIndex();
 });
 
 // ---------- The A–Z index ----------
