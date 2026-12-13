@@ -1,0 +1,6 @@
+User-agent: *
+Disallow: /app/signups.html
+Disallow: /old/
+Disallow: /v2/
+
+Sitemap: https://rebzlist.com/sitemap.xml
