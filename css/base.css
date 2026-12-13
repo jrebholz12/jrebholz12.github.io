@@ -310,6 +310,7 @@ dialog::backdrop { background: var(--backdrop); }
 .plan-box { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border-radius: 8px; background: var(--tint); }
 .plan-box p { margin: 0; line-height: 1.45; }
 .plan-name { font-family: var(--font-display); font-weight: 600; font-size: 18px; }
+.plan-box .plan-note { margin-top: -2px; font-size: 13px; color: var(--ink-soft); }
 
 /* Quick look: tap a card for the basics without leaving your spot in the Cookbook */
 .quick-look { width: min(460px, calc(100vw - 24px)); max-height: 85vh; }

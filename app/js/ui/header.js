@@ -284,7 +284,7 @@ export function initHeader() {
       title = `RebzList Plus · ${plan.interval === 'month' ? '$3.99 a month' : '$29 a year'}`;
       const end = plan.until ? date(new Date(plan.until.getTime() - 3 * 86400000)) : '';
       text = plan.cancelAtPeriodEnd ? `Cancelled. Plus stays on until ${end}.` : `Renews ${end}.`;
-      action = { label: 'Manage subscription', run: () => openBillingPortal().catch((e) => { console.error(e); showMessage(accountMessage, 'The subscription page couldn’t open just now. Try again.', 'error'); }) };
+      action = { note: 'Opens Link, Stripe’s secure billing page. Close it when you’re done to come back here.', label: 'Manage subscription', run: () => openBillingPortal().catch((e) => { console.error(e); showMessage(accountMessage, 'The subscription page couldn’t open just now. Try again.', 'error'); }) };
     } else if (plan.kind === 'trial') {
       title = 'RebzList Plus · Free trial';
       text = `${plan.daysLeft} day${plan.daysLeft === 1 ? '' : 's'} left of your free trial. Keep Plus for $29 a year or $3.99 a month.`;
@@ -301,6 +301,7 @@ export function initHeader() {
       const b = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-outline', textContent: action.label });
       b.addEventListener('click', action.run);
       planBox.append(b);
+      if (action.note) planBox.append(Object.assign(document.createElement('p'), { className: 'plan-note', textContent: action.note }));
     }
     // Themes other than Classic carry a small "Plus" tag on the Free plan.
     picker.querySelectorAll('.theme-option').forEach((option) => {
