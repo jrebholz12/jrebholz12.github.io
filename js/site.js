@@ -10,10 +10,10 @@ const LINKS = [
 
 // RebzList's social accounts: @rebzlist everywhere.
 const SOCIAL = [
-  { label: 'Pinterest', href: 'https://www.pinterest.com/rebzlist/' },
-  { label: 'Instagram', href: 'https://www.instagram.com/rebzlist/' },
-  { label: 'Facebook', href: 'https://www.facebook.com/rebzlist' },
-  { label: 'TikTok', href: 'https://www.tiktok.com/@rebzlist' },
+  { label: 'Pinterest', icon: 'pinterest', href: 'https://www.pinterest.com/rebzlist/' },
+  { label: 'Instagram', icon: 'instagram', href: 'https://www.instagram.com/rebzlist/' },
+  { label: 'Facebook', icon: 'facebook', href: 'https://www.facebook.com/rebzlist' },
+  { label: 'TikTok', icon: 'tiktok', href: 'https://www.tiktok.com/@rebzlist' },
 ];
 
 const nav = document.getElementById('site-nav');
@@ -48,7 +48,7 @@ if (footer) {
       <a href="privacy.html">Privacy</a>
     </nav>
     <nav class="footer-social" aria-label="RebzList on social media, @rebzlist">
-      ${SOCIAL.map((s) => `<a href="${s.href}" target="_blank" rel="noopener" aria-label="RebzList on ${s.label}">${s.label}</a>`).join('')}
+      ${SOCIAL.map((s) => `<a href="${s.href}" target="_blank" rel="noopener" aria-label="RebzList on ${s.label}" title="${s.label}"><img src="media/social/${s.icon}.png" alt="" width="36" height="36"></a>`).join('')}
     </nav>
     <p>© ${new Date().getFullYear()} RebzList</p>`;
 }
