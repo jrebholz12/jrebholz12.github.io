@@ -569,6 +569,8 @@ $('[data-delete]').addEventListener('click', async () => {
     await refreshList();
     refreshTrashButton();
     load(blankRecipe());
+    // Back to the top of the page: the card list and + New recipe card.
+    window.scrollTo({ top: 0, behavior: 'smooth' });
     toast(`Deleted “${saved?.title || 'the card'}”.`, { label: 'Undo', run: () => undoDelete(saved.id) });
   } catch (error) {
     console.error(error);
