@@ -48,6 +48,17 @@
 .check-line { display: flex; align-items: center; gap: 10px; font-size: 16px; cursor: pointer; }
 .check-line input { width: 20px; height: 20px; accent-color: var(--accent); }
 .inbox-preview { width: min(520px, calc(100vw - 24px)); max-height: 85vh; }
+
+/* Quick look: tap a card for the basics without leaving your spot in the Cookbook */
+.quick-look { width: min(460px, calc(100vw - 24px)); max-height: 85vh; }
+.quick-look .label { margin: -6px 0 10px; }
+.quick-photo { margin: 0 0 12px; border-radius: 10px; overflow: hidden; aspect-ratio: 16 / 9; background: var(--paper); }
+.quick-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.quick-ingredients { margin: 0 0 16px; padding-left: 20px; line-height: 1.55; columns: 2 180px; column-gap: 24px; }
+.quick-ingredients li { break-inside: avoid; }
+.quick-ingredients:empty { display: none; }
+.quick-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.quick-actions .menu-btn { min-height: 44px; }
 .inbox-preview .label { margin: -8px 0 10px; }
 .preview-ingredients { margin: 0 0 12px; padding-left: 20px; line-height: 1.6; }
 .preview-directions { margin: 0 0 12px; padding-left: 24px; line-height: 1.6; }

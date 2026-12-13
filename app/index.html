@@ -26,7 +26,7 @@
   <meta property="og:title" content="RebzList">
   <meta property="og:description" content="Your family recipe box, menu and grocery list. Sign in to open your cookbook.">
   <meta property="og:url" content="https://rebzlist.com/app/">
-  <meta property="og:image" content="https://rebzlist.com/og-image.png?v=202612130945">
+  <meta property="og:image" content="https://rebzlist.com/og-image.png?v=202612131136">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="RebzList: Your family recipe box. A recipe card for Weeknight Spaghetti and a grocery list.">
@@ -43,9 +43,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,400&family=Lora:ital,wght@0,400;0,600;1,400&family=Special+Elite&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../css/base.css?v=202612130945">
-  <link rel="stylesheet" href="css/themes.css?v=202612130945">
-  <link rel="stylesheet" href="css/cookbook.css?v=202612130945">
+  <link rel="stylesheet" href="../css/base.css?v=202612131136">
+  <link rel="stylesheet" href="css/themes.css?v=202612131136">
+  <link rel="stylesheet" href="css/cookbook.css?v=202612131136">
 </head>
 <body>
   <div class="page">
@@ -205,6 +205,20 @@
     </div>
   </dialog>
 
+  <dialog class="quick-look" data-quick aria-labelledby="quick-title">
+    <div class="dialog-head">
+      <h2 id="quick-title" data-quick-title></h2>
+      <button type="button" class="close-x" data-quick-close aria-label="Close"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+    <div class="quick-photo" data-quick-photo hidden></div>
+    <p class="label" data-quick-meta></p>
+    <ul class="quick-ingredients" data-quick-ingredients></ul>
+    <div class="quick-actions">
+      <span data-quick-menu></span>
+      <a class="btn btn-outline" href="#" data-quick-open>Open full card</a>
+    </div>
+  </dialog>
+
   <dialog class="inbox-preview" data-inbox-preview aria-labelledby="preview-title">
     <div class="dialog-head">
       <h2 id="preview-title" data-preview-title></h2>
@@ -220,6 +234,6 @@
     </div>
   </dialog>
 
-  <script type="module" src="js/pages/cookbook.js?v=202612130945"></script>
+  <script type="module" src="js/pages/cookbook.js?v=202612131136"></script>
 </body>
 </html>
