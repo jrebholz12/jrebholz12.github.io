@@ -70,6 +70,9 @@
 @media (hover: hover) and (pointer: fine) { .photo-camera { display: none; } }
 .photo-drop-hint { margin: -4px 0 0; }
 @media (hover: none) { .photo-drop-hint { display: none; } }
+/* Picture-link help: right-click on a computer, press and hold on a phone. */
+.hint-phone { display: none; }
+@media (hover: none) { .hint-computer { display: none; } .hint-phone { display: inline; } }
 .photo-link summary { cursor: pointer; color: var(--accent-ink); font-size: 15px; text-decoration: underline; min-height: 32px; display: flex; align-items: center; }
 .photo-link .stack { margin-top: 8px; }
 
