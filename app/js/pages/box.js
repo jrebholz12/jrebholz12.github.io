@@ -45,10 +45,26 @@ $('[data-sign-in]').addEventListener('click', openSignIn);
 
 onUser(async (user) => {
   uid = user?.uid ?? null;
-  $('[data-loading]').hidden = true;
   $('[data-signed-out]').hidden = !!user;
-  $('[data-signed-in]').hidden = !user;
-  if (!user) return;
+  if (!user) {
+    $('[data-loading]').hidden = true;
+    $('[data-signed-in]').hidden = true;
+    return;
+  }
+  // The box appears all at once when the cards have loaded, so nothing jumps around.
+  $('[data-loading]').hidden = false;
+  $('[data-signed-in]').hidden = true;
+  try {
+    await openBox(user);
+  } finally {
+    $('[data-loading]').hidden = true;
+    $('[data-signed-in]').hidden = false;
+  }
+  // Opened to edit a card (from the Cookbook's "Edit card"): skip past the card list to the card.
+  if (current.id) requestAnimationFrame(() => form.scrollIntoView({ block: 'start' }));
+});
+
+async function openBox(user) {
   try {
     const copied = await copyLegacyRecipesOnce(user.uid);
     if (copied) toast(`Copied ${copied} recipes from your old recipe box. The old one is unchanged.`);
@@ -64,12 +80,8 @@ onUser(async (user) => {
   tidyDeleted();
   const params = new URLSearchParams(location.search);
   const wanted = params.get('id') && recipes.find((r) => r.id === params.get('id'));
-  // If they started a card while the box was loading, keep what they typed.
-  if (wanted || !isDirty()) load(wanted || blankRecipe());
-  else renderIndex();
-  // Opened to edit a card (from the Cookbook's "Edit card"): skip past the card list to the card.
-  if (wanted) requestAnimationFrame(() => form.scrollIntoView({ block: 'start' }));
-});
+  load(wanted || blankRecipe());
+}
 
 // ---------- The A–Z index ----------
 
