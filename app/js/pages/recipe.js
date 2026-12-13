@@ -19,14 +19,15 @@ initHeader();
 const $ = (sel) => document.querySelector(sel);
 const params = new URLSearchParams(location.search);
 
-// Opened from a recipe name on the grocery list: the back link returns there.
-if (params.get('from') === 'list') {
+// Opened from a recipe name on the grocery list (or the Recipe Box): the back link returns there.
+const backTo = { list: ['list.html', '← Back to the grocery list'], box: ['box.html', '← Back to the recipe box'] }[params.get('from')];
+if (backTo) {
   const back = document.querySelector('[data-back]');
-  back.textContent = '← Back to the grocery list';
-  back.href = 'list.html';
+  back.textContent = backTo[1];
+  back.href = backTo[0];
   back.addEventListener('click', (event) => {
     // Going back keeps the list exactly where it was scrolled.
-    if (document.referrer && new URL(document.referrer).pathname.endsWith('/list.html') && history.length > 1) {
+    if (document.referrer && new URL(document.referrer).pathname.endsWith(`/${backTo[0]}`) && history.length > 1) {
       event.preventDefault();
       history.back();
     }
@@ -62,6 +63,8 @@ onUser(async (signedIn) => {
   }
   if (!recipe) return showMessage('Recipe not found', 'It may have been deleted. Go back to the cookbook to pick another.');
   render();
+  // Opened from the Recipe Box's press-and-hold menu: go straight to sharing.
+  if (params.get('open') === 'share') $('[data-send-open]').click();
 });
 
 function showMessage(title, text, signIn = false) {

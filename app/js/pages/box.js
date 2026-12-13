@@ -118,7 +118,15 @@ function renderIndex() {
     item.className = 'index-item';
     item.textContent = r.title;
     if (r.id === current.id) item.setAttribute('aria-current', 'true');
-    item.addEventListener('click', () => switchTo(r));
+    item.addEventListener('click', (event) => {
+      if (pressedOpen) { // the press-and-hold menu just opened; this is the end of that press
+        pressedOpen = false;
+        event.preventDefault();
+        return;
+      }
+      switchTo(r);
+    });
+    holdToOpen(item, r);
     nodes.push(item);
   }
   if (!shown.length) {
@@ -131,6 +139,70 @@ function renderIndex() {
 }
 
 $('#box-search').addEventListener('input', renderIndex);
+
+// ---------- Press and hold (or right-click) a card: Share, Edit, Delete ----------
+
+const HOLD_MS = 500;
+let pressedOpen = false;
+let actionRecipe = null;
+let actionsOpenedAt = 0;
+const actionsDialog = $('[data-card-actions]');
+
+function holdToOpen(item, recipe) {
+  let timer = null;
+  let start = null;
+  const cancel = () => {
+    clearTimeout(timer);
+    timer = null;
+    item.classList.remove('pressing');
+  };
+  item.addEventListener('pointerdown', (event) => {
+    if (event.pointerType === 'mouse') return; // a mouse uses right-click instead
+    start = { x: event.clientX, y: event.clientY };
+    item.classList.add('pressing');
+    timer = setTimeout(() => {
+      cancel();
+      pressedOpen = true;
+      navigator.vibrate?.(10);
+      openCardActions(recipe);
+    }, HOLD_MS);
+  });
+  item.addEventListener('pointermove', (event) => {
+    if (timer && start && Math.hypot(event.clientX - start.x, event.clientY - start.y) > 10) cancel(); // scrolling
+  });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach((type) => item.addEventListener(type, () => {
+    cancel();
+    if (pressedOpen) setTimeout(() => { pressedOpen = false; }, 400);
+  }));
+  // Right-click on a computer; Android's long-press also lands here.
+  item.addEventListener('contextmenu', (event) => {
+    event.preventDefault();
+    cancel();
+    if (!actionsDialog.open) openCardActions(recipe);
+  });
+}
+
+function openCardActions(recipe) {
+  actionRecipe = recipe;
+  $('[data-card-actions-title]').textContent = recipe.title;
+  $('[data-card-share]').href = `recipe.html?id=${encodeURIComponent(recipe.id)}&from=box&open=share`;
+  if (!actionsDialog.open) actionsDialog.showModal();
+  actionsOpenedAt = Date.now();
+}
+
+$('[data-card-actions-close]').addEventListener('click', () => actionsDialog.close());
+// Tapping outside closes it, but not the tap that ends the press that opened it.
+actionsDialog.addEventListener('click', (event) => {
+  if (event.target === actionsDialog && Date.now() - actionsOpenedAt > 600) actionsDialog.close();
+});
+$('[data-card-edit]').addEventListener('click', () => {
+  actionsDialog.close();
+  if (actionRecipe) switchTo(actionRecipe);
+});
+$('[data-card-delete]').addEventListener('click', () => {
+  actionsDialog.close();
+  if (actionRecipe) deleteCard(actionRecipe);
+});
 $('[data-new]').addEventListener('click', () => switchTo(blankRecipe()));
 
 // ---------- Loading a card into the editor ----------
@@ -663,30 +735,38 @@ $('[data-cancel]').addEventListener('click', async () => {
   load(current.id ? recipes.find((r) => r.id === current.id) : blankRecipe());
 });
 
-$('[data-delete]').addEventListener('click', async () => {
-  if (!current.id) return;
+$('[data-delete]').addEventListener('click', () => {
+  if (current.id) deleteCard(recipes.find((r) => r.id === current.id) || current);
+});
+
+/** Deletes a card (after asking), from the editor or from the card list's press-and-hold menu. */
+async function deleteCard(saved) {
   const ok = await confirmDialog({
     title: 'Delete this card?',
-    text: `“${current.title}” moves to Recently deleted, where it can be restored for 30 days.`,
+    text: `“${saved.title}” moves to Recently deleted, where it can be restored for 30 days.`,
     yes: 'Delete card',
   });
   if (!ok) return;
+  const wasOpen = saved.id === current.id;
   try {
-    const saved = recipes.find((r) => r.id === current.id);
-    await deleteRecipe(uid, current.id);
+    await deleteRecipe(uid, saved.id);
     // Its share link stops working; the photo stays until the card is gone for good.
-    if (saved?.shareId) removeSharedPage(saved.shareId).catch((error) => console.error('Shared page not removed', error));
+    if (saved.shareId) removeSharedPage(saved.shareId).catch((error) => console.error('Shared page not removed', error));
     await refreshList();
     refreshTrashButton();
-    load(blankRecipe());
-    // Back to the top of the page: the card list and + New recipe card.
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-    toast(`Deleted “${saved?.title || 'the card'}”.`, { label: 'Undo', run: () => undoDelete(saved.id) });
+    if (wasOpen) {
+      load(blankRecipe());
+      // Back to the top of the page: the card list and + New recipe card.
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } else {
+      renderIndex();
+    }
+    toast(`Deleted “${saved.title || 'the card'}”.`, { label: 'Undo', run: () => undoDelete(saved.id) });
   } catch (error) {
     console.error(error);
     showMessage('Couldn’t delete just now. Try again.', 'error');
   }
-});
+}
 
 // ---------- Recently deleted ----------
 
