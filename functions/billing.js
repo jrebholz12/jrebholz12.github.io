@@ -206,4 +206,22 @@ exports.stripeWebhook = onRequest({ secrets: [STRIPE_SECRET_KEY, STRIPE_WEBHOOK_
 });
 
 // For tests.
+// ---------- For other server code: may this account use a Plus feature? ----------
+
+/**
+ * True before launch (paywallLive off), or when the account's box has Plus: in a family box the
+ * owner's Plus covers everyone, so both the account and its box owner are checked.
+ */
+async function hasPlus(uid) {
+  const db = admin.firestore();
+  const cfg = await db.collection('config').doc('app').get();
+  if (!(cfg.exists && cfg.data().paywallLive === true)) return true;
+  const household = await db.collection('households').where('members', 'array-contains', uid).limit(1).get();
+  const owners = [uid, ...household.docs.map((d) => d.id)];
+  const ents = await Promise.all([...new Set(owners)].map((id) => entRef(id).get()));
+  const now = Date.now();
+  return ents.some((e) => e.exists && e.data().plusUntil?.toMillis?.() > now);
+}
+
+exports.hasPlus = hasPlus;
 exports._test = { plusUntilOf, periodEnd, PRICES };
