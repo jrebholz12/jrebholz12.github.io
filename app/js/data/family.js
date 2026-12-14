@@ -210,16 +210,50 @@ export function declineInvite(invite) {
   return deleteDoc(doc(db, 'familyInvites', invite.id));
 }
 
-/** A member leaves: they go back to their own box, just as they left it. */
-export async function leaveFamily(user) {
+/** The family recipes this member added (or brought along), for "keep a copy" when leaving. */
+export async function recipesIAdded(user) {
   const box = await boxFor(user);
-  if (box.role !== 'member') return;
+  if (box.role !== 'member') return [];
+  const recipes = await listRecipes(box.boxUid);
+  return recipes.filter((r) => r.addedBy?.uid === user.uid && !r.sample);
+}
+
+/**
+ * Copies recipes from the family box into this login's own box, skipping any whose name is already
+ * there (say, the originals of recipes they brought along when joining). Returns how many were copied.
+ */
+async function copyToOwnBox(user, recipes) {
+  const mine = await listRecipes(user.uid).catch(() => []);
+  const names = new Set(mine.map((r) => sameName(r.title)));
+  let copied = 0;
+  for (const recipe of recipes) {
+    if (names.has(sameName(recipe.title))) continue;
+    // A new card of their own. The photo link is kept; the stored file stays the family's, so deleting
+    // this copy never removes the family's picture.
+    const { id, shareId, addedBy, editedBy, photoPath, ...rest } = recipe;
+    await saveRecipe(user.uid, rest);
+    names.add(sameName(recipe.title));
+    copied += 1;
+  }
+  return copied;
+}
+
+/**
+ * A member leaves: they go back to their own box, just as they left it. With keepCopies, the recipes
+ * they added to the family box are copied into their own box first (they stay in the family box too).
+ * Returns how many recipes were copied.
+ */
+export async function leaveFamily(user, { keepCopies = false } = {}) {
+  const box = await boxFor(user);
+  if (box.role !== 'member') return 0;
+  const copied = keepCopies ? await copyToOwnBox(user, await recipesIAdded(user)) : 0;
   await updateDoc(householdRef(box.boxUid), {
     members: arrayRemove(user.uid),
     [`memberInfo.${user.uid}`]: deleteField(),
   });
   await setDoc(profileRef(user.uid), { boxUid: '' }, { merge: true });
   refreshBox();
+  return copied;
 }
 
 /** The owner removes someone. */

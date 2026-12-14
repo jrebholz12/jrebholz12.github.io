@@ -1,7 +1,7 @@
 // The Family box window (opened from Account): who shares this box, invite people, remove or leave.
 
 import {
-  boxFor, refreshBox, inviteToFamily, cancelInvite, removeMember, leaveFamily, tidyPending, MAX_FAMILY, FamilyError,
+  boxFor, refreshBox, inviteToFamily, cancelInvite, removeMember, leaveFamily, recipesIAdded, tidyPending, MAX_FAMILY, FamilyError,
 } from '../data/family.js';
 import { getProfile } from '../data/profile.js';
 import { looksLikeEmail, normalEmail } from '../data/sharing.js';
@@ -148,9 +148,37 @@ async function onInvite(event) {
 }
 
 async function onLeave() {
-  if (!confirm('Leave this family box? You’ll go back to your own recipes, menu and grocery list.')) return;
-  const ok = await act(() => leaveFamily(user), 'You’ve left the family box.');
-  if (ok) setTimeout(() => location.reload(), 900);
+  const added = await recipesIAdded(user).catch(() => []);
+  const choice = await askLeave(added.length);
+  if (!choice) return;
+  let copied = 0;
+  const ok = await act(async () => { copied = await leaveFamily(user, { keepCopies: choice.keep }); }, 'You’ve left the family box.');
+  if (ok && copied) message(`You’ve left the family box. ${copied} recipe${copied === 1 ? '' : 's'} you added ${copied === 1 ? 'is' : 'are'} now in your own box too.`, 'success');
+  if (ok) setTimeout(() => location.reload(), copied ? 1800 : 900);
+}
+
+/** "Leave this family box?" with the choice to keep copies of the recipes they added. */
+function askLeave(count) {
+  return new Promise((resolve) => {
+    const ask = document.createElement('dialog');
+    ask.className = 'leave-dialog';
+    ask.setAttribute('aria-labelledby', 'leave-title');
+    ask.innerHTML = `
+      <h2 id="leave-title">Leave this family box?</h2>
+      <p>You’ll go back to your own recipes, menu and grocery list. The family keeps its recipes.</p>
+      ${count ? `<label class="check-row"><input type="checkbox" data-leave-keep checked>
+        <span>Keep a copy of the ${count} recipe${count === 1 ? '' : 's'} you added (they stay in the family box too)</span></label>` : ''}
+      <div class="dialog-actions">
+        <button class="btn btn-outline" type="button" data-leave-no>Stay</button>
+        <button class="btn" type="button" data-leave-yes>Leave family box</button>
+      </div>`;
+    document.body.append(ask);
+    const done = (value) => { ask.close(); ask.remove(); resolve(value); };
+    ask.querySelector('[data-leave-no]').addEventListener('click', () => done(null));
+    ask.querySelector('[data-leave-yes]').addEventListener('click', () => done({ keep: !!ask.querySelector('[data-leave-keep]')?.checked }));
+    ask.addEventListener('cancel', (event) => { event.preventDefault(); done(null); });
+    ask.showModal();
+  });
 }
 
 async function act(fn, done) {
