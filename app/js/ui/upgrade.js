@@ -51,7 +51,7 @@ function build() {
       </button>
     </div>
     <p class="upgrade-owner" data-upgrade-owner hidden></p>
-    <p class="upgrade-fine">One price covers your whole family box. Secure checkout by Stripe. Cancel anytime from Account. <a href="../pricing.html" target="_blank" rel="noopener">See plans</a></p>
+    <p class="upgrade-fine">One price covers your whole family box, plus tax where applicable. Secure checkout by Stripe. Cancel anytime from Account. <a href="../pricing.html" target="_blank" rel="noopener">See plans</a></p>
     <p class="message" data-upgrade-message role="status"></p>
     <button class="btn-link" type="button" data-upgrade-later>Not now</button>`;
   document.body.append(dialog);
