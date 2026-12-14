@@ -52,7 +52,7 @@ if (footer) {
     <nav class="footer-social" aria-label="RebzList on social media, @rebzlist">
       ${SOCIAL.map((s) => `<a href="${s.href}" target="_blank" rel="noopener" aria-label="RebzList on ${s.label}" title="${s.label}"><img src="media/social/${s.icon}.png" alt="" width="22" height="22"></a>`).join('')}
     </nav>
-    <p>© ${new Date().getFullYear()} RebzList</p>`;
+    <p>© ${new Date().getFullYear()} RebzList LLC</p>`;
 }
 
 // Swap the sign-up buttons for "Open my cookbook" once we know someone is signed in.
