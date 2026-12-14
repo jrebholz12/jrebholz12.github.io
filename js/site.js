@@ -6,6 +6,7 @@ import './source.js'; // remembers ?utm_source= tags for sign-up counts
 
 const LINKS = [
   { id: 'how', label: 'How it works', href: 'how-it-works.html' },
+  { id: 'pricing', label: 'Pricing', href: 'pricing.html' },
   { id: 'faq', label: 'FAQ', href: 'faq.html' },
   { id: 'about', label: 'About', href: 'about.html' },
 ];
