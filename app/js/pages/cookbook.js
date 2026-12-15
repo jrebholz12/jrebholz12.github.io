@@ -457,9 +457,17 @@ function renderMenu() {
 
 function menuLine({ recipe, times }) {
   const li = document.createElement('li');
-  const name = document.createElement('span');
+  // The name opens the quick look (Ctrl/Cmd-click opens the full card).
+  const name = document.createElement('a');
   name.className = 'menu-name';
+  name.href = `recipe.html?id=${encodeURIComponent(recipe.id)}`;
   name.textContent = recipe.title;
+  name.setAttribute('aria-label', `Quick look at ${recipe.title}`);
+  name.addEventListener('click', (event) => {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    quickLook(recipe);
+  });
 
   // −/+ right on the menu line; − at ×1 takes it off the menu.
   const controls = document.createElement('span');

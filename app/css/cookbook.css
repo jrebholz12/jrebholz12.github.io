@@ -212,7 +212,8 @@
   font: 22px/1 var(--font-body); font-style: normal; color: var(--ink-soft); text-decoration: none;
 }
 .menu-remove:hover { background: var(--hover); color: var(--accent-ink); }
-.menu-name { min-width: 0; overflow-wrap: anywhere; }
+.menu-name { min-width: 0; overflow-wrap: anywhere; color: inherit; text-decoration: underline dotted; text-underline-offset: 4px; }
+.menu-name:hover { color: var(--accent-ink); }
 .menu-controls { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; font-style: normal; }
 .stepper.small { height: 36px; border-width: 1px; border-radius: 18px; }
 .stepper.small button { width: 34px; height: 34px; font-size: 18px; border-radius: 17px; }
