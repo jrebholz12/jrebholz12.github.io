@@ -25,7 +25,7 @@ const CLOSE_ICON =
 // Static markup only: anything a person typed is set with textContent, never as HTML.
 const TEMPLATE = `
   <div class="brand-top">
-    <a class="eyebrow eyebrow-logo" href="./" aria-label="RebzList"><img class="logo-light" src="../media/rebzlist-wordmark.png" alt="" width="79" height="24"><img class="logo-dark" src="../media/rebzlist-wordmark-reversed.png" alt="" width="79" height="24"></a>
+    <a class="eyebrow eyebrow-logo" href="../" aria-label="RebzList home page"><img class="logo-light" src="../media/rebzlist-wordmark.png" alt="" width="79" height="24"><img class="logo-dark" src="../media/rebzlist-wordmark-reversed.png" alt="" width="79" height="24"></a>
     <button type="button" class="account-button" data-account></button>
   </div>
   <div class="brand">
