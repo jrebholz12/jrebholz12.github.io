@@ -94,6 +94,16 @@ export function initHeader() {
 
   const $ = (sel) => root.querySelector(sel);
   const title = $('[data-title]');
+
+  // On a computer the logo opens rebzlist.com in a new tab, so the app stays where it was.
+  // (Phones, and the home-screen app, open it in place; "Open my cookbook" leads back.)
+  const desktop = matchMedia('(hover: hover) and (pointer: fine) and (min-width: 721px), (min-width: 1000px)');
+  const logo = $('.eyebrow-logo');
+  const setLogoTarget = () => {
+    if (desktop.matches) { logo.target = '_blank'; logo.rel = 'noopener'; } else { logo.removeAttribute('target'); logo.removeAttribute('rel'); }
+  };
+  setLogoTarget();
+  desktop.addEventListener('change', setLogoTarget);
   const accountBtn = $('[data-account]');
   const authDialog = $('[data-auth-dialog]');
   const accountDialog = $('[data-account-dialog]');
