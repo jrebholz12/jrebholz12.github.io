@@ -49,54 +49,6 @@ async function describe(u) {
   return { u, recipes, family, plan, admin: admin.exists, owned, memberOf };
 }
 
-if (command === 'list') {
-  const users = await allUsers();
-  console.log(`${users.length} accounts (oldest first). Nothing has been changed.\n`);
-  for (const u of users) {
-    const d = await describe(u);
-    const notes = [d.admin ? 'ADMIN' : '', d.family, d.plan ? `plan: ${d.plan}` : ''].filter(Boolean).join(' · ');
-    console.log(`${(u.email || '(no email)').padEnd(38)} joined ${day(u.metadata.creationTime)}  last in ${day(u.metadata.lastSignInTime)}  ${String(d.recipes).padStart(3)} recipes  ${notes}`);
-  }
-} else if (command === 'delete' && args.length) {
-  // Matched without regard to capital letters, so two accounts that differ only in case both go.
-  const users = await allUsers();
-  const targets = [];
-  for (const email of args) {
-    const found = users.filter((x) => (x.email || '').toLowerCase() === email.trim().toLowerCase());
-    if (!found.length) console.log(`✗ ${email}: no account with that email`);
-    targets.push(...found.map((u) => [email, u]));
-  }
-  for (const [email, u] of targets) {
-    const d = await describe(u);
-    if (d.admin) { console.log(`✗ ${email}: is an admin, skipped`); continue; }
-    const othersInOwnBox = (d.owned.exists ? d.owned.data().members || [] : []).filter((m) => m !== u.uid);
-    if (othersInOwnBox.length) { console.log(`✗ ${email}: owns a family box with ${othersInOwnBox.length} other people in it, skipped`); continue; }
-
-    // Leave any family box it joined.
-    for (const h of d.memberOf.docs) {
-      if (h.id === u.uid) continue;
-      await h.ref.update({ members: FieldValue.arrayRemove(u.uid), [`memberInfo.${u.uid}`]: FieldValue.delete() });
-    }
-    // Its own recipe box and everything under it, and its own (empty) family box.
-    await db.recursiveDelete(db.doc(`users/${u.uid}`));
-    if (d.owned.exists) await d.owned.ref.delete();
-    // Odds and ends kept elsewhere.
-    for (const path of [`signups/${u.uid}`, `entitlements/${u.uid}`]) await db.doc(path).delete();
-    for (const [coll, field] of [['familyInvites', 'ownerUid'], ['sharedRecipes', 'fromUid'], ['publicRecipes', 'ownerUid']]) {
-      const snap = await db.collection(coll).where(field, '==', u.uid).get();
-      await Promise.all(snap.docs.map((doc) => doc.ref.delete()));
-    }
-    // Photos, then the sign-in itself.
-    await bucket.deleteFiles({ prefix: `users/${u.uid}/` }).catch(() => {});
-    await auth.deleteUser(u.uid);
-    console.log(`✓ ${email}: deleted (${d.recipes} recipes)`);
-  }
-} else if (command === 'inventory') {
-  await inventory();
-} else {
-  console.log('Use:  node accounts.mjs list | inventory | delete email1 email2 …');
-}
-
 // ---------- What's stored, compared with what the app uses (read-only) ----------
 
 // Everything the current code reads or writes. Paths use {id} for any document id.
@@ -166,4 +118,53 @@ async function inventory() {
   for (const [shape, n] of Object.entries(byTop)) console.log(`  ${shape === 'users/{id}/photos' ? '✓' : '?'} ${shape.padEnd(24)} ${String(n).padStart(5)} files${shape === 'users/{id}/photos' ? '' : '  NOT USED by the current app'}`);
   console.log(`  ${files.length} files, ${(bytes / 1048576).toFixed(1)} MB in all; ${orphanPhotos} photos (${(orphanBytes / 1048576).toFixed(1)} MB) belong to deleted accounts`);
   console.log('\nKey: ✓ in use   ~ left over from the old site   ? not used. Nothing was changed.');
+}
+
+// Runs last, so everything above is defined first.
+if (command === 'list') {
+  const users = await allUsers();
+  console.log(`${users.length} accounts (oldest first). Nothing has been changed.\n`);
+  for (const u of users) {
+    const d = await describe(u);
+    const notes = [d.admin ? 'ADMIN' : '', d.family, d.plan ? `plan: ${d.plan}` : ''].filter(Boolean).join(' · ');
+    console.log(`${(u.email || '(no email)').padEnd(38)} joined ${day(u.metadata.creationTime)}  last in ${day(u.metadata.lastSignInTime)}  ${String(d.recipes).padStart(3)} recipes  ${notes}`);
+  }
+} else if (command === 'delete' && args.length) {
+  // Matched without regard to capital letters, so two accounts that differ only in case both go.
+  const users = await allUsers();
+  const targets = [];
+  for (const email of args) {
+    const found = users.filter((x) => (x.email || '').toLowerCase() === email.trim().toLowerCase());
+    if (!found.length) console.log(`✗ ${email}: no account with that email`);
+    targets.push(...found.map((u) => [email, u]));
+  }
+  for (const [email, u] of targets) {
+    const d = await describe(u);
+    if (d.admin) { console.log(`✗ ${email}: is an admin, skipped`); continue; }
+    const othersInOwnBox = (d.owned.exists ? d.owned.data().members || [] : []).filter((m) => m !== u.uid);
+    if (othersInOwnBox.length) { console.log(`✗ ${email}: owns a family box with ${othersInOwnBox.length} other people in it, skipped`); continue; }
+
+    // Leave any family box it joined.
+    for (const h of d.memberOf.docs) {
+      if (h.id === u.uid) continue;
+      await h.ref.update({ members: FieldValue.arrayRemove(u.uid), [`memberInfo.${u.uid}`]: FieldValue.delete() });
+    }
+    // Its own recipe box and everything under it, and its own (empty) family box.
+    await db.recursiveDelete(db.doc(`users/${u.uid}`));
+    if (d.owned.exists) await d.owned.ref.delete();
+    // Odds and ends kept elsewhere.
+    for (const path of [`signups/${u.uid}`, `entitlements/${u.uid}`]) await db.doc(path).delete();
+    for (const [coll, field] of [['familyInvites', 'ownerUid'], ['sharedRecipes', 'fromUid'], ['publicRecipes', 'ownerUid']]) {
+      const snap = await db.collection(coll).where(field, '==', u.uid).get();
+      await Promise.all(snap.docs.map((doc) => doc.ref.delete()));
+    }
+    // Photos, then the sign-in itself.
+    await bucket.deleteFiles({ prefix: `users/${u.uid}/` }).catch(() => {});
+    await auth.deleteUser(u.uid);
+    console.log(`✓ ${email}: deleted (${d.recipes} recipes)`);
+  }
+} else if (command === 'inventory') {
+  await inventory();
+} else {
+  console.log('Use:  node accounts.mjs list | inventory | delete email1 email2 …');
 }
