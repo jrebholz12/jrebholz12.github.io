@@ -341,7 +341,7 @@ function cardElement(recipe) {
 
   const actions = document.createElement('div');
   actions.className = 'recipe-actions';
-  renderActions(actions, recipe);
+  renderCardAction(actions, recipe);
 
   lines.append(title, meta, actions);
   card.append(photo, lines);
@@ -373,6 +373,29 @@ function fallback(title) {
   return div;
 }
 
+/**
+ * The small button on a card: "+ Menu" adds the recipe once; once it's on the menu it reads
+ * "✓ On menu" (or "✓ ×2") and opens the quick look, where −/+ changes how many times.
+ */
+function renderCardAction(box, recipe) {
+  const entry = menu.find((m) => m.recipeId === recipe.id);
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'menu-btn small';
+  button.setAttribute('aria-pressed', String(!!entry));
+  if (entry) {
+    button.textContent = entry.times > 1 ? `✓ ×${entry.times}` : '✓ On menu';
+    button.setAttribute('aria-label', `${recipe.title} is on the menu${entry.times > 1 ? ` ${entry.times} times` : ''}. Change it`);
+    button.addEventListener('click', () => quickLook(recipe));
+  } else {
+    button.textContent = '+ Menu';
+    button.setAttribute('aria-label', `Add ${recipe.title} to the menu`);
+    button.addEventListener('click', () => setTimes(recipe.id, 1));
+  }
+  box.replaceChildren(button);
+}
+
+/** The full menu controls (in the quick look): Add to menu / On the menu, with −/+. */
 function renderActions(box, recipe) {
   const entry = menu.find((m) => m.recipeId === recipe.id);
   const button = document.createElement('button');
@@ -431,7 +454,7 @@ function refreshMenuViews(recipeId) {
   // Update just the changed card, so the grid doesn't jump around.
   const recipe = recipes.find((r) => r.id === recipeId);
   const actions = document.querySelector(`.recipe-card[data-id="${CSS.escape(recipeId)}"] .recipe-actions`);
-  if (recipe && actions) renderActions(actions, recipe);
+  if (recipe && actions) renderCardAction(actions, recipe);
 }
 
 function renderMenu() {
@@ -448,6 +471,7 @@ function renderMenu() {
   $('[data-float-count]').textContent = count;
   $('[data-menu-loading]').hidden = true; // the menu has loaded
   $('[data-menu-empty]').hidden = !!items.length;
+  $('[data-menu-hint]').hidden = !!items.length || !recipes.length; // phones: the hint above the recipes
   $('.menu-card').classList.toggle('is-empty', !items.length);
   $('[data-make-list]').hidden = !items.length;
   document.querySelectorAll('[data-clear-menu]').forEach((b) => { b.hidden = !items.length; });
@@ -516,18 +540,15 @@ async function clearMenu() {
 }
 document.querySelectorAll('[data-clear-menu]').forEach((b) => b.addEventListener('click', clearMenu));
 
-// ---------- Floating menu: appears once the menu card scrolls out of view ----------
+// ---------- The menu bar: always at the bottom on phones and tablets ----------
+// (Wide screens show the menu as a panel beside the recipes instead.)
 
 let hasMenu = false;
-let menuCardVisible = true;
-
-new IntersectionObserver(([entry]) => {
-  menuCardVisible = entry.isIntersecting;
-  updateFloat();
-}).observe($('.menu-card'));
+const wide = matchMedia('(min-width: 1000px)');
+wide.addEventListener('change', () => updateFloat());
 
 function updateFloat() {
-  const show = !!uid && hasMenu && !menuCardVisible;
+  const show = !!uid && hasMenu && !wide.matches;
   $('[data-menu-float]').hidden = !show;
   if (!show) setPanel(false);
 }
