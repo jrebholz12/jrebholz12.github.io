@@ -268,7 +268,7 @@ function renderMenuControl() {
   if (!menuNote) return;
   const back = Object.assign(document.createElement('a'), { href: './', textContent: 'Back to the cookbook' });
   const text = {
-    added: 'Added to this week’s menu. ',
+    added: 'Added to your menu. ',
     removed: 'Taken off the menu. ',
     failed: 'The menu couldn’t be updated just now. Check your connection and try again. ',
   }[menuNote];

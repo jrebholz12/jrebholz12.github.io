@@ -7,7 +7,7 @@ import { onUser } from '../auth.js';
 import { listRecipes } from '../data/recipes.js';
 import { getMenu } from '../data/menu.js';
 import { boxFor } from '../data/family.js';
-import { getList, saveList, watchList, getListSettings, saveSectionOverride, setStaple } from '../data/grocery.js';
+import { getList, saveList, mergeLists, watchList, getListSettings, saveSectionOverride, setStaple } from '../data/grocery.js';
 import { buildItems, mergeWithPrevious, fromLabel, listAsText, ingredientKey } from '../lib/grocery.js';
 import { SECTIONS, sectionLabel, sectionFor } from '../lib/sections.js';
 import { parseIngredientLine, formatAmount } from '../lib/quantity.js';
@@ -20,11 +20,27 @@ initHeader();
 const $ = (sel) => document.querySelector(sel);
 const EDIT_ICON =
   '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>';
-const HOME_ICON =
-  '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>';
 
 let uid = null;
 let list = null;           // { items, recipes, signature }
+let base = null;           // the list as this phone last saw it saved (to merge with other phones)
+const plain = (l) => l && structuredClone({ signature: l.signature, recipes: l.recipes || [], items: l.items || [] });
+
+/**
+ * Takes a merged list in while keeping each item the same object, so an open item menu or the
+ * pantry check, which hold on to items, keep working on the list that's showing.
+ */
+function adopt(merged) {
+  const mine = new Map(list.items.map((i) => [i.id, i]));
+  list.signature = merged.signature;
+  list.recipes = merged.recipes || [];
+  list.items = merged.items.map((m) => {
+    const item = mine.get(m.id);
+    if (!item) return m;
+    for (const key of Object.keys(item)) if (!(key in m)) delete item[key];
+    return Object.assign(item, m);
+  });
+}
 let recipeIds = new Map(); // recipe title → card id, so the names under items open the card
 let recipesById = new Map();
 let staples = new Set();
@@ -68,7 +84,8 @@ onUser(async (user) => {
     const signature = JSON.stringify(entries.map((e) => [e.recipe.id, e.times, e.recipe.updatedAt?.toMillis?.() ?? 0]));
 
     if (saved && saved.signature === signature) {
-      list = saved;
+      list = plain(saved);
+      base = plain(saved);
     } else {
       list = {
         signature,
@@ -76,7 +93,7 @@ onUser(async (user) => {
         items: mergeWithPrevious(buildItems(entries, overrides, [...staples]), saved?.items),
       };
       // If saving fails (say, a weak signal), still show the list; the next change saves again.
-      saveList(uid, list).catch((error) => {
+      saveList(uid, list).then((savedNow) => { base = plain(savedNow); }).catch((error) => {
         console.error(error);
         $('[data-save-status]').textContent = 'Not saved yet. Check your connection; it will save with your next change.';
       });
@@ -111,7 +128,9 @@ function watchForChanges() {
 
 function applyRemote(remote) {
   waitingChange = null;
-  list = { signature: remote.signature, recipes: remote.recipes || [], items: remote.items || [] };
+  // Keep anything changed here that hasn't saved yet; take everything else from the other phone.
+  adopt(base ? mergeLists(base, list, remote) : plain(remote));
+  base = plain(remote);
   render();
 }
 
@@ -134,28 +153,44 @@ function render() {
   const hasAnything = visible.length > 0 || list.recipes.length > 0;
   $('[data-empty]').hidden = hasAnything;
   $('[data-sheet]').hidden = !hasAnything;
-  if (!hasAnything) return;
+  if (!hasAnything) return keepAwake(false);
 
-  $('[data-for]').textContent = list.recipes.length
-    ? `For: ${list.recipes.map((r) => (r.times > 1 ? `${r.title} ×${r.times}` : r.title)).join(' · ')}`
-    : '';
+  // "For 4 recipes", which opens to the names.
+  const names = list.recipes.map((r) => (r.times > 1 ? `${r.title} ×${r.times}` : r.title));
+  $('[data-for-box]').hidden = !names.length;
+  $('[data-for-summary]').textContent = names.length === 1 ? `For ${names[0]}` : `For ${names.length} recipes`;
+  $('[data-for-box]').classList.toggle('single', names.length === 1);
+  $('[data-for]').textContent = names.join(' · ');
 
-  // Sections, in store order, holding items still to buy (or already in the cart).
+  // Sections, in store order: what's left to grab on top, what's in the cart below it.
   const sections = $('[data-sections]');
   sections.replaceChildren(...SECTIONS.map((s) => {
-    const items = sortByName(visible.filter((i) => i.section === s.id && i.state !== 'have'));
-    if (!items.length) return null;
+    const inSection = visible.filter((i) => i.section === s.id && i.state !== 'have');
+    if (!inSection.length) return null;
+    const items = [...sortByName(inSection.filter((i) => i.state !== 'got')), ...sortByName(inSection.filter((i) => i.state === 'got'))];
     const box = document.createElement('section');
     box.className = 'section';
     const h = document.createElement('h3');
     h.textContent = s.label;
-    box.append(h, ...items.map((i) => (s.id === 'other' && !i.manual && !i.sectionMoved ? otherItemElement(i) : itemElement(i))));
+    box.append(h, ...items.map((i) => (s.id === 'other' && !i.manual && !i.sectionMoved && i.state !== 'got' ? otherItemElement(i) : itemElement(i))));
     return box;
   }).filter(Boolean));
-  if (!sections.children.length) {
+
+  // How much is left
+  const toBuy = visible.filter((i) => i.state === 'need' || i.state === 'got');
+  const left = toBuy.filter((i) => i.state === 'need').length;
+  $('[data-progress]').hidden = !toBuy.length;
+  $('[data-progress-words]').textContent = left ? `${left} of ${toBuy.length} left to get` : `All ${toBuy.length} in the cart`;
+  $('[data-progress-bar]').style.width = `${toBuy.length ? ((toBuy.length - left) / toBuy.length) * 100 : 0}%`;
+
+  // The finish line
+  const allDone = toBuy.length > 0 && left === 0 && !doneDismissed;
+  $('[data-all-done]').hidden = !allDone;
+  $('[data-all-done-text]').textContent = `${toBuy.length} item${toBuy.length === 1 ? '' : 's'}${names.length ? ` for ${names.length === 1 ? names[0] : `${names.length} recipes`}` : ''}. Happy cooking!`;
+  if (!toBuy.length) {
     const p = document.createElement('p');
     p.className = 'muted';
-    p.textContent = 'Nothing left to buy. Everything is in your cart or already at home.';
+    p.textContent = 'Nothing to buy. Everything is already at home.';
     sections.append(p);
   }
 
@@ -165,22 +200,62 @@ function render() {
   $('[data-have-count]').textContent = `${have.length} item${have.length === 1 ? '' : 's'} · not printed or sent`;
   $('[data-have-list]').replaceChildren(...have.map(haveElement));
 
-  // Pantry check strip
+  // Before you shop: one slim line
   const checkable = visible.filter((i) => !i.manual);
   const done = checkable.filter((i) => i.reviewed || i.state !== 'need').length;
-  $('[data-pantry-strip]').hidden = !checkable.length;
-  $('[data-pantry-text]').textContent = done >= checkable.length
-    ? 'All checked. You’re ready to shop.'
-    : null;
-  if (done < checkable.length) {
-    // "Need" and "Have" in bold: the two buttons the check asks for.
-    const bold = (word) => Object.assign(document.createElement('strong'), { textContent: word });
-    $('[data-pantry-text]').replaceChildren(
-      'Check the cupboard: tap ', bold('Need'), ' or ', bold('Have'), ` for each item. ${done} of ${checkable.length} done.`,
-    );
+  const strip = $('[data-pantry-strip]');
+  strip.hidden = !checkable.length || allDone;
+  strip.classList.toggle('is-done', done >= checkable.length);
+  const text = $('[data-pantry-text]');
+  const start = $('[data-pantry-start]');
+  if (done >= checkable.length) {
+    text.textContent = have.length ? `✓ Pantry checked · ${have.length} already at home` : '✓ Pantry checked';
+    start.textContent = have.length ? 'See them' : 'Check again';
+    start.dataset.action = have.length ? 'see' : 'check';
+  } else if (done) {
+    text.textContent = `Pantry check: ${done} of ${checkable.length} done`;
+    start.textContent = 'Keep going';
+    start.dataset.action = 'check';
+  } else {
+    text.replaceChildren(Object.assign(document.createElement('strong'), { textContent: 'Before you shop:' }), ' check what’s already at home');
+    start.textContent = 'Start';
+    start.dataset.action = 'check';
   }
-  $('[data-pantry-start]').textContent = done >= checkable.length ? 'Check again' : done ? 'Keep checking' : 'Start pantry check';
+
+  keepAwake(left > 0);
 }
+
+let doneDismissed = false;
+$('[data-all-done-keep]').addEventListener('click', () => { doneDismissed = true; render(); });
+
+// "+ Add an item" opens the little form; it stays open for adding several.
+$('[data-add-open]').addEventListener('click', () => {
+  const form = $('[data-add]');
+  form.hidden = !form.hidden;
+  $('[data-add-open]').setAttribute('aria-expanded', String(!form.hidden));
+  if (!form.hidden) $('#add-item').focus();
+});
+
+// ---------- Keeping the screen on while shopping ----------
+// Phones dim and lock mid-aisle; while there's something left to get, ask the browser to keep the
+// screen on. Browsers that can't simply ignore this.
+
+let wakeLock = null;
+let wantAwake = false;
+async function keepAwake(on) {
+  wantAwake = on;
+  if (!('wakeLock' in navigator)) return;
+  try {
+    if (on && !wakeLock && document.visibilityState === 'visible') {
+      wakeLock = await navigator.wakeLock.request('screen');
+      wakeLock.addEventListener('release', () => { wakeLock = null; });
+    } else if (!on && wakeLock) {
+      await wakeLock.release();
+      wakeLock = null;
+    }
+  } catch { /* not allowed right now (low battery, say); the screen just dims as usual */ }
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && wantAwake) keepAwake(true); });
 
 function sortByName(items) {
   return [...items].sort((a, b) => a.displayName.localeCompare(b.displayName));
@@ -199,7 +274,7 @@ function itemText(item) {
   return span;
 }
 
-/** "Tacos, Lasagna ×2" under an item; each name opens its recipe card. */
+/** "Tacos, Lasagna ×2" under an item; each name opens a quick look at its recipe. */
 function fromLine(item) {
   if (!item.from?.length) return null;
   const line = document.createElement('span');
@@ -226,95 +301,35 @@ function fromLine(item) {
   return line;
 }
 
+/** One item: tap anywhere on it to put it in the cart (or back on the list). */
 function itemElement(item) {
   const row = document.createElement('div');
   row.className = `item${item.state === 'got' ? ' got' : ''}`;
-
-  // The checkbox marks it in the cart; tapping the words opens the editor (amount, section…).
+  // The whole line is the checkbox's label, so the words check it off too. The recipe names are
+  // links, which a label leaves alone, so they still open their recipe.
   const label = document.createElement('label');
-  label.className = 'item-box';
+  label.className = 'item-check';
   const box = document.createElement('input');
   box.type = 'checkbox';
   box.checked = item.state === 'got';
-  box.setAttribute('aria-label', `In the cart: ${item.displayName}`);
   box.addEventListener('change', () => update(item, { state: box.checked ? 'got' : 'need' }));
-  label.append(box);
-
-  const have = document.createElement('button');
-  have.type = 'button';
-  have.className = 'pill';
-  have.innerHTML = HOME_ICON;
-  have.append(' Have it');
-  have.setAttribute('aria-label', `Have ${item.displayName} at home`);
-  have.addEventListener('click', () => update(item, { state: 'have', reviewed: true }));
-
-  row.append(label, editableText(item), have, moreButton(item));
+  const main = document.createElement('span');
+  main.className = 'item-main';
+  main.append(itemText(item));
+  const from = fromLine(item);
+  if (from) main.append(from);
+  label.append(box, main);
+  row.append(label, moreButton(item));
   return row;
 }
 
-/** Tapping an item's words turns them into a text box: type the change, press Enter. */
-function editableText(item) {
-  const button = document.createElement('button');
-  button.type = 'button';
-  button.className = 'item-open';
-  button.setAttribute('aria-label', `Change ${item.displayName}`);
-  button.append(itemText(item));
-  button.addEventListener('click', () => startInlineEdit(item, button));
-  // The recipe names sit outside the button, so tapping one opens the card instead of editing.
-  const main = document.createElement('div');
-  main.className = 'item-main';
-  main.append(button);
-  const from = fromLine(item);
-  if (from) main.append(from);
-  return main;
-}
-
-function startInlineEdit(item, button) {
-  const original = [item.amountLabel, item.displayName].filter(Boolean).join(' ');
-  const input = document.createElement('input');
-  input.className = 'field inline-edit';
-  input.value = original;
-  input.setAttribute('aria-label', `Change ${item.displayName}. Press Enter to save, Escape to cancel.`);
-  button.replaceWith(input);
-  input.focus();
-  input.select();
-
-  let finished = false;
-  const finish = (save) => {
-    if (finished) return;
-    finished = true;
-    const text = input.value.trim();
-    if (save && text && text !== original) {
-      const parsed = parseIngredientLine(text) || { amountText: '', unit: '', name: text };
-      const amountLabel = parsed.amountText
-        ? [parsed.amountText, unitLabel(parsed.unit, parsed.amount)].filter(Boolean).join(' ')
-        : '';
-      const name = parsed.name || text;
-      item.amountLabel = amountLabel;
-      item.displayName = name;
-      if (item.manual) item.name = name;
-      else {
-        item.amountEdited = amountLabel !== item.computedLabel;
-        item.nameEdited = name !== (item.computedName ?? name);
-      }
-      queueSave();
-    }
-    render();
-  };
-  input.addEventListener('keydown', (event) => {
-    if (event.key === 'Enter') { event.preventDefault(); finish(true); }
-    if (event.key === 'Escape') { event.preventDefault(); finish(false); }
-  });
-  input.addEventListener('blur', () => finish(true));
-}
-
-/** The "more" button: store section, always on hand, take it off the list. */
+/** The ••• button: have it, change it, store section, always on hand, take it off. */
 function moreButton(item) {
   const b = document.createElement('button');
   b.type = 'button';
   b.className = 'edit-btn';
   b.innerHTML = EDIT_ICON;
-  b.setAttribute('aria-label', `More options for ${item.displayName}`);
+  b.setAttribute('aria-label', `More for ${item.displayName}`);
   b.addEventListener('click', () => openEdit(item));
   return b;
 }
@@ -347,22 +362,45 @@ function otherItemElement(item) {
 function haveElement(item) {
   const row = document.createElement('div');
   row.className = 'item';
-  const text = editableText(item);
+  const main = document.createElement('div');
+  main.className = 'item-main';
+  const words = itemText(item);
   if (item.staple) {
     const tag = document.createElement('span');
     tag.className = 'staple-tag';
     tag.textContent = 'Always on hand';
-    const words = text.querySelector('.item-text');
-    words.insertBefore(tag, words.querySelector('.item-from'));
+    words.append(tag);
   }
+  main.append(words);
+  const from = fromLine(item);
+  if (from) main.append(from);
   const need = document.createElement('button');
   need.type = 'button';
   need.className = 'pill';
   need.textContent = 'Need it';
   need.setAttribute('aria-label', `Need ${item.displayName} after all`);
   need.addEventListener('click', () => update(item, { state: 'need' }));
-  row.append(text, need, moreButton(item));
+  row.append(main, need, moreButton(item));
   return row;
+}
+
+/** Changing an item's words ("2 lb chicken" → "3 lb chicken thighs"). */
+function renameItem(item, text) {
+  const original = [item.amountLabel, item.displayName].filter(Boolean).join(' ');
+  text = text.trim();
+  if (!text || text === original) return;
+  const parsed = parseIngredientLine(text) || { amountText: '', unit: '', name: text };
+  const amountLabel = parsed.amountText
+    ? [parsed.amountText, unitLabel(parsed.unit, parsed.amount)].filter(Boolean).join(' ')
+    : '';
+  const name = parsed.name || text;
+  item.amountLabel = amountLabel;
+  item.displayName = name;
+  if (item.manual) item.name = name;
+  else {
+    item.amountEdited = amountLabel !== item.computedLabel;
+    item.nameEdited = name !== (item.computedName ?? name);
+  }
 }
 
 // ---------- Changes ----------
@@ -402,8 +440,10 @@ $('[data-add]').addEventListener('submit', (event) => {
     state: 'need', manual: true, sectionMoved: true,
   });
   $('#add-item').value = '';
+  $('#add-item').focus(); // ready for the next one
   render();
   queueSave();
+  toast(`Added to ${sectionLabel(list.items[list.items.length - 1].section)}.`);
 });
 
 $('[data-share]').addEventListener('click', async () => {
@@ -423,16 +463,21 @@ $('[data-share]').addEventListener('click', async () => {
 $('[data-print]').addEventListener('click', () => window.print());
 
 // Before printing (the Print button or Ctrl+P): compact print layout, shrunk to one page if needed.
+let printForWasOpen = false;
 const PAGE_HEIGHT = 10 * 96; // 11in page minus 0.5in margins top and bottom, in CSS pixels
 window.addEventListener('beforeprint', () => {
   const sheet = $('[data-sheet]');
   document.documentElement.classList.add('print-layout');
+  // Printed lists show which recipes they're for in full.
+  printForWasOpen = $('[data-for-box]').open;
+  $('[data-for-box]').open = true;
   sheet.style.zoom = '';
   const height = sheet.getBoundingClientRect().height;
   if (height > PAGE_HEIGHT) sheet.style.zoom = String(Math.max(0.7, (PAGE_HEIGHT - 8) / height));
 });
 window.addEventListener('afterprint', () => {
   document.documentElement.classList.remove('print-layout');
+  $('[data-for-box]').open = printForWasOpen;
   $('[data-sheet]').style.zoom = '';
 });
 
@@ -441,6 +486,7 @@ $('[data-start-over]').addEventListener('click', () => {
   list.items = list.items
     .filter((i) => !i.manual)
     .map((i) => ({ ...i, state: staples.has(i.key) ? 'have' : 'need', reviewed: false }));
+  doneDismissed = false;
   render();
   queueSave();
 });
@@ -452,6 +498,8 @@ let editing = null;
 function openEdit(item) {
   editing = item;
   $('[data-edit-title]').textContent = capitalize(item.displayName);
+  $('[data-edit-have]').textContent = item.state === 'have' ? 'Need it after all' : 'Have it at home';
+  $('#edit-text').value = [item.amountLabel, item.displayName].filter(Boolean).join(' ');
   $('#edit-section').value = item.section;
   $('[data-edit-remember]').hidden = item.manual;
   $('[data-edit-staple-wrap]').hidden = item.manual;
@@ -463,6 +511,7 @@ $('[data-edit-form]').addEventListener('submit', async (event) => {
   event.preventDefault();
   const item = editing;
   $('[data-edit]').close();
+  renameItem(item, $('#edit-text').value);
   if ($('#edit-section').value !== item.section) await moveItem(item, $('#edit-section').value);
   if (!item.manual) {
     const want = $('#edit-staple').checked;
@@ -470,6 +519,13 @@ $('[data-edit-form]').addEventListener('submit', async (event) => {
   }
   render();
   queueSave();
+});
+
+$('[data-edit-have]').addEventListener('click', () => {
+  const item = editing;
+  $('[data-edit]').close();
+  update(item, item.state === 'have' ? { state: 'need' } : { state: 'have', reviewed: true });
+  if (item.state === 'have') toast(`${capitalize(item.displayName)} is under “Already have.”`);
 });
 
 $('[data-edit-remove]').addEventListener('click', () => {
@@ -500,6 +556,11 @@ let step = 0;
 let answered = []; // for the Back button
 
 $('[data-pantry-start]').addEventListener('click', () => {
+  if ($('[data-pantry-start]').dataset.action === 'see') {
+    $('[data-have-box]').open = true;
+    $('[data-have-box]').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    return;
+  }
   const checkable = list.items.filter((i) => !i.manual && i.state !== 'removed');
   const unchecked = checkable.filter((i) => !i.reviewed && i.state === 'need');
   // "Check again" goes through everything; otherwise just what's left.
@@ -569,7 +630,12 @@ function queueSave() {
   clearTimeout(saveTimer);
   saveTimer = setTimeout(async () => {
     try {
-      await saveList(uid, list);
+      const sent = plain(list);
+      const savedNow = await saveList(uid, sent, base);
+      // The saved list may include check-offs from another phone; keep any change made here since.
+      adopt(mergeLists(sent, list, savedNow));
+      base = plain(savedNow);
+      if (!busyEditing()) render();
       $('[data-save-status]').textContent = 'Saved to your account.';
     } catch (error) {
       console.error(error);

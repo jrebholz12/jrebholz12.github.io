@@ -136,7 +136,11 @@ function bestVolume(tsp, units) {
     const ml = tsp / unitInfo('ml').toBase;
     return ml >= 1000 ? { amount: round(ml / 1000), unit: 'l' } : { amount: Math.round(ml), unit: 'ml' };
   }
-  if (tsp >= 12) return { amount: round(tsp / 48), unit: 'cup' }; // 1/4 cup or more
+  // Big amounts read the way they're sold, with the cups alongside: "1 gallon (16 cups)".
+  const cups = round(tsp / 48);
+  if (cups >= 16) return { amount: roundQuarter(cups / 16), unit: 'gallon', also: cups };
+  if (cups >= 8) return { amount: roundQuarter(cups / 4), unit: 'quart', also: cups };
+  if (tsp >= 12) return { amount: cups, unit: 'cup' }; // 1/4 cup or more
   if (tsp >= 3) return { amount: round(tsp / 3), unit: 'tbsp' };
   return { amount: round(tsp), unit: 'tsp' };
 }
@@ -150,11 +154,13 @@ function bestWeight(grams, units) {
 }
 
 const round = (n) => Math.round(n * 1000) / 1000;
+const roundQuarter = (n) => Math.ceil(n * 4 - 1e-9) / 4; // never less than the recipes need
 
 /** "4 cups + 8 oz", "2 cans", "3" — or "" when no amounts were given. */
 export function partsLabel(parts) {
   return parts
-    .map((p) => [formatAmount(p.amount), unitLabel(p.unit, p.amount)].filter(Boolean).join(' '))
+    .map((p) => [formatAmount(p.amount), unitLabel(p.unit, p.amount)].filter(Boolean).join(' ')
+      + (p.also ? ` (${formatAmount(p.also)} ${unitLabel('cup', p.also)})` : ''))
     .join(' + ');
 }
 

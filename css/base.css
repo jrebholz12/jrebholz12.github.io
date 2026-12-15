@@ -330,3 +330,6 @@ dialog::backdrop { background: var(--backdrop); }
 .leave-dialog .check-row { display: flex; gap: 10px; align-items: flex-start; margin: 0 0 16px; line-height: 1.45; }
 .leave-dialog .check-row input { width: 20px; height: 20px; margin-top: 2px; flex: none; }
 .leave-dialog .dialog-actions { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; }
+
+/* Read aloud by screen readers but not shown. */
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }

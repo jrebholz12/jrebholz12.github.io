@@ -13,45 +13,72 @@
 .list-top .list-for { grid-column: 1 / -1; grid-row: 2; }
 .list-top h2 { margin: 0; font-family: var(--font-display); font-weight: 600; font-size: 32px; line-height: 40px; }
 .list-for { margin: 0; font-family: var(--font-label); font-size: 14px; color: var(--ink-soft); }
+.list-for summary { cursor: pointer; display: inline-flex; align-items: center; gap: 6px; min-height: 28px; list-style: none; }
+.list-for summary::-webkit-details-marker { display: none; }
+.list-for summary::after { content: '▾'; color: var(--accent-ink); }
+.list-for[open] summary::after { content: '▴'; }
+.list-for.single summary { cursor: default; pointer-events: none; }
+.list-for.single summary::after { content: none; }
+.list-for p { margin: 2px 0 0; line-height: 1.5; }
+
+/* How much is left: sticks to the top of the screen while shopping. */
+.list-progress {
+  position: sticky; top: 0; z-index: 4; margin: -12px -40px 0; padding: 10px 40px 12px;
+  background: var(--card); border-bottom: 1px solid var(--divider);
+}
+.list-progress[hidden] { display: none; }
+.progress-words { margin: 0 0 6px; font-weight: 600; font-size: 15px; }
+.list-progress .progress { height: 6px; }
 .list-actions { display: flex; gap: 8px; }
 .list-actions .btn { min-height: 36px; padding: 0 14px; font-size: 15px; }
 
 .pantry-strip {
-  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px;
-  background: var(--tint); border-radius: 8px; padding: 16px 20px;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  background: var(--tint); border-radius: 8px; padding: 8px 8px 8px 16px; min-height: 48px;
 }
-.strip-title { margin: 0; font-family: var(--font-display); font-weight: 600; font-size: 20px; }
-.strip-text { margin: 0; font-size: 15px; color: var(--ink-soft); }
+.pantry-strip[hidden] { display: none; }
+.strip-text { margin: 0; font-size: 15px; color: var(--ink); }
+.pantry-strip.is-done .strip-text { color: var(--ink-soft); }
+.strip-button { flex-shrink: 0; min-height: 36px; padding: 0 12px; font-weight: 600; }
 
-.add-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+/* Everything is in the cart */
+.all-done { text-align: center; background: var(--tint); border-radius: 12px; padding: 22px 20px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.all-done[hidden] { display: none; }
+.all-done p { margin: 0; }
+.all-done-mark { font-size: 36px; line-height: 1; }
+.all-done-title { font-family: var(--font-display); font-weight: 600; font-size: 26px; }
+.all-done-text { color: var(--ink-soft); }
+
+.add-open { font-size: 16px; font-weight: 600; min-height: 40px; }
+.add-row[hidden] { display: none; }
+
+.add-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 6px; }
 .add-input { flex: 1 1 260px; width: auto; min-height: 48px; border-radius: 24px; padding: 0 16px; }
 .add-select { width: auto; }
 
-.sections { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 28px 44px; align-items: start; }
+.sections { columns: 300px 3; column-gap: 44px; }
+.section { break-inside: avoid; margin-bottom: 28px; }
 .section h3 {
   margin: 0 0 4px; font-family: var(--font-display); font-weight: 600; font-size: 24px; line-height: 36px;
   color: var(--accent-ink); border-bottom: 2px solid var(--rule);
 }
 
-.item { display: flex; align-items: flex-start; gap: 6px; padding: 6px 0; border-bottom: 1px solid var(--divider); }
-.item-box { flex-shrink: 0; width: 40px; height: 40px; margin: -4px 0 0 -9px; display: flex; align-items: center; justify-content: center; cursor: pointer; }
-.item-box input { width: 22px; height: 22px; margin: 0; accent-color: var(--accent); cursor: pointer; }
-.item-open {
-  flex: 1; min-width: 0; min-height: 36px; padding: 4px 6px 4px 0; border: 0; background: none;
-  text-align: left; color: inherit; font: inherit; cursor: pointer; border-radius: 4px;
-}
-.item-open:hover .item-text { text-decoration: underline dotted; text-underline-offset: 3px; }
-.inline-edit { flex: 1; min-width: 0; min-height: 40px; font-size: 17px; }
+.item { display: flex; align-items: flex-start; gap: 6px; padding: 4px 0; border-bottom: 1px solid var(--divider); }
+/* The whole line checks the item off. */
+.item-check { flex: 1; min-width: 0; display: flex; align-items: flex-start; gap: 12px; padding: 6px 0; min-height: 40px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.item-check input { flex-shrink: 0; width: 22px; height: 22px; margin: 1px 0 0; accent-color: var(--accent); cursor: pointer; }
+.item.got { opacity: .7; }
 .item-text { font-size: 17px; line-height: 24px; overflow-wrap: anywhere; }
 .item-amount { font-weight: 600; color: var(--ink-soft); }
 .item-from { display: block; font-size: 13px; line-height: 22px; font-style: italic; color: var(--ink-soft); }
+/* One line of recipe names under an item; long lists end in "…". */
+.item-check .item-from { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .item-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.item-main .item-open { flex: none; width: 100%; }
-.item-main .inline-edit { width: 100%; }
-.item-main > .item-from { margin: -4px 0 2px; }
+.item-main > .item-from { margin: 0; }
+.item.got .item-from { display: none; }
 .from-link { color: inherit; text-decoration: underline dotted; text-underline-offset: 3px; padding: 4px 0; } /* inline, so a comma stays with its recipe name */
 .from-link:hover { color: var(--accent-ink); }
-.item.got .item-text, .item.got .item-open:hover .item-text { text-decoration: line-through; color: var(--done); }
+.item.got .item-text { text-decoration: line-through; color: var(--done); }
 
 .pill {
   flex-shrink: 0; display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px;
@@ -116,7 +143,8 @@
   .list-sheet { padding: 20px 16px 24px; border-top-width: 10px; }
   .list-top h2 { font-size: 26px; line-height: 34px; white-space: nowrap; }
   .list-actions .btn { padding: 0 12px; font-size: 14px; }
-  .sections, .have-list { grid-template-columns: 1fr; }
+  .have-list { grid-template-columns: 1fr; }
+  .list-progress { margin: -8px -16px 0; padding: 10px 16px 12px; }
   .add-select { flex: 1; }
 }
 
@@ -135,13 +163,14 @@
 .print-layout .list-sheet { width: 7.5in; box-shadow: none; border-radius: 0; border-top: 3px solid var(--rule); padding: 10px 0 0; gap: 12px; background: #fff; }
 .print-layout .list-top h2 { font-size: 22pt; line-height: 1.2; }
 .print-layout .list-for { font-size: 9pt; }
-.print-layout .sections { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 0.3in; }
+.print-layout .list-for summary { display: none; }
+.print-layout .sections { columns: 3; column-gap: 0.3in; }
+.print-layout .section { margin-bottom: 14px; }
 .print-layout .section h3 { font-size: 13pt; line-height: 1.4; margin-bottom: 2px; }
 .print-layout .item { padding: 1px 0; border-bottom: 0; break-inside: avoid; gap: 0; }
 .print-layout .item-wrap { border-bottom: 0; }
-.print-layout .item-box { width: 22px; height: 22px; margin: 0 4px 0 0; }
-.print-layout .item-box input { width: 13px; height: 13px; }
-.print-layout .item-open { min-height: 0; padding: 0; }
+.print-layout .item-check { min-height: 0; padding: 0; gap: 6px; }
+.print-layout .item-check input { width: 13px; height: 13px; }
 .print-layout .item-text { font-size: 11pt; line-height: 1.35; }
 
 @media print {

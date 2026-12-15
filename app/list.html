@@ -26,7 +26,7 @@
   <meta property="og:title" content="RebzList">
   <meta property="og:description" content="Your family recipe box, menu and grocery list. Sign in to open your cookbook.">
   <meta property="og:url" content="https://rebzlist.com/app/">
-  <meta property="og:image" content="https://rebzlist.com/og-image.png?v=202612151027">
+  <meta property="og:image" content="https://rebzlist.com/og-image.png?v=202612151047">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="RebzList: Your family recipe box. A recipe card for Weeknight Spaghetti and a grocery list.">
@@ -43,9 +43,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,400&family=Lora:ital,wght@0,400;0,600;1,400&family=Special+Elite&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../css/base.css?v=202612151027">
-  <link rel="stylesheet" href="css/themes.css?v=202612151027">
-  <link rel="stylesheet" href="css/list.css?v=202612151027">
+  <link rel="stylesheet" href="../css/base.css?v=202612151047">
+  <link rel="stylesheet" href="css/themes.css?v=202612151047">
+  <link rel="stylesheet" href="css/list.css?v=202612151047">
 </head>
 <body>
   <div class="page">
@@ -70,7 +70,10 @@
         <div class="list-top">
           <div class="stack">
             <h2 id="list-title">Grocery List</h2>
-            <p class="list-for" data-for></p>
+            <details class="list-for" data-for-box>
+              <summary data-for-summary></summary>
+              <p data-for></p>
+            </details>
           </div>
           <div class="list-actions no-print">
             <button class="btn" type="button" data-share><span class="wide-only">Send to my phone</span><span class="narrow-only">Share</span></button>
@@ -78,21 +81,35 @@
           </div>
         </div>
 
-        <div class="pantry-strip no-print" data-pantry-strip>
-          <div class="stack">
-            <p class="strip-title">Before you shop</p>
-            <p class="strip-text" data-pantry-text></p>
-          </div>
-          <button class="btn btn-outline" type="button" data-pantry-start>Start pantry check</button>
+        <!-- How much is left; stays at the top of the screen while shopping. -->
+        <div class="list-progress no-print" data-progress role="status">
+          <p class="progress-words" data-progress-words></p>
+          <div class="progress" aria-hidden="true"><div class="progress-fill" data-progress-bar></div></div>
         </div>
 
-        <form class="add-row no-print" data-add>
-          <label class="label" for="add-item">Add something</label>
-          <input class="field add-input" id="add-item" placeholder="Paper towels, 2 lb coffee…" autocomplete="off">
-          <label class="label" for="add-section">to</label>
-          <select class="field add-select" id="add-section"></select>
-          <button class="btn btn-quiet" type="submit">Add</button>
-        </form>
+        <div class="pantry-strip no-print" data-pantry-strip>
+          <p class="strip-text" data-pantry-text></p>
+          <button class="btn-link strip-button" type="button" data-pantry-start>Start</button>
+        </div>
+
+        <div class="all-done no-print" data-all-done hidden>
+          <p class="all-done-mark" aria-hidden="true">🛒</p>
+          <p class="all-done-title">All done!</p>
+          <p class="all-done-text" data-all-done-text></p>
+          <a class="btn" href="./">Plan your next menu</a>
+          <button class="btn-link" type="button" data-all-done-keep>Keep this list</button>
+        </div>
+
+        <div class="no-print">
+          <button class="btn-link add-open" type="button" data-add-open aria-expanded="false" aria-controls="add-form">+ Add an item</button>
+          <form class="add-row" id="add-form" data-add hidden>
+            <label class="sr-only" for="add-item">Item to add</label>
+            <input class="field add-input" id="add-item" placeholder="Paper towels, 2 lb coffee…" autocomplete="off" enterkeyhint="done">
+            <label class="sr-only" for="add-section">Store section</label>
+            <select class="field add-select" id="add-section"></select>
+            <button class="btn btn-quiet" type="submit">Add</button>
+          </form>
+        </div>
 
         <div class="sections" data-sections></div>
 
@@ -116,6 +133,11 @@
       <button type="button" class="close-x" data-close aria-label="Close"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     </div>
     <form class="dialog-form" data-edit-form>
+      <button class="btn btn-outline" type="button" data-edit-have></button>
+      <div class="stack">
+        <label class="label" for="edit-text">Amount and name</label>
+        <input class="field" id="edit-text" autocomplete="off" enterkeyhint="done">
+      </div>
       <div class="stack">
         <label class="label" for="edit-section">Store section</label>
         <select class="field" id="edit-section"></select>
@@ -155,6 +177,6 @@
     </div>
   </dialog>
 
-  <script type="module" src="js/pages/list.js?v=202612151027"></script>
+  <script type="module" src="js/pages/list.js?v=202612151047"></script>
 </body>
 </html>
