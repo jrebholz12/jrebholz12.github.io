@@ -269,7 +269,14 @@ main { padding-bottom: 96px; } /* room so the floating bar never covers the last
 /* Swiped far enough to take it off: the line tints so it's clear what letting go will do. */
 .menu-list li.swipe-armed { background: var(--hover); }
 .float-grab { width: 40px; height: 5px; border-radius: 3px; background: var(--border); margin: 2px auto 4px; }
-.float-panel { transition: transform .2s ease; touch-action: pan-y; }
+.float-panel {
+  /* Closed: tucked down behind the bar. Open: slides up into place. */
+  transform: translateY(calc(100% + 80px)); opacity: 0;
+  transition: transform .28s cubic-bezier(.2, .8, .2, 1), opacity .2s ease;
+  will-change: transform; touch-action: pan-y; overscroll-behavior: contain;
+}
+.float-panel.open { transform: none; opacity: 1; }
+.float-bar { position: relative; z-index: 1; touch-action: none; } /* above the sliding menu; swipes don't scroll the page */
 .float-panel-title { margin: 6px 0 2px; font-family: var(--font-display); font-weight: 600; font-size: 20px; }
 .float-panel {
   background: var(--card); border-radius: 10px; padding: 8px 20px 12px;

@@ -563,59 +563,92 @@ function updateFloat() {
   if (!show) setPanel(false);
 }
 
+// The opened menu slides up from the bar and back down (see .float-panel in cookbook.css).
+const panelEl = $('[data-float-panel]');
+let closeTimer = 0;
+const panelOpen = () => panelEl.classList.contains('open');
+
 function setPanel(open) {
-  $('[data-float-panel]').hidden = !open;
+  clearTimeout(closeTimer);
   $('[data-float-toggle]').setAttribute('aria-expanded', String(open));
   $('[data-float-toggle-text]').textContent = open ? 'Hide' : 'See menu';
-}
-
-$('[data-float-toggle]').addEventListener('click', () => {
-  setPanel($('[data-float-panel]').hidden);
-});
-
-// Swipe the opened menu down to close it (it follows your finger, then slides away).
-{
-  const panel = $('[data-float-panel]');
-  let startY = null;
-  let pull = 0;
-  let startX = 0;
-  panel.addEventListener('touchstart', (event) => {
-    // Only from the top of the list, so scrolling a long menu still works.
-    startY = panel.scrollTop <= 0 ? event.touches[0].clientY : null;
-    startX = event.touches[0].clientX;
-    pull = 0;
-  }, { passive: true });
-  panel.addEventListener('touchmove', (event) => {
-    if (startY == null) return;
-    const dx = Math.abs(event.touches[0].clientX - startX);
-    const dy = event.touches[0].clientY - startY;
-    if (dx > Math.abs(dy)) { startY = null; panel.style.transform = ''; return; } // a sideways swipe on a recipe
-    pull = Math.max(0, dy);
-    if (pull > 0) {
-      panel.style.transition = 'none';
-      panel.style.transform = `translateY(${pull}px)`;
+  panelEl.style.transition = '';
+  panelEl.style.transform = ''; // a finger-drag hands over to the slide from where it is
+  if (open) {
+    if (panelEl.hidden) {
+      panelEl.hidden = false;
+      panelEl.getBoundingClientRect(); // start from the closed position, so it slides
     }
-  }, { passive: true });
-  panel.addEventListener('touchend', () => {
-    if (startY == null) return;
-    startY = null;
-    panel.style.transition = '';
-    panel.style.transform = '';
-    if (pull > 60) setPanel(false);
-  });
+    panelEl.classList.add('open');
+  } else if (!panelEl.hidden) {
+    panelEl.classList.remove('open');
+    closeTimer = setTimeout(() => { panelEl.hidden = true; }, 280);
+  }
 }
 
-// Swipe up on the menu bar to open the menu.
+$('[data-float-toggle]').addEventListener('click', () => setPanel(!panelOpen()));
+
+// Dragging on the opened menu: down (from the top of the list) closes it, following the finger;
+// sideways belongs to a recipe line (swipe to remove); up and down otherwise scroll a long list.
+// The page behind never moves while a finger is on the menu.
+{
+  let drag = null;
+  panelEl.addEventListener('touchstart', (event) => {
+    const t = event.touches[0];
+    drag = { x: t.clientX, y: t.clientY, pull: 0, mode: null, atTop: panelEl.scrollTop <= 0 };
+  }, { passive: true });
+  panelEl.addEventListener('touchmove', (event) => {
+    if (!drag) return;
+    const t = event.touches[0];
+    const dx = t.clientX - drag.x;
+    const dy = t.clientY - drag.y;
+    if (!drag.mode && (Math.abs(dx) > 6 || Math.abs(dy) > 6)) {
+      drag.mode = Math.abs(dx) > Math.abs(dy) ? 'side' : dy > 0 && drag.atTop ? 'down' : 'scroll';
+    }
+    if (drag.mode === 'side') { event.preventDefault(); return; }
+    if (drag.mode === 'down') {
+      event.preventDefault();
+      drag.pull = Math.max(0, dy);
+      panelEl.style.transition = 'none';
+      panelEl.style.transform = `translateY(${drag.pull}px)`;
+      return;
+    }
+    // A short menu has nothing to scroll: don't let the page scroll instead.
+    if (panelEl.scrollHeight <= panelEl.clientHeight + 1) event.preventDefault();
+  }, { passive: false });
+  const end = () => {
+    if (!drag) return;
+    const { mode, pull } = drag;
+    drag = null;
+    if (mode !== 'down') return;
+    if (pull > 70) setPanel(false); // slides the rest of the way down
+    else { panelEl.style.transition = ''; panelEl.style.transform = ''; } // springs back
+  };
+  panelEl.addEventListener('touchend', end);
+  panelEl.addEventListener('touchcancel', end);
+}
+
+// Swipe up on the menu bar to open the menu; it opens as soon as the swipe is clear.
 {
   const bar = $('.float-bar');
-  let startY = null;
-  bar.addEventListener('touchstart', (event) => { startY = event.touches[0].clientY; }, { passive: true });
-  bar.addEventListener('touchend', (event) => {
-    if (startY == null) return;
-    const dy = event.changedTouches[0].clientY - startY;
-    startY = null;
-    if (dy < -30 && $('[data-float-panel]').hidden) setPanel(true);
-  });
+  let start = null;
+  bar.addEventListener('touchstart', (event) => {
+    start = { x: event.touches[0].clientX, y: event.touches[0].clientY, done: false };
+  }, { passive: true });
+  bar.addEventListener('touchmove', (event) => {
+    if (!start) return;
+    const dy = event.touches[0].clientY - start.y;
+    const dx = event.touches[0].clientX - start.x;
+    if (Math.abs(dy) > Math.abs(dx)) event.preventDefault(); // the page stays put
+    if (!start.done && dy < -24) {
+      start.done = true;
+      if (!panelOpen()) setPanel(true);
+    } else if (!start.done && dy > 24 && panelOpen()) {
+      start.done = true;
+      setPanel(false);
+    }
+  }, { passive: false });
+  bar.addEventListener('touchend', () => { start = null; });
 }
 
 /** Swipe a recipe left in the menu to take it off (a short pull springs back). */
@@ -636,11 +669,12 @@ function swipeToRemove(li, recipeId) {
     const my = event.touches[0].clientY - startY;
     if (sideways == null && (Math.abs(mx) > 8 || Math.abs(my) > 8)) sideways = Math.abs(mx) > Math.abs(my);
     if (!sideways) return;
+    event.preventDefault();
     dx = Math.min(0, mx);
     li.style.transition = 'none';
     li.style.transform = `translateX(${dx}px)`;
     li.classList.toggle('swipe-armed', -dx > li.offsetWidth * 0.35);
-  }, { passive: true });
+  }, { passive: false });
   li.addEventListener('touchend', () => {
     if (startX == null) return;
     startX = null;
@@ -658,7 +692,7 @@ function swipeToRemove(li, recipeId) {
 
 // A tap outside the opened menu closes it too.
 document.addEventListener('click', (event) => {
-  if ($('[data-float-panel]').hidden) return;
+  if (!panelOpen()) return;
   // The path is recorded as the tap happened, so a −/+ that redraws the menu still counts as inside.
   if (event.composedPath().some((el) => el.matches?.('.menu-float, dialog'))) return;
   setPanel(false);
