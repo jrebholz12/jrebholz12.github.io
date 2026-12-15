@@ -13,6 +13,7 @@ import { canAddRecipe } from '../data/plan.js';
 import { requirePlus, openUpgrade } from '../ui/upgrade.js';
 import { currentUser } from '../auth.js';
 import { updateSharedPage, removeSharedPage } from '../data/publicRecipes.js';
+import { getMenu, saveMenu } from '../data/menu.js';
 
 initHeader();
 
@@ -116,6 +117,7 @@ function renderIndex() {
     const item = document.createElement('button');
     item.type = 'button';
     item.className = 'index-item';
+    item.dataset.id = r.id;
     item.textContent = r.title;
     if (r.id === current.id) item.setAttribute('aria-current', 'true');
     item.addEventListener('click', (event) => {
@@ -705,6 +707,7 @@ form.addEventListener('submit', async (event) => {
       return;
     }
     const before = current.id ? recipes.find((r) => r.id === current.id) : null;
+    const isNew = !current.id;
     const id = await saveRecipe(uid, current);
     // The old uploaded photo goes once the card no longer uses it.
     if (before?.photoPath && before.photoPath !== current.photoPath) deletePhoto(before.photoPath);
@@ -720,8 +723,12 @@ form.addEventListener('submit', async (event) => {
       }
     }
     await refreshList();
+    // Reloading the card can show or hide parts above the Save button (the "Fill in the card" strip,
+    // the new card in the list), which used to make the page jump. Keep the Save button where it was.
+    const anchorTop = button.getBoundingClientRect().top;
     load(recipes.find((r) => r.id === id) || { ...current, id });
-    showMessage('Saved.', 'success');
+    window.scrollBy(0, button.getBoundingClientRect().top - anchorTop);
+    savedFeedback(id, isNew);
   } catch (error) {
     console.error(error);
     showMessage('Couldn’t save just now. Check your connection and try again.', 'error');
@@ -892,14 +899,65 @@ function showMessage(text, kind = '') {
   el.className = `message ${kind}`.trim();
 }
 
+// After a save: the button says so, the card glows in the list, and a bar offers what's next.
+function savedFeedback(id, isNew) {
+  const button = $('[data-save]');
+  button.textContent = '✓ Saved';
+  button.classList.add('is-saved');
+  clearTimeout(savedFeedback.timer);
+  savedFeedback.timer = setTimeout(() => { button.textContent = 'Save card'; button.classList.remove('is-saved'); }, 2500);
+
+  const item = $(`[data-index] .index-item[data-id="${CSS.escape(id)}"]`);
+  if (item) {
+    item.classList.remove('just-saved');
+    void item.offsetWidth; // restart the glow
+    item.classList.add('just-saved');
+    const list = item.closest('[data-index]');
+    // Bring it into view inside the list only (the page itself doesn't move).
+    if (list && list.scrollHeight > list.clientHeight) list.scrollTop = item.offsetTop - list.clientHeight / 2;
+  }
+
+  const title = recipes.find((r) => r.id === id)?.title || 'Your card';
+  const view = { label: 'View card', run: () => { location.href = `recipe.html?id=${encodeURIComponent(id)}&from=box`; } };
+  if (!isNew) toast('Changes saved', [view], 6000);
+  else toast(`${title} is in your box`, [
+    view,
+    { label: 'Add to menu', run: () => addToMenu(id, title) },
+    { label: 'New card', run: () => switchTo(blankRecipe()) },
+  ], 8000);
+  // Keep "✓ Saved" visible just above the bar.
+  const bar = document.querySelector('.toast');
+  const gap = button.getBoundingClientRect().bottom - (bar ? bar.getBoundingClientRect().top - 12 : innerHeight);
+  if (gap > 0) window.scrollBy({ top: gap, behavior: 'smooth' });
+}
+
+async function addToMenu(id, title) {
+  try {
+    const menu = await getMenu(uid);
+    if (!menu.some((m) => m.recipeId === id)) menu.push({ recipeId: id, times: 1 });
+    await saveMenu(uid, menu);
+    try { sessionStorage.setItem('rebzlist.menuChanged', String(Date.now())); } catch { /* ignore */ }
+    toast(`${title} is on the menu`);
+  } catch (error) {
+    console.error(error);
+    toast('Couldn’t add it to the menu just now. Try again from the Cookbook.');
+  }
+}
+
 let toastTimer;
-function toast(text, action = null) {
+/** A short message at the bottom; actions is one { label, run } or a list of them. */
+function toast(text, actions = null, ms = null) {
   document.querySelector('.toast')?.remove();
   const el = document.createElement('div');
   el.className = 'toast';
   el.setAttribute('role', 'status');
-  el.textContent = text;
-  if (action) {
+  const list = actions ? [].concat(actions) : [];
+  const words = document.createElement('span');
+  words.className = 'toast-text';
+  words.textContent = text;
+  el.append(words);
+  if (list.length > 1) el.classList.add('toast-wide');
+  for (const action of list) {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'toast-action';
@@ -909,7 +967,7 @@ function toast(text, action = null) {
   }
   document.body.append(el);
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.remove(), action ? 10000 : 5000);
+  toastTimer = setTimeout(() => el.remove(), ms ?? (list.length ? 10000 : 5000));
 }
 
 function confirmDialog({ title, text, yes }) {

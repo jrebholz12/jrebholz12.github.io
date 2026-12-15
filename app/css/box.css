@@ -123,6 +123,12 @@
 .trash-title { margin: 0; font-family: var(--font-display); font-style: italic; font-size: 18px; color: var(--pen); overflow-wrap: anywhere; }
 .trash-when { margin: 2px 0 0; font-size: 14px; color: var(--ink-soft); }
 .trash-row .btn { min-height: 38px; padding: 0 16px; font-size: 15px; flex-shrink: 0; }
+.toast-wide { flex-wrap: wrap; justify-content: center; row-gap: 6px; text-align: center; width: max-content; }
+.toast-wide .toast-text { flex-basis: 100%; }
+.toast-wide .toast-action { margin: 0 9px; }
+[data-save].is-saved { background: var(--accent-ink, var(--accent)); }
+@keyframes just-saved { 0%, 40% { background: var(--accent); color: var(--on-accent); } 100% { background: var(--selected); } }
+.index-item.just-saved { animation: just-saved 2.4s ease-out; }
 .toast-action { margin-left: 14px; background: none; border: 0; padding: 0; color: inherit; font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
 
 .notes-field {
