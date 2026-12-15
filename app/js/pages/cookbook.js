@@ -526,6 +526,7 @@ function menuLine({ recipe, times }) {
   controls.append(stepper, remove);
 
   li.append(name, controls);
+  swipeToRemove(li, recipe.id);
   return li;
 }
 
@@ -577,14 +578,19 @@ $('[data-float-toggle]').addEventListener('click', () => {
   const panel = $('[data-float-panel]');
   let startY = null;
   let pull = 0;
+  let startX = 0;
   panel.addEventListener('touchstart', (event) => {
     // Only from the top of the list, so scrolling a long menu still works.
     startY = panel.scrollTop <= 0 ? event.touches[0].clientY : null;
+    startX = event.touches[0].clientX;
     pull = 0;
   }, { passive: true });
   panel.addEventListener('touchmove', (event) => {
     if (startY == null) return;
-    pull = Math.max(0, event.touches[0].clientY - startY);
+    const dx = Math.abs(event.touches[0].clientX - startX);
+    const dy = event.touches[0].clientY - startY;
+    if (dx > Math.abs(dy)) { startY = null; panel.style.transform = ''; return; } // a sideways swipe on a recipe
+    pull = Math.max(0, dy);
     if (pull > 0) {
       panel.style.transition = 'none';
       panel.style.transform = `translateY(${pull}px)`;
@@ -596,6 +602,57 @@ $('[data-float-toggle]').addEventListener('click', () => {
     panel.style.transition = '';
     panel.style.transform = '';
     if (pull > 60) setPanel(false);
+  });
+}
+
+// Swipe up on the menu bar to open the menu.
+{
+  const bar = $('.float-bar');
+  let startY = null;
+  bar.addEventListener('touchstart', (event) => { startY = event.touches[0].clientY; }, { passive: true });
+  bar.addEventListener('touchend', (event) => {
+    if (startY == null) return;
+    const dy = event.changedTouches[0].clientY - startY;
+    startY = null;
+    if (dy < -30 && $('[data-float-panel]').hidden) setPanel(true);
+  });
+}
+
+/** Swipe a recipe left in the menu to take it off (a short pull springs back). */
+function swipeToRemove(li, recipeId) {
+  let startX = null;
+  let startY = 0;
+  let dx = 0;
+  let sideways = null; // decided by the first few pixels of movement
+  li.addEventListener('touchstart', (event) => {
+    startX = event.touches[0].clientX;
+    startY = event.touches[0].clientY;
+    dx = 0;
+    sideways = null;
+  }, { passive: true });
+  li.addEventListener('touchmove', (event) => {
+    if (startX == null) return;
+    const mx = event.touches[0].clientX - startX;
+    const my = event.touches[0].clientY - startY;
+    if (sideways == null && (Math.abs(mx) > 8 || Math.abs(my) > 8)) sideways = Math.abs(mx) > Math.abs(my);
+    if (!sideways) return;
+    dx = Math.min(0, mx);
+    li.style.transition = 'none';
+    li.style.transform = `translateX(${dx}px)`;
+    li.classList.toggle('swipe-armed', -dx > li.offsetWidth * 0.35);
+  }, { passive: true });
+  li.addEventListener('touchend', () => {
+    if (startX == null) return;
+    startX = null;
+    li.style.transition = '';
+    if (sideways && -dx > li.offsetWidth * 0.35) {
+      li.style.transform = 'translateX(-110%)';
+      li.style.opacity = '0';
+      setTimeout(() => setTimes(recipeId, 0), 180);
+    } else {
+      li.style.transform = '';
+      li.classList.remove('swipe-armed');
+    }
   });
 }
 

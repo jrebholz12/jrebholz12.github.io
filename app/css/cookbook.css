@@ -265,6 +265,9 @@ main { padding-bottom: 96px; } /* room so the floating bar never covers the last
 }
 .float-title { font-family: var(--font-display); font-weight: 600; font-size: 20px; }
 .float-see { font-size: 15px; color: var(--accent-ink); text-decoration: underline; }
+.menu-list li { transition: transform .18s ease, opacity .18s ease; }
+/* Swiped far enough to take it off: the line tints so it's clear what letting go will do. */
+.menu-list li.swipe-armed { background: var(--hover); }
 .float-grab { width: 40px; height: 5px; border-radius: 3px; background: var(--border); margin: 2px auto 4px; }
 .float-panel { transition: transform .2s ease; touch-action: pan-y; }
 .float-panel-title { margin: 6px 0 2px; font-family: var(--font-display); font-weight: 600; font-size: 20px; }
