@@ -276,6 +276,10 @@ main { padding-bottom: 96px; } /* room so the floating bar never covers the last
   will-change: transform; touch-action: pan-y; overscroll-behavior: contain;
 }
 .float-panel.open { transform: none; opacity: 1; }
+/* The same little handle on the closed bar, showing where to swipe up. Hidden while the menu is open. */
+.float-bar .bar-grab { position: absolute; top: 6px; left: 50%; transform: translateX(-50%); margin: 0; }
+.menu-float:has(.float-panel.open) .bar-grab { opacity: 0; }
+.bar-grab { transition: opacity .2s ease; }
 .float-bar { position: relative; z-index: 1; touch-action: none; } /* above the sliding menu; swipes don't scroll the page */
 .float-panel-title { margin: 6px 0 2px; font-family: var(--font-display); font-weight: 600; font-size: 20px; }
 .float-panel {
