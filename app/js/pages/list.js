@@ -226,13 +226,7 @@ function render() {
   }).filter(Boolean));
 
   // How much is left
-  const toBuy = visible.filter((i) => i.state === 'need' || i.state === 'got');
-  const left = toBuy.filter((i) => i.state === 'need').length;
-  $('[data-progress]').hidden = !toBuy.length;
-  $('[data-progress-words]').textContent = left ? `${left} of ${toBuy.length} left to get` : `All ${toBuy.length} in the cart`;
-  $('[data-progress-bar]').style.width = `${toBuy.length ? ((toBuy.length - left) / toBuy.length) * 100 : 0}%`;
-
-  $('[data-next-item]').hidden = !left;
+  const { toBuy, left } = updateProgress();
 
   // The finish line
   const allDone = toBuy.length > 0 && left === 0 && !doneDismissed;
@@ -282,8 +276,29 @@ function render() {
   keepAwake(left > 0);
 }
 
+/** The "3 of 16 left" line and its bar. Updates on each tap, before the rows move. */
+function updateProgress() {
+  const toBuy = list.items.filter((i) => i.state === 'need' || i.state === 'got');
+  const left = toBuy.filter((i) => i.state === 'need').length;
+  $('[data-progress]').hidden = !toBuy.length;
+  $('[data-progress-words]').textContent = left ? `${left} of ${toBuy.length} left to get` : `All ${toBuy.length} in the cart`;
+  $('[data-progress-bar]').style.width = `${toBuy.length ? ((toBuy.length - left) / toBuy.length) * 100 : 0}%`;
+  $('[data-next-item]').hidden = !left;
+  return { toBuy, left };
+}
+
 let doneDismissed = false;
 let resortTimer = 0;
+let glideUntil = 0;       // taps on the list are ignored until the rows stop moving
+const SETTLE_MS = 1500;   // checked items wait this long after the last tap before they move
+
+// While rows glide, a tap could land on whichever row slides under the finger, so let it pass.
+document.addEventListener('click', (e) => {
+  if (Date.now() < glideUntil && e.target.closest?.('.sections')) {
+    e.preventDefault();
+    e.stopPropagation();
+  }
+}, true);
 
 /** Redraws the list with items gliding from where they were to where they now belong. */
 function glideRender() {
@@ -295,6 +310,7 @@ function glideRender() {
     if (was == null) continue;
     const dy = was - el.getBoundingClientRect().top;
     if (Math.abs(dy) < 1) continue;
+    glideUntil = Date.now() + 400;
     el.style.transition = 'none';
     el.style.transform = `translateY(${dy}px)`;
     requestAnimationFrame(() => requestAnimationFrame(() => {
@@ -309,7 +325,8 @@ let checkedHere = false;  // the redraw comes from a check-off on this phone
 
 // "Next item ↓": the first thing still to get, in store order, just below the progress line.
 $('[data-next-item]').addEventListener('click', () => {
-  const next = [...document.querySelectorAll('.sections .item:not(.got)')][0];
+  // Items checked a moment ago haven't moved yet, so skip them (and count ones just unchecked).
+  const next = document.querySelector('.sections .item:not(.got):not(.checking), .sections .item.unchecking');
   if (!next) return;
   // Unchecked items sit at the top of their section, so show the aisle's name with it.
   (next.closest('.section')?.querySelector('h3') || next).scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -404,15 +421,18 @@ function itemElement(item) {
   const box = document.createElement('input');
   box.type = 'checkbox';
   box.checked = item.state === 'got';
-  // Checking shows on the spot (it fades), then a moment later the list re-sorts with a glide.
+  // Checking shows on the spot (it fades). Nothing moves while they keep tapping; once they
+  // pause, everything checked glides to the bottom together.
   box.addEventListener('change', () => {
     item.state = box.checked ? 'got' : 'need';
     if (box.checked) checkedHere = true;
     row.classList.toggle('checking', box.checked); // fades now; moves when the list re-sorts
     row.classList.toggle('unchecking', !box.checked);
     queueSave();
+    const { left } = updateProgress();
     clearTimeout(resortTimer);
-    resortTimer = setTimeout(glideRender, 320);
+    // The last item needs no wait: there's nothing left to tap, so go straight to "All done".
+    resortTimer = setTimeout(glideRender, left ? SETTLE_MS : 320);
   });
   const main = document.createElement('span');
   main.className = 'item-main';
