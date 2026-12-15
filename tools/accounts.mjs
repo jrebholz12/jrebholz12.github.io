@@ -56,9 +56,15 @@ if (command === 'list') {
     console.log(`${(u.email || '(no email)').padEnd(38)} joined ${day(u.metadata.creationTime)}  last in ${day(u.metadata.lastSignInTime)}  ${String(d.recipes).padStart(3)} recipes  ${notes}`);
   }
 } else if (command === 'delete' && args.length) {
+  // Matched without regard to capital letters, so two accounts that differ only in case both go.
+  const users = await allUsers();
+  const targets = [];
   for (const email of args) {
-    let u;
-    try { u = await auth.getUserByEmail(email.trim().toLowerCase()); } catch { console.log(`✗ ${email}: no account with that email`); continue; }
+    const found = users.filter((x) => (x.email || '').toLowerCase() === email.trim().toLowerCase());
+    if (!found.length) console.log(`✗ ${email}: no account with that email`);
+    targets.push(...found.map((u) => [email, u]));
+  }
+  for (const [email, u] of targets) {
     const d = await describe(u);
     if (d.admin) { console.log(`✗ ${email}: is an admin, skipped`); continue; }
     const othersInOwnBox = (d.owned.exists ? d.owned.data().members || [] : []).filter((m) => m !== u.uid);
