@@ -112,14 +112,37 @@ function watchMenuChanges() {
 }
 
 let savesInFlight = 0;
+let lastSave = Promise.resolve();
 async function saveMenuNow(items) {
   savesInFlight += 1;
+  handOffMenu(items);
+  const save = saveMenu(uid, items);
+  lastSave = save.catch(() => {});
   try {
-    await saveMenu(uid, items);
+    await save;
   } finally {
     savesInFlight -= 1;
   }
 }
+
+// The grocery list page reads the menu when it opens. Right after a change here the save may
+// still be on its way, so the menu is also handed over directly for the next few minutes.
+const MENU_HANDOFF = 'rebzlist.menuHandoff';
+function handOffMenu(items) {
+  try {
+    sessionStorage.setItem(MENU_HANDOFF, JSON.stringify({ uid, at: Date.now(), items: items.map((m) => ({ recipeId: m.recipeId, times: m.times })) }));
+  } catch { /* ignore */ }
+}
+
+// Going to the grocery list waits (briefly) for a menu save that's still on its way.
+document.addEventListener('click', async (event) => {
+  const a = event.target.closest('a[href]');
+  if (!a || !savesInFlight || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey) return;
+  if (!new URL(a.href, location.href).pathname.endsWith('/list.html')) return;
+  event.preventDefault();
+  await Promise.race([lastSave, new Promise((resolve) => setTimeout(resolve, 4000))]);
+  location.href = a.href;
+});
 
 function applyMenu(latest) {
   const ids = new Set(recipes.map((r) => r.id));

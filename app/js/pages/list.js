@@ -71,9 +71,10 @@ onUser(async (user) => {
   }
   uid = (await boxFor(user)).boxUid; // in a family box, the shared list
   try {
-    const [recipes, menu, saved, settings] = await Promise.all([
+    const [recipes, savedMenu, saved, settings] = await Promise.all([
       listRecipes(uid), getMenu(uid), getList(uid), getListSettings(uid),
     ]);
+    const menu = handedOverMenu(uid) || savedMenu;
     overrides = settings.overrides;
     recipeIds = new Map(recipes.map((r) => [r.title, r.id]));
     recipesById = new Map(recipes.map((r) => [r.id, r]));
@@ -111,6 +112,22 @@ onUser(async (user) => {
   render();
   watchForChanges();
 });
+
+/**
+ * The menu as the Cookbook had it a moment ago (see handOffMenu in cookbook.js), so a list made
+ * right after changing the menu uses the new menu even if its save hasn't landed yet.
+ */
+function handedOverMenu(boxUid) {
+  try {
+    const raw = sessionStorage.getItem('rebzlist.menuHandoff');
+    sessionStorage.removeItem('rebzlist.menuHandoff');
+    const hand = raw && JSON.parse(raw);
+    if (!hand || hand.uid !== boxUid || Date.now() - hand.at > 3 * 60 * 1000 || !Array.isArray(hand.items)) return null;
+    return hand.items.filter((m) => m && typeof m.recipeId === 'string' && m.times > 0);
+  } catch {
+    return null;
+  }
+}
 
 // ---------- Live updates: changes from other phones and family members ----------
 
