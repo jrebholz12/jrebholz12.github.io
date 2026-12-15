@@ -67,7 +67,27 @@
 /* The whole line checks the item off. */
 .item-check { flex: 1; min-width: 0; display: flex; align-items: flex-start; gap: 12px; padding: 6px 0; min-height: 40px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .item-check input { flex-shrink: 0; width: 22px; height: 22px; margin: 1px 0 0; accent-color: var(--accent); cursor: pointer; }
-.item.got { opacity: .7; }
+.item.got > * { opacity: .7; } /* the row itself stays solid, so nothing shows through from behind */
+
+/* "Have it" on each item: computers only (a mouse); phones swipe left instead. */
+.pill.have-btn { display: none; }
+@media (hover: hover) and (pointer: fine) and (min-width: 721px) {
+  .pill.have-btn { display: inline-flex; }
+  .item.got .have-btn { visibility: hidden; } /* already in the cart */
+}
+
+/* Swipe an item left: "Have it" (or "Need it") waits behind it on the right. */
+.swipe-slot { position: relative; overflow: hidden; }
+.swipe-slot > .item { position: relative; z-index: 1; background: var(--card); transition: transform .2s ease; touch-action: pan-y; }
+.swipe-under {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: flex-end; gap: 8px;
+  padding-right: 18px; font-weight: 600; font-size: 15px; transition: background .15s ease, color .15s ease;
+  background: var(--good-bg); color: var(--good);
+}
+.swipe-slot.armed .swipe-under { background: var(--good); color: var(--card); }
+.swipe-under.to-need { background: var(--tint); color: var(--accent-ink); }
+.swipe-slot.armed .swipe-under.to-need { background: var(--accent); color: var(--on-accent); }
+.toast-action { margin-left: 14px; background: none; border: 0; padding: 0; color: inherit; font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
 .item-text { font-size: 17px; line-height: 24px; overflow-wrap: anywhere; }
 .item-amount { font-weight: 600; color: var(--ink-soft); }
 .item-from { display: block; font-size: 13px; line-height: 22px; font-style: italic; color: var(--ink-soft); }
@@ -157,7 +177,7 @@
 .print-layout body { background: #fff; }
 .print-layout .page { padding: 0; max-width: none; }
 .print-layout #site-header, .print-layout .no-print, .print-layout [data-loading], .print-layout .pill,
-.print-layout .edit-btn, .print-layout .quick-sections, .print-layout .item-from,
+.print-layout .swipe-under, .print-layout .edit-btn, .print-layout .quick-sections, .print-layout .item-from,
 .print-layout .item.got, .print-layout .item-wrap:has(.item.got),
 .print-layout .section:not(:has(.item:not(.got))) { display: none !important; }
 .print-layout .list-sheet { width: 7.5in; box-shadow: none; border-radius: 0; border-top: 3px solid var(--rule); padding: 10px 0 0; gap: 12px; background: #fff; }

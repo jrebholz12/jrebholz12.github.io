@@ -18,6 +18,8 @@ import { noteMade } from '../data/made.js';
 initHeader();
 
 const $ = (sel) => document.querySelector(sel);
+const HOUSE_ICON =
+  '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>';
 const EDIT_ICON =
   '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>';
 
@@ -319,8 +321,20 @@ function itemElement(item) {
   const from = fromLine(item);
   if (from) main.append(from);
   label.append(box, main);
-  row.append(label, moreButton(item));
-  return row;
+  // Computers get a "Have it" button on each item (phones swipe left instead).
+  const have = document.createElement('button');
+  have.type = 'button';
+  have.className = 'pill have-btn';
+  have.innerHTML = HOUSE_ICON;
+  have.append(' Have it');
+  have.setAttribute('aria-label', `Have ${item.displayName} at home`);
+  have.addEventListener('click', () => {
+    const before = { state: item.state, reviewed: item.reviewed };
+    update(item, { state: 'have', reviewed: true });
+    toast(`${capitalize(item.displayName)} moved to Already have.`, { label: 'Undo', run: () => update(item, before) });
+  });
+  row.append(label, have, moreButton(item));
+  return swipeable(row, item, 'have');
 }
 
 /** The ••• button: have it, change it, store section, always on hand, take it off. */
@@ -381,7 +395,72 @@ function haveElement(item) {
   need.setAttribute('aria-label', `Need ${item.displayName} after all`);
   need.addEventListener('click', () => update(item, { state: 'need' }));
   row.append(main, need, moreButton(item));
-  return row;
+  return swipeable(row, item, 'need');
+}
+
+/**
+ * Swipe an item left: "Have it" (or, under Already have, "Need it") shows behind it on the right,
+ * fills in past the halfway point, and letting go there moves the item, with Undo.
+ */
+function swipeable(row, item, to) {
+  const slot = document.createElement('div');
+  slot.className = 'swipe-slot';
+  const under = document.createElement('div');
+  under.className = `swipe-under to-${to}`;
+  under.setAttribute('aria-hidden', 'true');
+  under.innerHTML = to === 'have' ? `${HOUSE_ICON}<span>Have it</span>` : '<span>Need it</span>';
+  slot.append(under, row);
+
+  let start = null;
+  let dx = 0;
+  let sideways = null;
+  let ignoreClicksUntil = 0;
+  const armedAt = () => row.offsetWidth * 0.4;
+  // The finger lifting at the end of a swipe isn't a tap: it mustn't check the item off.
+  row.addEventListener('click', (event) => {
+    if (Date.now() < ignoreClicksUntil) { event.preventDefault(); event.stopPropagation(); }
+  }, { capture: true });
+  row.addEventListener('touchstart', (event) => {
+    start = { x: event.touches[0].clientX, y: event.touches[0].clientY };
+    dx = 0;
+    sideways = null;
+  }, { passive: true });
+  row.addEventListener('touchmove', (event) => {
+    if (!start) return;
+    const mx = event.touches[0].clientX - start.x;
+    const my = event.touches[0].clientY - start.y;
+    if (sideways == null && (Math.abs(mx) > 8 || Math.abs(my) > 8)) sideways = Math.abs(mx) > Math.abs(my) * 1.2;
+    if (!sideways) return;
+    event.preventDefault(); // scrolling waits while an item is being swiped
+    dx = Math.min(0, mx);
+    row.style.transition = 'none';
+    row.style.transform = `translateX(${dx}px)`;
+    slot.classList.toggle('armed', -dx > armedAt());
+  }, { passive: false });
+  const finish = () => {
+    if (!start) return;
+    start = null;
+    if (!sideways) return;
+    ignoreClicksUntil = Date.now() + 400;
+    row.style.transition = '';
+    if (-dx > armedAt()) {
+      row.style.transform = 'translateX(-100%)';
+      const before = { state: item.state, reviewed: item.reviewed };
+      setTimeout(() => {
+        update(item, to === 'have' ? { state: 'have', reviewed: true } : { state: 'need' });
+        const name = capitalize(item.displayName);
+        toast(to === 'have' ? `${name} moved to Already have.` : `${name} moved back to the list.`, {
+          label: 'Undo', run: () => update(item, before),
+        });
+      }, 160);
+    } else {
+      row.style.transform = '';
+      slot.classList.remove('armed');
+    }
+  };
+  row.addEventListener('touchend', finish);
+  row.addEventListener('touchcancel', finish);
+  return slot;
 }
 
 /** Changing an item's words ("2 lb chicken" → "3 lb chicken thighs"). */
@@ -525,7 +604,7 @@ $('[data-edit-have]').addEventListener('click', () => {
   const item = editing;
   $('[data-edit]').close();
   update(item, item.state === 'have' ? { state: 'need' } : { state: 'have', reviewed: true });
-  if (item.state === 'have') toast(`${capitalize(item.displayName)} is under “Already have.”`);
+  if (item.state === 'have') toast(`${capitalize(item.displayName)} moved to Already have.`);
 });
 
 $('[data-edit-remove]').addEventListener('click', () => {
@@ -655,13 +734,21 @@ function capitalize(text) {
 }
 
 let toastTimer;
-function toast(text) {
+function toast(text, action = null) {
   document.querySelector('.toast')?.remove();
   const el = document.createElement('div');
   el.className = 'toast';
   el.setAttribute('role', 'status');
   el.textContent = text;
+  if (action) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'toast-action';
+    b.textContent = action.label;
+    b.addEventListener('click', () => { el.remove(); action.run(); });
+    el.append(b);
+  }
   document.body.append(el);
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.remove(), 4000);
+  toastTimer = setTimeout(() => el.remove(), action ? 6000 : 4000);
 }
