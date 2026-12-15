@@ -26,7 +26,7 @@
   <meta property="og:title" content="RebzList">
   <meta property="og:description" content="Your family recipe box, menu and grocery list. Sign in to open your cookbook.">
   <meta property="og:url" content="https://rebzlist.com/app/">
-  <meta property="og:image" content="https://rebzlist.com/og-image.png?v=202612142316">
+  <meta property="og:image" content="https://rebzlist.com/og-image.png?v=202612151027">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="RebzList: Your family recipe box. A recipe card for Weeknight Spaghetti and a grocery list.">
@@ -43,9 +43,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,400&family=Lora:ital,wght@0,400;0,600;1,400&family=Special+Elite&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../css/base.css?v=202612142316">
-  <link rel="stylesheet" href="css/themes.css?v=202612142316">
-  <link rel="stylesheet" href="css/box.css?v=202612142316">
+  <link rel="stylesheet" href="../css/base.css?v=202612151027">
+  <link rel="stylesheet" href="css/themes.css?v=202612151027">
+  <link rel="stylesheet" href="css/box.css?v=202612151027">
 </head>
 <body>
   <div class="page">
@@ -60,7 +60,7 @@
         <button class="btn" type="button" data-sign-in>Sign in</button>
       </section>
 
-      <div class="box-layout" data-signed-in hidden>
+      <div class="box-layout" data-signed-in data-screen="list" hidden>
         <aside class="box-index" aria-label="Your recipe cards">
           <button class="btn" type="button" data-new>+ New recipe card</button>
           <label class="label" for="box-search">Find a card</label>
@@ -71,6 +71,7 @@
         </aside>
 
         <form class="card box-editor" data-editor novalidate aria-labelledby="editor-title">
+          <button class="btn-link back-to-list" type="button" data-back>‹ All cards</button>
           <div class="editor-head">
             <h2 id="editor-title" data-editor-title>New recipe card</h2>
             <span class="label" data-edited></span>
@@ -78,25 +79,34 @@
 
           <div class="import-strip" data-import>
             <p class="import-title">Fill in the card for me</p>
+            <div class="fill-choices">
+              <button class="fill-choice" type="button" data-snap-add>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Snap a card</button>
+              <button class="fill-choice" type="button" data-fill="link" aria-expanded="false" aria-controls="fill-link">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>Paste a link</button>
+              <button class="fill-choice" type="button" data-fill="text" aria-expanded="false" aria-controls="fill-text">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4h6v3H9zM9 11h6M9 15h4"/></svg>Paste a recipe</button>
+            </div>
+            <p class="hint fill-hint">Snap an old handwritten card, or bring in a recipe from a website.</p>
             <div class="snap" data-snap>
-              <p class="import-label">Have an old recipe card? Snap a photo and we’ll type it up.</p>
               <div class="snap-photos" data-snap-photos hidden></div>
               <div class="snap-actions">
-                <button class="btn" type="button" data-snap-add>Snap a recipe card</button>
                 <button class="btn" type="button" data-snap-read hidden>Read this card</button>
                 <button class="btn-link" type="button" data-snap-more hidden>+ Add the back of the card</button>
                 <button class="btn-link" type="button" data-snap-clear hidden>Start over</button>
               </div>
               <input type="file" accept="image/*" multiple hidden data-snap-input>
             </div>
-            <label class="import-label" for="r-import">Found a recipe online? Paste its link.</label>
+            <div class="fill-panel" id="fill-link" data-fill-panel="link" hidden>
+            <label class="import-label" for="r-import">Paste the recipe’s web link</label>
             <div class="import-row">
               <input class="field" id="r-import" type="url" inputmode="url" placeholder="https://…" autocomplete="off" aria-describedby="r-import-msg">
               <button class="btn btn-outline" type="button" data-import-go>Fill in the card</button>
             </div>
+            </div>
             <p class="import-msg" id="r-import-msg" data-import-msg role="status"></p>
-            <details class="import-paste" data-import-paste>
-              <summary>Or paste the whole recipe</summary>
+            <details class="import-paste" id="fill-text" data-import-paste>
+              <summary>Paste the whole recipe</summary>
               <label class="hint" for="r-import-text">On the recipe’s page, select from the title down to the last step, copy it, and paste it here. Works with any site, an email or a text.</label>
               <textarea class="field" id="r-import-text" rows="6" placeholder="Grandma’s Banana Bread&#10;Ingredients&#10;3 ripe bananas&#10;…&#10;Directions&#10;Mash the bananas…"></textarea>
               <button class="btn btn-outline" type="button" data-import-text-go>Fill in from this text</button>
@@ -105,7 +115,7 @@
 
           <div class="editor-top">
             <div class="editor-photo">
-              <div class="photo-frame" data-photo-frame aria-live="polite">No photo yet</div>
+              <div class="photo-frame" data-photo-frame aria-live="polite"></div>
               <div class="photo-buttons">
                 <button class="btn btn-outline photo-camera" type="button" data-photo-camera>Take photo</button>
                 <button class="btn btn-outline" type="button" data-photo-choose>Choose photo</button>
@@ -155,26 +165,26 @@
 
           <fieldset class="ing-fieldset">
             <legend class="section-title">Ingredients</legend>
-            <div class="quick-add">
-              <label class="label" for="r-quick">Type or paste ingredients, one per line</label>
-              <textarea class="field" id="r-quick" rows="4" placeholder="1 1/2 cups shredded cheese&#10;3 limes&#10;2 ears of corn"></textarea>
+            <div class="ing-row ing-head" aria-hidden="true"><span>Amount</span><span>Unit</span><span>Ingredient</span><span></span></div>
+            <div data-ingredients></div>
+            <div class="row-actions">
+              <button class="btn btn-quiet" type="button" data-add-row>+ Add a row</button>
+              <button class="btn-link paste-list-toggle" type="button" data-quick-toggle aria-expanded="false" aria-controls="quick-add">Paste a list instead</button>
+            </div>
+            <div class="quick-add" id="quick-add" data-quick hidden>
+              <label class="label" for="r-quick">Paste or type ingredients, one per line</label>
+              <textarea class="field" id="r-quick" rows="4" placeholder="e.g. 1 1/2 cups shredded cheese&#10;3 limes&#10;2 ears of corn"></textarea>
               <div class="quick-row">
                 <button class="btn btn-outline" type="button" data-quick-add>Add these</button>
                 <p class="hint">Each line is split into amount, unit and ingredient below.</p>
               </div>
-            </div>
-            <p class="label rows-label">Or fill in each row</p>
-            <div class="ing-row ing-head" aria-hidden="true"><span>Amount</span><span>Unit</span><span>Ingredient</span><span></span></div>
-            <div data-ingredients></div>
-            <div>
-              <button class="btn btn-quiet" type="button" data-add-row>+ Add a row</button>
             </div>
           </fieldset>
 
           <div class="stack">
             <label class="section-title" for="r-directions">Directions</label>
             <p class="hint" id="r-directions-hint">One step per line. Steps are numbered for you.</p>
-            <textarea class="field directions-field" id="r-directions" name="directions" rows="6" maxlength="20000" aria-describedby="r-directions-hint" placeholder="Preheat the oven to 425°F.&#10;Slice the peppers and onion.&#10;Roast for 20 to 25 minutes, stirring once."></textarea>
+            <textarea class="field directions-field" id="r-directions" name="directions" rows="6" maxlength="20000" aria-describedby="r-directions-hint" placeholder="e.g. Preheat the oven to 425°F.&#10;Slice the peppers and onion.&#10;Roast for 20 to 25 minutes, stirring once."></textarea>
           </div>
 
           <div class="stack">
@@ -228,6 +238,6 @@
     </main>
   </div>
 
-  <script type="module" src="js/pages/box.js?v=202612142316"></script>
+  <script type="module" src="js/pages/box.js?v=202612151027"></script>
 </body>
 </html>

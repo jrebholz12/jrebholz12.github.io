@@ -48,7 +48,20 @@
 .import-strip { display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; border: 2px dashed var(--border); border-radius: 12px; background: var(--paper); }
 .import-label { font-weight: 600; font-size: 16px; margin: 0; }
 .import-title { margin: 0 0 2px; font-family: var(--font-display); font-weight: 600; font-size: 20px; color: var(--accent-ink); }
-.snap { display: flex; flex-direction: column; gap: 10px; padding-bottom: 12px; margin-bottom: 2px; border-bottom: 1px dashed var(--border); }
+.fill-choices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.fill-choice {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  min-height: 64px; padding: 8px 6px; border: 2px solid var(--accent); border-radius: 12px;
+  background: var(--card); color: var(--accent-ink); font-family: var(--font-body); font-size: 15px; font-weight: 600;
+  line-height: 1.2; text-align: center; cursor: pointer;
+}
+.fill-choice svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.fill-choice:hover { background: var(--tint-2); }
+.fill-choice[aria-expanded="true"] { background: var(--accent); color: var(--on-accent); }
+.fill-hint { margin: -2px 0 0; }
+.fill-panel { display: flex; flex-direction: column; gap: 8px; padding-top: 4px; }
+.snap { display: flex; flex-direction: column; gap: 10px; }
+.snap:has(.snap-photos[hidden]) { display: none; }
 .snap-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
 .snap-photos { display: flex; gap: 10px; }
 .snap-photos figure { margin: 0; display: flex; flex-direction: column; gap: 4px; align-items: center; }
@@ -61,12 +74,24 @@
 .import-msg:empty { display: none; }
 .import-msg.error { color: var(--danger, #A3302A); }
 .import-msg.success { color: var(--success, #3E6B3A); }
-.import-paste summary { cursor: pointer; color: var(--accent-ink); font-weight: 600; min-height: 32px; display: flex; align-items: center; }
+.import-paste summary { display: none; } /* opened by its "Paste a recipe" button */
 .import-paste[open] { display: flex; flex-direction: column; gap: 8px; }
 .import-paste textarea { min-height: 140px; resize: vertical; line-height: 24px; padding: 10px 14px; }
 .import-paste .btn { align-self: flex-start; }
 
 .editor-top { display: flex; flex-wrap: wrap; gap: 24px; }
+/* No photo yet: the title comes first, with a small "Add photo" square beside it. */
+.editor-top.no-photo { display: grid; grid-template-columns: minmax(0, 1fr) 140px; gap: 14px 20px; align-items: start; }
+.editor-top.no-photo .editor-photo, .editor-top.no-photo .editor-fields { display: contents; }
+/* Title and Cuisine/Serves sit beside the square; From and the link run full width below. */
+.editor-top.no-photo .editor-fields > :nth-child(1) { grid-column: 1; grid-row: 1; }
+.editor-top.no-photo .editor-fields > :nth-child(2) { grid-column: 1; grid-row: 2; }
+.editor-top.no-photo .editor-fields > :nth-child(n+3) { grid-column: 1 / -1; }
+.editor-top.no-photo .photo-frame { grid-column: 2; grid-row: 1 / 3; width: 140px; height: 140px; aspect-ratio: auto; margin-top: 22px; cursor: pointer; flex-direction: column; gap: 6px; font-family: var(--font-label); font-size: 13px; }
+.editor-top.no-photo .photo-frame svg { width: 30px; height: 30px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round; }
+.editor-top.no-photo .photo-frame:hover, .editor-top.no-photo .photo-frame:focus-visible { border-color: var(--accent); color: var(--accent-ink); background: var(--tint-2); }
+.editor-top.no-photo .photo-buttons, .editor-top.no-photo .photo-drop-hint { display: none; }
+.editor-top.no-photo .photo-link { grid-column: 1 / -1; order: 10; }
 .editor-photo { flex: 1 1 260px; display: flex; flex-direction: column; gap: 10px; }
 .editor-fields { flex: 1 1 300px; display: flex; flex-direction: column; gap: 14px; }
 .two-up { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
@@ -98,8 +123,12 @@
   font-family: var(--font-display); font-weight: 600; font-size: 22px; line-height: 32px; color: var(--accent-ink);
 }
 
-.ing-fieldset { border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-.ing-row { display: grid; grid-template-columns: 90px 110px minmax(0, 1fr) 44px; gap: 8px; align-items: center; }
+.ing-fieldset { border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; min-width: 0; position: relative; }
+.row-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; }
+.paste-list-toggle { font-size: 15px; }
+.ing-row { align-items: start; }
+.ing-name { resize: none; overflow: hidden; line-height: 22px; padding: 10px 14px; min-height: 44px; display: block; }
+.ing-row { display: grid; grid-template-columns: 90px 110px minmax(0, 1fr) 44px; gap: 8px; }
 .ing-head { font-family: var(--font-label); font-size: 13px; color: var(--ink-soft); }
 
 .icon-btn {
@@ -109,6 +138,9 @@
 .icon-btn:hover { background: var(--hover); }
 
 .quick-add { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+.quick-add[hidden] { display: none; }
+/* Example text reads as an example, not as something already filled in. */
+.box-editor .field::placeholder { color: var(--ink-soft); opacity: .55; font-style: italic; }
 .rows-label { margin: 4px 0 0; }
 .quick-add textarea { padding: 10px 14px; line-height: 24px; resize: vertical; min-height: 72px; }
 .quick-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
@@ -143,11 +175,29 @@
 .editor-actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; border-top: 1px dashed var(--border); padding-top: 20px; }
 .editor-actions .push-right { margin-left: auto; }
 
+.back-to-list { display: none; }
+
 @media (max-width: 720px) {
   .box-index { max-width: none; }
-  /* Phones: the card list is the main thing on the page, about ten names tall. */
-  .index-list { max-height: 62vh; }
-  .ing-row { grid-template-columns: 64px 76px minmax(0, 1fr) 44px; gap: 6px; }
+  /* Phones: the list and the card are two screens. The list scrolls with the page. */
+  .box-layout[data-screen="list"] .box-editor { display: none; }
+  .box-layout[data-screen="card"] .box-index { display: none; }
+  .index-list { max-height: none; overflow: visible; }
+  .back-to-list { display: inline-flex; align-self: flex-start; font-size: 16px; min-height: 36px; margin-bottom: -10px; }
+  .fill-choice { font-size: 14px; min-height: 60px; }
+  .editor-top.no-photo { grid-template-columns: minmax(0, 1fr) 92px; gap: 10px 12px; }
+  .editor-top.no-photo .photo-frame { width: 92px; height: 92px; margin-top: 22px; font-size: 12px; }
+  .ing-row { grid-template-columns: 68px 72px minmax(0, 1fr) 36px; gap: 6px; }
+  .ing-row .field { font-size: 15px; }
   .ing-row .field { padding: 0 8px; }
+  .ing-row .ing-name { padding: 10px 8px; }
+  .ing-row .icon-btn { width: 36px; }
   .editor-actions .push-right { margin-left: 0; }
+  /* Unsaved changes: Save and Cancel stay at the bottom of the screen. */
+  .box-editor.is-dirty .editor-actions {
+    position: sticky; bottom: 0; z-index: 5; margin: 0 -20px -24px; padding: 12px 20px calc(12px + env(safe-area-inset-bottom));
+    background: var(--card); border-top: 1px solid var(--border); box-shadow: 0 -4px 12px rgba(var(--shadow-rgb), .12);
+  }
+  .box-editor.is-dirty .editor-actions [data-view], .box-editor.is-dirty .editor-actions [data-delete] { display: none; }
+  .box-editor.is-dirty .editor-actions .btn { flex: 1; justify-content: center; }
 }

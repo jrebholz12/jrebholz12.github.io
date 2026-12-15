@@ -55,14 +55,71 @@ onUser(async (user) => {
   // The box appears all at once when the cards have loaded, so nothing jumps around.
   $('[data-loading]').hidden = false;
   $('[data-signed-in]').hidden = true;
+  const startNew = new URLSearchParams(location.search).has('new'); // read before the address is tidied
   try {
     await openBox(user);
   } finally {
     $('[data-loading]').hidden = true;
     $('[data-signed-in]').hidden = false;
   }
-  // Opened to edit a card (from the Cookbook's "Edit card"): skip past the card list to the card.
-  if (current.id) requestAnimationFrame(() => form.scrollIntoView({ block: 'start' }));
+  // Opened to edit a card (from the Cookbook's "Edit card"), to start a new one, or with an empty
+  // box: show the card. Otherwise phones start on the list.
+  if (current.id || startNew || !recipes.length) showCard({ push: false });
+  else showList({ push: false });
+});
+
+// ---------- Phones: the list and the card are two screens ----------
+
+const layout = $('.box-layout');
+const narrow = matchMedia('(max-width: 720px)');
+
+/** Shows the card being edited (full screen on a phone; beside the list on a computer). */
+function showCard({ push = true } = {}) {
+  const wasList = layout.dataset.screen !== 'card';
+  layout.dataset.screen = 'card';
+  if (narrow.matches) {
+    // The phone's back gesture returns to the list.
+    if (push && wasList) history.pushState({ card: true }, '', location.href);
+    window.scrollTo(0, 0);
+  } else if (push) {
+    form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+}
+
+/** Back to the list of cards (phones). */
+function showList({ push = true } = {}) {
+  layout.dataset.screen = 'list';
+  if (!push) return;
+  const item = $(`[data-index] .index-item[data-id="${CSS.escape(current.id || '')}"]`);
+  if (item) item.scrollIntoView({ block: 'center' });
+  else window.scrollTo(0, 0);
+}
+
+async function leaveCard() {
+  if (isDirty() && !(await confirmDialog({
+    title: 'Leave without saving?',
+    text: 'You have changes on this card that aren’t saved yet.',
+    yes: 'Leave without saving',
+  }))) return false;
+  load(current.id ? recipes.find((r) => r.id === current.id) || blankRecipe() : blankRecipe());
+  return true;
+}
+
+$('[data-back]').addEventListener('click', async () => {
+  if (!(await leaveCard())) return;
+  if (history.state?.card) history.back(); // popstate shows the list
+  else showList();
+});
+
+window.addEventListener('popstate', async () => {
+  if (layout.dataset.screen !== 'card' || !narrow.matches) return;
+  if (isDirty()) {
+    history.pushState({ card: true }, '', location.href); // stay put until they decide
+    if (!(await leaveCard())) return;
+    history.back();
+    return;
+  }
+  showList();
 });
 
 async function openBox(user) {
@@ -223,8 +280,8 @@ async function switchTo(recipe) {
     text: 'You have changes on this card that aren’t saved yet.',
     yes: 'Leave without saving',
   }))) return;
+  showCard(); // first, so the list keeps its own address in the history
   load(recipe);
-  form.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 function load(recipe) {
@@ -249,6 +306,8 @@ function load(recipe) {
   fitDirections();
   // Filling in from a link is for new cards, so it can't overwrite a saved one.
   $('[data-import]').hidden = Boolean(current.id);
+  if (!importing) openFill(null);
+  showQuick(false);
   showImportMessage('');
   clearSnap();
   showMessage('');
@@ -256,8 +315,9 @@ function load(recipe) {
   $('[data-photo-link]').open = false;
   renderPhoto();
   renderIndex();
-  history.replaceState(null, '', current.id ? `?id=${encodeURIComponent(current.id)}` : location.pathname);
+  history.replaceState(history.state, '', current.id ? `?id=${encodeURIComponent(current.id)}` : location.pathname);
   savedSnapshot = snapshot();
+  updateDirty();
 }
 
 function editedText(recipe) {
@@ -287,6 +347,7 @@ form.addEventListener('input', (event) => {
 
 function renderPhoto(status = '') {
   const frame = $('[data-photo-frame]');
+  updateDirty();
   const url = safeUrl(current.photoUrl);
   $('[data-photo-remove]').hidden = !url || photoBusy;
   frame.classList.toggle('busy', photoBusy);
@@ -300,10 +361,18 @@ function renderPhoto(status = '') {
     return;
   }
   frame.classList.toggle('has-photo', !!url);
+  // No photo yet: a small "Add photo" square beside the title, which grows into the photo.
+  $('.editor-top').classList.toggle('no-photo', !url);
   if (!url) {
-    frame.textContent = 'No photo yet';
+    frame.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="M21 16l-5-5-8 8"/></svg><span>Add photo</span>';
+    frame.setAttribute('role', 'button');
+    frame.tabIndex = 0;
+    frame.setAttribute('aria-label', 'Add a photo');
     return;
   }
+  frame.removeAttribute('role');
+  frame.removeAttribute('tabindex');
+  frame.removeAttribute('aria-label');
   const img = new Image();
   img.referrerPolicy = 'no-referrer'; // some recipe sites block their pictures on other sites
   img.alt = current.title ? `Photo of ${current.title}` : 'Recipe photo';
@@ -325,6 +394,16 @@ $('[data-photo-camera]').addEventListener('click', async () => {
 });
 $('[data-photo-choose]').addEventListener('click', async () => {
   if (await requirePlus('photos')) $('[data-photo-file-input]').click();
+});
+// The empty "Add photo" square opens the same picker (phones offer the camera there too).
+const photoFrame = $('[data-photo-frame]');
+const pickFromSquare = async () => {
+  if (!$('.editor-top').classList.contains('no-photo') || photoBusy) return;
+  if (await requirePlus('photos')) $('[data-photo-file-input]').click();
+};
+photoFrame.addEventListener('click', pickFromSquare);
+photoFrame.addEventListener('keydown', (event) => {
+  if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); pickFromSquare(); }
 });
 for (const input of [$('[data-photo-camera-input]'), $('[data-photo-file-input]')]) {
   input.addEventListener('change', () => {
@@ -402,21 +481,37 @@ function discardUnsavedUploads(keep = '') {
 function renderRows() {
   const box = $('[data-ingredients]');
   box.replaceChildren(...current.ingredients.map((row, index) => rowElement(row, index)));
+  updateDirty();
 }
 
 function rowElement(row, index) {
+  const example = index === 0 && !row.name && !row.amountText && !row.unit;
   const wrap = document.createElement('div');
   wrap.className = 'ing-row';
   const make = (key, label, extra = {}) => {
-    const input = document.createElement('input');
-    input.className = 'field';
+    // The ingredient name wraps onto more lines instead of being cut off.
+    const input = document.createElement(key === 'name' ? 'textarea' : 'input');
+    input.className = key === 'name' ? 'field ing-name' : 'field';
+    if (key === 'name') {
+      input.rows = 1;
+      // Enter moves on instead of starting a new line inside the name.
+      input.addEventListener('keydown', (event) => {
+        if (event.key !== 'Enter' || event.shiftKey) return;
+        event.preventDefault();
+        const next = wrap.nextElementSibling?.querySelector('input');
+        if (next) next.focus();
+        else $('[data-add-row]').click();
+      });
+      input.addEventListener('input', () => fitName(input));
+      requestAnimationFrame(() => fitName(input));
+    }
     input.value = row[key];
     input.autocomplete = 'off';
     input.setAttribute('aria-label', `${label}, row ${index + 1}`);
     const { list, ...props } = extra;
     Object.assign(input, props);
     if (list) input.setAttribute('list', list);
-    input.addEventListener('input', () => { row[key] = input.value; });
+    input.addEventListener('input', () => { row[key] = key === 'name' ? input.value.replace(/\s*\n\s*/g, ' ') : input.value; });
     return input;
   };
   const remove = document.createElement('button');
@@ -430,15 +525,21 @@ function rowElement(row, index) {
     renderRows();
   });
   wrap.append(
-    // Example text only on the first row, so it doesn't look like real amounts.
-    make('amountText', 'Amount', { placeholder: index === 0 ? '1 1/2' : '' }),
+    // Example text only in an empty first row, so it never looks like a real amount.
+    make('amountText', 'Amount', { placeholder: example ? '1 1/2' : '' }),
     // A counted item ("3 limes") has no unit; showing "each" in grey makes that clear.
-    make('unit', 'Unit', { list: 'unit-options', placeholder: row.name ? 'each' : index === 0 ? 'cup' : '' }),
-    make('name', 'Ingredient', { placeholder: index === 0 ? 'arborio rice' : '' }),
+    make('unit', 'Unit', { list: 'unit-options', placeholder: row.name ? 'each' : example ? 'cup' : '' }),
+    make('name', 'Ingredient', { placeholder: example ? 'e.g. arborio rice' : '' }),
     remove,
   );
   return wrap;
 }
+
+function fitName(el) {
+  el.style.height = 'auto';
+  el.style.height = `${el.scrollHeight + 2}px`;
+}
+window.addEventListener('resize', () => document.querySelectorAll('.ing-name').forEach(fitName));
 
 $('[data-add-row]').addEventListener('click', () => {
   current.ingredients.push(blankRow());
@@ -453,11 +554,23 @@ function addQuickLines() {
   const filled = current.ingredients.filter((r) => r.name.trim() || r.amountText.trim() || r.unit.trim());
   current.ingredients = [...filled, ...lines.map((l) => ({ amountText: l.amountText, unit: l.unit, name: l.name }))];
   $('#r-quick').value = '';
+  showQuick(false);
   renderRows();
   showMessage(`Added ${lines.length} ingredient${lines.length === 1 ? '' : 's'}. Check they split correctly.`, 'success');
 }
 
 $('[data-quick-add]').addEventListener('click', addQuickLines);
+
+function showQuick(open) {
+  $('[data-quick]').hidden = !open;
+  $('[data-quick-toggle]').setAttribute('aria-expanded', String(open));
+  $('[data-quick-toggle]').textContent = open ? 'Hide the list box' : 'Paste a list instead';
+}
+$('[data-quick-toggle]').addEventListener('click', () => {
+  const open = $('[data-quick]').hidden;
+  showQuick(open);
+  if (open) $('#r-quick').focus();
+});
 $('#r-quick').addEventListener('keydown', (event) => {
   if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
     event.preventDefault();
@@ -540,6 +653,7 @@ function fillCard(found) {
   });
   // Not saved yet: leaving the page will ask first.
   savedSnapshot = JSON.stringify(cleanRecipe(blankRecipe()));
+  updateDirty();
   $('[data-import]').hidden = false;
 }
 
@@ -614,7 +728,26 @@ async function pickSnap() {
   $('[data-snap-input]').click();
 }
 
-$('[data-snap-add]').addEventListener('click', pickSnap);
+$('[data-snap-add]').addEventListener('click', () => { openFill(null); pickSnap(); });
+
+// "Paste a link" and "Paste a recipe" each open their own part; tapping again closes it.
+function openFill(which) {
+  const link = $('[data-fill-panel="link"]');
+  const text = $('[data-import-paste]');
+  link.hidden = which !== 'link';
+  text.open = which === 'text';
+  for (const b of document.querySelectorAll('[data-fill]')) b.setAttribute('aria-expanded', String(b.dataset.fill === which));
+  if (which === 'link') $('#r-import').focus();
+  if (which === 'text') $('#r-import-text').focus();
+}
+for (const b of document.querySelectorAll('[data-fill]')) {
+  b.addEventListener('click', () => openFill(b.getAttribute('aria-expanded') === 'true' ? null : b.dataset.fill));
+}
+// When reading a link falls back to pasting, the paste box opens: keep its button in step.
+$('[data-import-paste]').addEventListener('toggle', () => {
+  const open = $('[data-import-paste]').open;
+  $('[data-fill="text"]').setAttribute('aria-expanded', String(open));
+});
 $('[data-snap-more]').addEventListener('click', () => $('[data-snap-input]').click());
 $('[data-snap-clear]').addEventListener('click', () => { clearSnap(); showImportMessage(''); });
 $('[data-snap-input]').addEventListener('change', (event) => {
@@ -725,10 +858,14 @@ form.addEventListener('submit', async (event) => {
     await refreshList();
     // Reloading the card can show or hide parts above the Save button (the "Fill in the card" strip,
     // the new card in the list), which used to make the page jump. Keep the Save button where it was.
+    // On a phone with the Save bar pinned to the screen, nothing needs to move: the bar unpins
+    // where it is and the message at the bottom confirms the save.
+    const pinned = form.classList.contains('is-dirty') && narrow.matches;
     const anchorTop = button.getBoundingClientRect().top;
     load(recipes.find((r) => r.id === id) || { ...current, id });
-    window.scrollBy(0, button.getBoundingClientRect().top - anchorTop);
-    savedFeedback(id, isNew);
+    form.classList.remove('is-dirty');
+    if (!pinned) window.scrollBy(0, button.getBoundingClientRect().top - anchorTop);
+    savedFeedback(id, isNew, { pinned });
   } catch (error) {
     console.error(error);
     showMessage('Couldn’t save just now. Check your connection and try again.', 'error');
@@ -764,7 +901,11 @@ async function deleteCard(saved) {
     refreshTrashButton();
     if (wasOpen) {
       load(blankRecipe());
-      // Back to the top of the page: the card list and + New recipe card.
+      // Back to the card list (on a phone) or the top of the page.
+      if (narrow.matches) {
+        if (history.state?.card) history.back();
+        else showList({ push: false });
+      }
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } else {
       renderIndex();
@@ -880,6 +1021,14 @@ window.addEventListener('beforeunload', (event) => {
 function snapshot() {
   return JSON.stringify(cleanRecipe(current));
 }
+// Phones pin Save and Cancel to the bottom of the screen while there are unsaved changes.
+let dirtyCheck = 0;
+function updateDirty() {
+  cancelAnimationFrame(dirtyCheck);
+  dirtyCheck = requestAnimationFrame(() => form.classList.toggle('is-dirty', !!isDirty()));
+}
+for (const type of ['input', 'change', 'click']) form.addEventListener(type, updateDirty);
+
 function isDirty() {
   return uid && snapshot() !== savedSnapshot;
 }
@@ -900,7 +1049,7 @@ function showMessage(text, kind = '') {
 }
 
 // After a save: the button says so, the card glows in the list, and a bar offers what's next.
-function savedFeedback(id, isNew) {
+function savedFeedback(id, isNew, { pinned = false } = {}) {
   const button = $('[data-save]');
   button.textContent = '✓ Saved';
   button.classList.add('is-saved');
@@ -925,7 +1074,8 @@ function savedFeedback(id, isNew) {
     { label: 'Add to menu', run: () => addToMenu(id, title) },
     { label: 'New card', run: () => switchTo(blankRecipe()) },
   ], 8000);
-  // Keep "✓ Saved" visible just above the bar.
+  // Keep "✓ Saved" visible just above the bar (not when the Save bar was pinned on a phone).
+  if (pinned) return;
   const bar = document.querySelector('.toast');
   const gap = button.getBoundingClientRect().bottom - (bar ? bar.getBoundingClientRect().top - 12 : innerHeight);
   if (gap > 0) window.scrollBy({ top: gap, behavior: 'smooth' });
