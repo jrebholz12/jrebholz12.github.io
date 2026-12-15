@@ -92,11 +92,23 @@ onUser(async (user) => {
       base = plain(saved);
     } else {
       builtAt = Date.now();
+      const fresh = isFinished(saved);
+      // Still planning or shopping: keep check marks, "have it" marks and your own items.
+      // The last list was finished: this is a new trip, so marks start over, your own items you
+      // bought drop off and the ones you haven't bought yet carry over.
+      const previous = fresh ? (saved?.items || []).filter((i) => i.manual && i.state !== 'got') : saved?.items;
+      let items = mergeWithPrevious(buildItems(entries, overrides, [...staples]), previous);
+      if (fresh) items = items.map((i) => ({ ...i, state: i.manual ? 'need' : (staples.has(i.key) ? 'have' : 'need'), reviewed: false }));
       list = {
         signature,
         recipes: entries.map((e) => ({ title: e.recipe.title, times: e.times })),
-        items: mergeWithPrevious(buildItems(entries, overrides, [...staples]), saved?.items),
+        items,
       };
+      if (saved?.items?.length) {
+        const kept = items.filter((i) => i.manual).length;
+        rebuiltNote = ['Updated for your new menu', fresh ? 'fresh list for a new shop' : '', kept ? `kept ${kept} item${kept === 1 ? '' : 's'} you added` : '']
+          .filter(Boolean).join(' · ');
+      }
       // If saving fails (say, a weak signal), still show the list; the next change saves again.
       saveList(uid, list).then((savedNow) => { base = plain(savedNow); }).catch((error) => {
         console.error(error);
@@ -113,7 +125,19 @@ onUser(async (user) => {
   }
   render();
   watchForChanges();
+  if (rebuiltNote) toast(`${rebuiltNote}.`);
 });
+
+let rebuiltNote = '';
+
+/**
+ * A list where every recipe item to buy was checked off: the shop it was for is done. (Items you
+ * added yourself don't count, so one you didn't get to doesn't keep it open forever.)
+ */
+function isFinished(saved) {
+  const toBuy = (saved?.items || []).filter((i) => !i.manual && (i.state === 'need' || i.state === 'got'));
+  return toBuy.length > 0 && toBuy.every((i) => i.state === 'got');
+}
 
 /**
  * The menu as the Cookbook had it a moment ago (see handOffMenu in cookbook.js), so a list made
