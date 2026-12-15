@@ -571,7 +571,7 @@ const panelOpen = () => panelEl.classList.contains('open');
 function setPanel(open) {
   clearTimeout(closeTimer);
   $('[data-float-toggle]').setAttribute('aria-expanded', String(open));
-  $('[data-float-toggle-text]').textContent = open ? 'Hide' : 'See menu';
+  $('[data-float-toggle-text]').classList.toggle('is-open', open); // "See menu" fades into "Hide"
   panelEl.style.transition = '';
   panelEl.style.transform = ''; // a finger-drag hands over to the slide from where it is
   if (open) {
@@ -628,27 +628,32 @@ $('[data-float-toggle]').addEventListener('click', () => setPanel(!panelOpen()))
   panelEl.addEventListener('touchcancel', end);
 }
 
-// Swipe up on the menu bar to open the menu; it opens as soon as the swipe is clear.
+// Swipe up on the handle at the top of the menu bar to open the menu (a tap on it works too).
+// Only the handle listens, so the iPhone's swipe up from the bottom edge to leave the app
+// doesn't open the menu by accident.
 {
-  const bar = $('.float-bar');
+  const grab = $('[data-bar-grab]');
   let start = null;
-  bar.addEventListener('touchstart', (event) => {
+  grab.addEventListener('touchstart', (event) => {
     start = { x: event.touches[0].clientX, y: event.touches[0].clientY, done: false };
   }, { passive: true });
-  bar.addEventListener('touchmove', (event) => {
+  grab.addEventListener('touchmove', (event) => {
     if (!start) return;
+    event.preventDefault(); // the page stays put
     const dy = event.touches[0].clientY - start.y;
-    const dx = event.touches[0].clientX - start.x;
-    if (Math.abs(dy) > Math.abs(dx)) event.preventDefault(); // the page stays put
-    if (!start.done && dy < -24) {
+    if (!start.done && dy < -20) {
       start.done = true;
       if (!panelOpen()) setPanel(true);
-    } else if (!start.done && dy > 24 && panelOpen()) {
+    } else if (!start.done && dy > 20 && panelOpen()) {
       start.done = true;
       setPanel(false);
     }
   }, { passive: false });
-  bar.addEventListener('touchend', () => { start = null; });
+  grab.addEventListener('touchend', (event) => {
+    if (start && !start.done) { event.preventDefault(); setPanel(!panelOpen()); } // a tap
+    start = null;
+  });
+  grab.addEventListener('click', () => setPanel(!panelOpen())); // mouse
 }
 
 /** Swipe a recipe left in the menu to take it off (a short pull springs back). */
