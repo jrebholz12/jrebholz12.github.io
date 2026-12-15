@@ -5,3 +5,4 @@ Disallow: /old/
 Disallow: /v2/
 
 Sitemap: https://rebzlist.com/sitemap.xml
+Disallow: /tools/
