@@ -12,8 +12,12 @@ const UNICODE_CLASS = Object.keys(UNICODE_FRACTIONS).join('');
 
 // One number: "1", "1.5", ".5", "1/2", "1 1/2", "1½", "½".
 const NUMBER = `(?:\\d+\\s*[${UNICODE_CLASS}]|\\d+\\s+\\d+\\s*/\\s*\\d+|\\d+\\s*/\\s*\\d+|\\d*\\.\\d+|\\d+|[${UNICODE_CLASS}])`;
-// An amount: a number, or a range of two ("2-3", "2 to 3").
-const AMOUNT = new RegExp(`^(${NUMBER})(?:\\s*(?:-|–|—|to)\\s*(${NUMBER}))?`, 'i');
+// An amount: a number, or a range of two ("2-3", "2 to 3", "2 or 3").
+const AMOUNT = new RegExp(`^(${NUMBER})(?:\\s*(?:-|–|—|to|or)\\s*(${NUMBER}))?`, 'i');
+
+// Spelled-out amounts at the start of a line: "One 3-pound chuck roast", "Two cans …".
+const WORD_NUMBERS = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, dozen: 12 }; // not "half": half and half is a dairy item
+const WORD_AMOUNT = new RegExp(`^(${Object.keys(WORD_NUMBERS).join('|')})\\b\\s+(?=\\S)`, 'i');
 
 function numberValue(text) {
   const t = text.replace(/\s+/g, ' ').trim();
@@ -75,9 +79,14 @@ export function parseIngredientLine(line) {
   let amountText = '';
   let amount = null;
   const m = rest.match(AMOUNT);
+  const word = m ? null : rest.match(WORD_AMOUNT);
   if (m) {
     ({ amount, amountText } = parseAmount(m[0]));
     rest = rest.slice(m[0].length).trim();
+  } else if (word) {
+    amount = WORD_NUMBERS[word[1].toLowerCase()];
+    amountText = formatAmount(amount);
+    rest = rest.slice(word[0].length).trim().replace(/^of\s+/i, '');
   }
 
   // A size in brackets right after the amount: "1 (15 oz) can ..."
