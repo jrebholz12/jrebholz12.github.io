@@ -71,7 +71,8 @@
 
 /* "Have it" on each item: computers only (a mouse); phones swipe left instead. */
 .pill.have-btn { display: none; }
-@media (hover: hover) and (pointer: fine) and (min-width: 721px) {
+/* A mouse on a computer-sized screen, or any wide screen (touchscreen laptops report touch). */
+@media (hover: hover) and (pointer: fine) and (min-width: 721px), (min-width: 1000px) {
   .pill.have-btn { display: inline-flex; }
   .item.got .have-btn { visibility: hidden; } /* already in the cart */
 }
