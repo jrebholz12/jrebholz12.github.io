@@ -5,6 +5,9 @@
 //   node accounts.mjs delete EMAIL EMAIL…  removes those accounts and everything they left behind
 //   node accounts.mjs inventory            maps what's stored in Firestore and Storage and flags
 //                                          anything the app no longer uses; changes nothing
+//   node accounts.mjs cleanup [--yes]      removes the old site's leftovers and account folders with
+//                                          no sign-in; without --yes it only shows what it would do,
+//                                          and with --yes it saves a copy of everything first
 //
 // For each account deleted: the sign-in, its recipe box (users/{uid} and everything under it),
 // its photos, its sign-up record, Plus record, family invites, sent recipes and share links,
@@ -120,6 +123,63 @@ async function inventory() {
   console.log('\nKey: ✓ in use   ~ left over from the old site   ? not used. Nothing was changed.');
 }
 
+// ---------- Removing leftovers (only with --yes; a copy of everything is saved first) ----------
+
+async function cleanup(apply) {
+  const authUids = new Set((await allUsers()).map((u) => u.uid));
+  // Anything that still points at an account keeps that account's folder safe.
+  const pointedAt = new Set();
+  for (const h of (await db.collection('households').get()).docs) { pointedAt.add(h.id); for (const m of h.get('members') || []) pointedAt.add(m); }
+  for (const c of ['admins', 'entitlements', 'signups']) for (const d of (await db.collection(c).get()).docs) pointedAt.add(d.id);
+  for (const [c, f] of [['familyInvites', 'ownerUid'], ['sharedRecipes', 'fromUid'], ['publicRecipes', 'ownerUid']]) for (const d of (await db.collection(c).get()).docs) pointedAt.add(d.get(f));
+  const [files] = await bucket.getFiles({ prefix: 'users/' });
+  const hasPhotos = new Set(files.map((f) => f.name.split('/')[1]));
+
+  const plan = [];   // { label, ref | folder }
+  const kept = [];
+  for (const ref of await db.collection('users').listDocuments()) {
+    const uid = ref.id;
+    if (!authUids.has(uid)) {
+      if (pointedAt.has(uid) || hasPhotos.has(uid)) kept.push(`users/${uid}: no sign-in, but something still points to it; left alone`);
+      else plan.push({ label: `users/${uid} (no sign-in behind it) and everything in it`, folder: ref });
+      continue;
+    }
+    const categories = ref.collection('data').doc('ingredientCategoryList');
+    if ((await categories.get()).exists) plan.push({ label: `users/${uid}/data/ingredientCategoryList (old site's ingredient categories)`, ref: categories });
+    const oldList = ref.collection('data').doc('recipeList');
+    if ((await oldList.get()).exists) {
+      const profile = await ref.get();
+      if (profile.exists && profile.get('v2CopiedAt')) plan.push({ label: `users/${uid}/data/recipeList (old site's recipes, already copied into cards)`, ref: oldList });
+      else kept.push(`users/${uid}/data/recipeList: not copied into cards yet; left alone`);
+    }
+  }
+
+  for (const line of kept) console.log(`  · ${line}`);
+  if (!plan.length) { console.log('Nothing to remove.'); return; }
+  console.log(`${apply ? 'Removing' : 'Would remove'} ${plan.length}:`);
+  for (const item of plan) console.log(`  - ${item.label}`);
+  if (!apply) { console.log('\nNothing was changed. Run again with --yes to remove these (a copy is saved first).'); return; }
+
+  // Save a copy of every document about to go, so anything could be put back by hand.
+  const copy = {};
+  const grab = async (docRef) => {
+    const snap = await docRef.get();
+    if (snap.exists) copy[docRef.path] = snap.data();
+    for (const sub of await docRef.listCollections()) for (const d of await sub.listDocuments()) await grab(d);
+  };
+  for (const item of plan) await grab(item.ref || item.folder);
+  const { writeFileSync } = await import('node:fs');
+  const file = `rebzlist-cleanup-copy-${new Date().toISOString().slice(0, 10)}.json`;
+  writeFileSync(file, JSON.stringify(copy, null, 1));
+  console.log(`\nSaved a copy of ${Object.keys(copy).length} documents to ~/rebz/${file}`);
+
+  for (const item of plan) {
+    if (item.ref) await item.ref.delete();
+    else await db.recursiveDelete(item.folder);
+  }
+  console.log('Done.');
+}
+
 // Runs last, so everything above is defined first.
 if (command === 'list') {
   const users = await allUsers();
@@ -165,6 +225,8 @@ if (command === 'list') {
   }
 } else if (command === 'inventory') {
   await inventory();
+} else if (command === 'cleanup') {
+  await cleanup(args.includes('--yes'));
 } else {
-  console.log('Use:  node accounts.mjs list | inventory | delete email1 email2 …');
+  console.log('Use:  node accounts.mjs list | inventory | cleanup [--yes] | delete email1 email2 …');
 }

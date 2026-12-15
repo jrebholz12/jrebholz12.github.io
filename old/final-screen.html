@@ -1,130 +1,14 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-  <title>List</title>
-  <link rel="icon" href="icons/rebzlistlogo2.ico">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Kristi&display=swap" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=Homemade+Apple&family=Mooli&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles/header.css">
-  <link rel="stylesheet" href="styles/general.css">
-  <link rel="stylesheet" href="styles/header.css">
-  <link rel="stylesheet" href="styles/main.css">
-  <link rel="stylesheet" href="styles/add-recipe.css">
-  <link rel="stylesheet" href="styles/final-screen.css">
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<meta http-equiv="refresh" content="0; url=/app/">
+<link rel="canonical" href="https://rebzlist.com/app/">
+<title>RebzList has moved</title>
 </head>
 <body>
-  <header class="header-container-desktop">
-    <div class="header-title"></div>
-    <div class="family-container">
-      <div id="familyName" class="family-name"></div>
-      <div class="cookbook-name">Family CookBook</div>
-    </div>
-    <div class="right-menu-container">
-      <a id="homeTab" href="index.html" class="right-menu-item">
-        <div class="header-text">Home</div>
-      </a>
-      <a id="recipeBoxTab" href="add-recipe.html" class="right-menu-item">
-        <div class="header-text">Recipe Box</div>
-      </a>
-      <a id="cookBookTab" href="browse-recipes.html" class="right-menu-item">
-        <div class="header-text">CookBook</div>
-      </a>
-      <a id="listTab" href="final-screen.html" class="right-menu-item">
-        <div class="header-text">List</div>
-      </a>
-    </div>
-  </header>
-<div id="fullPage">
-  <div class="top-container">
-    <div class="SLAndButtons">
-      <div class="SL-title">Shopping List</div>
-    <div id="windowPrint" class="action-button">Print</div>
-    </div>
-    
-    <div id="shoppingListTitles" class="recipe-names-container"></div>
-  </div>
-  
-  
-  <div id="shoppingListContainer" class="shopping-list-container">
-
-    <div class="category-list-inner">
-      <div id="produceList" class="category-list">
-        <div id="produceListTitle" class="category-title">Produce</div>
-        <div id="plusContainer-produce" class="plus-container">
-          <div id="otherPlusButton-produce" class="plus-other-items">+</div>
-          <div class="other-and-minus">
-            <input id="otherInputBar-produce" class="input-other-items" placeholder="Other item..">
-            <div id="otherMinusButton-produce" class="minus-other-items">x</div>
-          </div>
-        </div>
-      </div>
-      <div id="meatList" class="category-list">
-        <div id="meatListTitle" class="category-title">Meat</div>
-        <div id="plusContainer-meat" class="plus-container">
-          <div id="otherPlusButton-meat" class="plus-other-items">+</div>
-          <div class="other-and-minus">
-            <input id="otherInputBar-meat" class="input-other-items" placeholder="Other item..">
-            <div id="otherMinusButton-meat" class="minus-other-items">x</div>
-          </div>
-        </div>
-      </div>
-    </div>
-    
-    <div class="category-list-inner">
-      <div id="pantryList" class="category-list">
-        <div id="pantryListTitle" class="category-title">Pantry</div>
-        <div id="plusContainer-pantry" class="plus-container">
-          <div id="otherPlusButton-pantry" class="plus-other-items">+</div>
-          <div class="other-and-minus">
-            <input id="otherInputBar-pantry" class="input-other-items" placeholder="Other item..">
-            <div id="otherMinusButton-pantry" class="minus-other-items">x</div>
-          </div>
-        </div>
-      </div>
-      <div id="bakingList" class="category-list">
-        <div id="bakingListTitle" class="category-title">Baking/Spices</div>
-        <div id="plusContainer-baking" class="plus-container">
-          <div id="otherPlusButton-baking" class="plus-other-items">+</div>
-          <div class="other-and-minus">
-            <input id="otherInputBar-baking" class="input-other-items" placeholder="Other item..">
-            <div id="otherMinusButton-baking" class="minus-other-items">x</div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <div class="category-list-inner">
-      <div id="dairyList" class="category-list">
-        <div id="dairyListTitle" class="category-title">Dairy</div>
-        <div id="plusContainer-dairy" class="plus-container">
-          <div id="otherPlusButton-dairy" class="plus-other-items">+</div>
-          <div class="other-and-minus">
-            <input id="otherInputBar-dairy" class="input-other-items" placeholder="Other item..">
-            <div id="otherMinusButton-dairy" class="minus-other-items">x</div>
-          </div>
-        </div>
-      </div>
-      <div id="otherList" class="category-list">
-        <div id="otherListTitle" class="category-title">Other</div>
-        <div id="plusContainer-other" class="plus-container">
-          <div id="otherPlusButton-other" class="plus-other-items">+</div>
-          <div class="other-and-minus">
-            <input id="otherInputBar-other" class="input-other-items" placeholder="Other item..">
-            <div id="otherMinusButton-other" class="minus-other-items">x</div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-</div>
-  
-  <script type="module" src="scripts/final-screen.js"></script>
- 
-
+<p>The old RebzList has been replaced. <a href="/app/">Open your recipe box</a>.</p>
+<script>location.replace('/app/');</script>
 </body>
 </html>
