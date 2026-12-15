@@ -892,7 +892,14 @@ form.addEventListener('submit', async (event) => {
 });
 
 $('[data-cancel]').addEventListener('click', async () => {
-  if (!isDirty()) return;
+  // Nothing changed: Cancel goes back to the list of cards, like "‹ All cards".
+  if (!isDirty()) {
+    if (narrow.matches) {
+      if (history.state?.card) history.back();
+      else showList();
+    }
+    return;
+  }
   if (!(await confirmDialog({ title: 'Undo your changes?', text: 'This card goes back to how it was last saved.', yes: 'Undo changes' }))) return;
   load(current.id ? recipes.find((r) => r.id === current.id) : blankRecipe());
 });
