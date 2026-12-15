@@ -26,6 +26,7 @@ const EDIT_ICON =
 let uid = null;
 let list = null;           // { items, recipes, signature }
 let base = null;           // the list as this phone last saw it saved (to merge with other phones)
+let builtAt = 0;           // when this page built a new list from a changed menu
 const plain = (l) => l && structuredClone({ signature: l.signature, recipes: l.recipes || [], items: l.items || [] });
 
 /**
@@ -90,6 +91,7 @@ onUser(async (user) => {
       list = plain(saved);
       base = plain(saved);
     } else {
+      builtAt = Date.now();
       list = {
         signature,
         recipes: entries.map((e) => ({ title: e.recipe.title, times: e.times })),
@@ -147,6 +149,10 @@ function watchForChanges() {
 
 function applyRemote(remote) {
   waitingChange = null;
+  // A list for a different menu that's older than the one just built here is this browser's
+  // saved copy of the old list (it arrives first), not a change from another phone: skip it.
+  const remoteTime = remote.updatedAt?.toMillis?.() ?? 0;
+  if (remote.signature !== list.signature && builtAt && remoteTime < builtAt) return;
   // Keep anything changed here that hasn't saved yet; take everything else from the other phone.
   adopt(base ? mergeLists(base, list, remote) : plain(remote));
   base = plain(remote);
