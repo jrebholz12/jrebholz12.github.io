@@ -283,6 +283,27 @@ function render() {
 }
 
 let doneDismissed = false;
+let resortTimer = 0;
+
+/** Redraws the list with items gliding from where they were to where they now belong. */
+function glideRender() {
+  const before = new Map([...document.querySelectorAll('.sections .swipe-slot[data-id]')]
+    .map((el) => [el.dataset.id, el.getBoundingClientRect().top]));
+  render();
+  for (const el of document.querySelectorAll('.sections .swipe-slot[data-id]')) {
+    const was = before.get(el.dataset.id);
+    if (was == null) continue;
+    const dy = was - el.getBoundingClientRect().top;
+    if (Math.abs(dy) < 1) continue;
+    el.style.transition = 'none';
+    el.style.transform = `translateY(${dy}px)`;
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      el.style.transition = 'transform .35s cubic-bezier(.2, .8, .2, 1)';
+      el.style.transform = '';
+    }));
+    el.addEventListener('transitionend', () => { el.style.transition = ''; }, { once: true });
+  }
+}
 let wasLeft = 0;          // how many were left at the last redraw
 let checkedHere = false;  // the redraw comes from a check-off on this phone
 
@@ -383,7 +404,16 @@ function itemElement(item) {
   const box = document.createElement('input');
   box.type = 'checkbox';
   box.checked = item.state === 'got';
-  box.addEventListener('change', () => update(item, { state: box.checked ? 'got' : 'need' }));
+  // Checking shows on the spot (it fades), then a moment later the list re-sorts with a glide.
+  box.addEventListener('change', () => {
+    item.state = box.checked ? 'got' : 'need';
+    if (box.checked) checkedHere = true;
+    row.classList.toggle('checking', box.checked); // fades now; moves when the list re-sorts
+    row.classList.toggle('unchecking', !box.checked);
+    queueSave();
+    clearTimeout(resortTimer);
+    resortTimer = setTimeout(glideRender, 320);
+  });
   const main = document.createElement('span');
   main.className = 'item-main';
   main.append(itemText(item));
@@ -474,6 +504,7 @@ function haveElement(item) {
 function swipeable(row, item, to) {
   const slot = document.createElement('div');
   slot.className = 'swipe-slot';
+  slot.dataset.id = item.id;
   const under = document.createElement('div');
   under.className = `swipe-under to-${to}`;
   under.setAttribute('aria-hidden', 'true');
@@ -782,9 +813,11 @@ function queueSave() {
       const sent = plain(list);
       const savedNow = await saveList(uid, sent, base);
       // The saved list may include check-offs from another phone; keep any change made here since.
+      const shown = JSON.stringify(list.items);
       adopt(mergeLists(sent, list, savedNow));
       base = plain(savedNow);
-      if (!busyEditing()) render();
+      // Redraw only if another phone changed something (a redraw would cut short a gliding item).
+      if (JSON.stringify(list.items) !== shown && !busyEditing()) render();
       $('[data-save-status]').textContent = 'Saved to your account.';
     } catch (error) {
       console.error(error);

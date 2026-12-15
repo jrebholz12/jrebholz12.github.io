@@ -74,7 +74,11 @@
 /* The whole line checks the item off. */
 .item-check { flex: 1; min-width: 0; display: flex; align-items: flex-start; gap: 12px; padding: 6px 0; min-height: 40px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .item-check input { flex-shrink: 0; width: 22px; height: 22px; margin: 1px 0 0; accent-color: var(--accent); cursor: pointer; }
-.item.got > * { opacity: .7; } /* the row itself stays solid, so nothing shows through from behind */
+.item > * { transition: opacity .3s ease; }
+.item.got > *, .item.checking > * { opacity: .7; }
+.item.checking .item-text { text-decoration: line-through; color: var(--done); }
+.item.got.unchecking > * { opacity: 1; }
+.item.got.unchecking .item-text { text-decoration: none; color: inherit; } /* the row itself stays solid, so nothing shows through from behind */
 
 /* "Have it" on each item: computers only (a mouse); phones swipe left instead. */
 .pill.have-btn { display: none; }
@@ -106,6 +110,7 @@
 .item.got .item-from { display: none; }
 .from-link { color: inherit; text-decoration: underline dotted; text-underline-offset: 3px; padding: 4px 0; } /* inline, so a comma stays with its recipe name */
 .from-link:hover { color: var(--accent-ink); }
+.item-text { transition: color .3s ease; }
 .item.got .item-text { text-decoration: line-through; color: var(--done); }
 
 .pill {
