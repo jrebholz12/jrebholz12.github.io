@@ -76,6 +76,7 @@
 .import-msg.success { color: var(--success, #3E6B3A); }
 .import-paste summary { display: none; } /* opened by its "Paste a recipe" button */
 .import-paste[open] { display: flex; flex-direction: column; gap: 8px; }
+.import-paste .hint { display: block; margin: 4px 0 14px; line-height: 1.5; }
 .import-paste textarea { min-height: 140px; resize: vertical; line-height: 24px; padding: 10px 14px; }
 .import-paste .btn { align-self: flex-start; }
 

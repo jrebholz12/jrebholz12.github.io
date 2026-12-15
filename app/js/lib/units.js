@@ -41,6 +41,7 @@ const UNITS = [
   { key: 'stick', kind: 'piece', plural: 'sticks', aliases: ['sticks'] },
   { key: 'pinch', kind: 'piece', plural: 'pinches', aliases: ['pinches'] },
   { key: 'dash', kind: 'piece', plural: 'dashes', aliases: ['dashes'] },
+  { key: 'recipe', kind: 'piece', plural: 'recipes', aliases: ['recipes', 'batch', 'batches'] },
 ];
 
 // Words that mean "no unit, just a count", e.g. the old site's "ea".

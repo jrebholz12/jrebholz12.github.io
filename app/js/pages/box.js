@@ -29,6 +29,7 @@ let current = blankRecipe(); // the card in the editor
 let savedSnapshot = JSON.stringify(cleanRecipe(current)); // what `current` looked like when last loaded or saved (blank at first, so nothing counts as unsaved before the box loads)
 let unsavedUploads = new Set(); // photos uploaded for the open card but not saved with it yet
 let photoBusy = false;
+let needsReview = false; // the card was filled in from a photo, a link or pasted text and not checked yet
 let inFamily = false; // several people share this box: show who added and edited cards
 let keepPhotos = new Set(); // photos also showing in someone else's box (sent to them), never deleted
 
@@ -286,6 +287,7 @@ async function switchTo(recipe) {
 
 function load(recipe) {
   discardUnsavedUploads();
+  needsReview = false;
   current = structuredClone({
     ...blankRecipe(),
     ...recipe,
@@ -654,6 +656,7 @@ function fillCard(found) {
   // Not saved yet: leaving the page will ask first.
   savedSnapshot = JSON.stringify(cleanRecipe(blankRecipe()));
   updateDirty();
+  needsReview = true; // asked to look it over once before saving
   $('[data-import]').hidden = false;
 }
 
@@ -831,6 +834,20 @@ form.addEventListener('submit', async (event) => {
     showMessage('Your box is full on the Free plan (25 cards). Upgrade to Plus for unlimited cards; nothing you’ve saved is affected.', 'error');
     openUpgrade('recipes');
     return;
+  }
+  // Filled in by RebzList: one gentle check before it's saved.
+  if (needsReview) {
+    const ok = await confirmDialog({
+      title: 'Did you look it over?',
+      text: 'Cards filled in from a photo or a website can have mistakes, especially in the amounts and units. Check the ingredients and steps, then save.',
+      yes: 'It looks right, save',
+      no: 'Keep checking',
+    });
+    if (!ok) {
+      $('[data-ingredients]').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      return;
+    }
+    needsReview = false;
   }
   const button = $('[data-save]');
   button.disabled = true;
@@ -1120,11 +1137,12 @@ function toast(text, actions = null, ms = null) {
   toastTimer = setTimeout(() => el.remove(), ms ?? (list.length ? 10000 : 5000));
 }
 
-function confirmDialog({ title, text, yes }) {
+function confirmDialog({ title, text, yes, no = 'Cancel' }) {
   const dialog = $('[data-confirm]');
   $('[data-confirm-title]').textContent = title;
   $('[data-confirm-text]').textContent = text;
   $('[data-confirm-yes]').textContent = yes;
+  $('[data-confirm-no]').textContent = no;
   return new Promise((resolve) => {
     const finish = (answer) => {
       dialog.close();

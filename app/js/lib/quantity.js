@@ -101,6 +101,15 @@ export function parseIngredientLine(line) {
     rest = rest.slice(paren[0].length);
   }
 
+  // Other measures after a slash: "cup/1½ sticks/170 grams butter" reads as cup of
+  // "butter (1½ sticks, 170 grams)".
+  let alsoMeasured = '';
+  const slashed = amountText && rest.match(/^([a-zA-Z.]+)((?:\s*\/\s*[\d¼½¾⅓⅔⅛⅜⅝⅞.\-\s]+\s*[a-zA-Z.]+)+)\s+(.+)$/);
+  if (slashed) {
+    alsoMeasured = slashed[2].split('/').map((x) => x.trim()).filter(Boolean).join(', ');
+    rest = `${slashed[1]} ${slashed[3]}`;
+  }
+
   // The unit: try two words first ("fl oz", "fluid ounces"), then one.
   let unit = '';
   if (amountText) {
@@ -117,7 +126,8 @@ export function parseIngredientLine(line) {
     if (unit) rest = rest.replace(/^of\s+/i, '');
   }
 
-  const name = (size ? `${rest} (${size})` : rest).trim();
+  const notes = [size, alsoMeasured].filter(Boolean).join(', ');
+  const name = (notes ? `${rest} (${notes})` : rest).trim();
   return { amountText, amount, unit, name };
 }
 
