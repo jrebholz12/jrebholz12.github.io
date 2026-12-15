@@ -9,6 +9,7 @@ import { openUpgrade } from '../ui/upgrade.js';
 import { sendRecipe, looksLikeEmail, normalEmail } from '../data/sharing.js';
 import { shareRecipe, unshareRecipe, shareLink, getSharedRecipe, saveSharedRecipe } from '../data/publicRecipes.js';
 import { getMade, madeLabel } from '../data/made.js';
+import { getRatings, setRating, ratingFor } from '../data/ratings.js';
 import { getRecipe, safeUrl } from '../data/recipes.js';
 import { getMenu, saveMenu } from '../data/menu.js';
 import { samplePhotoFor } from '../data/samples.js';
@@ -43,6 +44,7 @@ let recipe = null;
 let menu = [];
 let inFamily = false;     // several people share this box: show who added the card
 let made = {};             // how often each recipe has been made (on a grocery list)
+let ratings = {};          // everyone's stars: { recipeId: { uid: 1-5 } }
 let sharedPage = null;     // the shared copy, when opened from a link
 let saveAfterSignIn = false;
 
@@ -58,7 +60,7 @@ onUser(async (signedIn) => {
   if (!user) return showMessage('Recipe card', 'Sign in to see this recipe.', true);
   if (!id) return showMessage('No recipe picked', 'Go back to the cookbook and choose a recipe.');
   try {
-    [recipe, menu, made] = await Promise.all([getRecipe(uid, id), getMenu(uid), getMade(uid).catch(() => ({}))]);
+    [recipe, menu, made, ratings] = await Promise.all([getRecipe(uid, id), getMenu(uid), getMade(uid).catch(() => ({})), getRatings(uid).catch(() => ({}))]);
   } catch (error) {
     console.error(error);
     return showMessage('Couldn’t open this recipe', 'Check your connection and reload the page.');
@@ -164,6 +166,7 @@ function render() {
 
   renderAmounts();
   if (!sharedPage) renderMenuControl();
+  renderRating();
 }
 
 function renderAmounts() {
@@ -198,6 +201,55 @@ window.addEventListener('afterprint', () => {
 });
 
 // ---------- Menu ----------
+
+// ---------- Stars: tap to rate 1 to 5, tap your rating again to clear it ----------
+
+function renderRating() {
+  const box = $('[data-rating]');
+  box.hidden = !!sharedPage || !user;
+  if (box.hidden) return;
+  const { avg, count, mine } = ratingFor(ratings, recipe.id, user.uid);
+  const stars = document.createElement('div');
+  stars.className = 'stars';
+  stars.setAttribute('role', 'group');
+  stars.setAttribute('aria-label', inFamily ? 'Your rating' : 'Rating');
+  for (let n = 1; n <= 5; n += 1) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'star';
+    b.textContent = n <= mine ? '★' : '☆';
+    b.classList.toggle('on', n <= mine);
+    b.setAttribute('aria-pressed', String(n === mine));
+    b.setAttribute('aria-label', `${n} star${n === 1 ? '' : 's'}`);
+    b.addEventListener('click', () => rate(n === mine ? 0 : n));
+    stars.append(b);
+  }
+  const note = document.createElement('span');
+  note.className = 'rating-note';
+  if (inFamily && count > (mine ? 1 : 0)) { // someone else in the family has rated it
+    const shown = Math.round(avg * 10) / 10;
+    note.textContent = `${mine ? 'Your stars' : 'Tap to rate'} · family ${Number.isInteger(shown) ? shown : shown.toFixed(1)}★ from ${count} ${count === 1 ? 'person' : 'people'}`;
+  } else {
+    note.textContent = mine ? 'Tap your stars again to clear' : 'Tap to rate';
+  }
+  box.replaceChildren(stars, note);
+}
+
+async function rate(stars) {
+  const before = ratings[recipe.id]?.[user.uid] || 0;
+  ratings = { ...ratings, [recipe.id]: { ...(ratings[recipe.id] || {}), [user.uid]: stars } };
+  if (!stars) delete ratings[recipe.id][user.uid];
+  renderRating();
+  try { sessionStorage.setItem('rebzlist.ratingChanged', '1'); } catch { /* ignore */ } // the Cookbook reloads its stars
+  try {
+    await setRating(uid, recipe.id, user.uid, stars);
+  } catch (error) {
+    console.error(error);
+    ratings[recipe.id][user.uid] = before;
+    if (!before) delete ratings[recipe.id][user.uid];
+    renderRating();
+  }
+}
 
 function renderMenuControl() {
   const box = $('[data-menu-control]');

@@ -42,13 +42,14 @@ function build() {
  * Opens the quick look for a recipe.
  * options.fullCardHref: where "Open full card" goes (default recipe.html?id=…)
  * options.extra(box, recipe): fills in extra buttons; called again by refreshQuickLook
+ * options.stars: the family's rating, such as "★4.5" (the Cookbook passes it)
  */
 export function openQuickLook(recipe, options = {}) {
   if (!dialog) build();
   shown = { recipe, options };
   const $ = (sel) => dialog.querySelector(sel);
   $('[data-quick-title]').textContent = recipe.title || 'Recipe';
-  $('[data-quick-meta]').textContent = [recipe.cuisine, recipe.servings ? `Serves ${recipe.servings}` : '', recipe.source ? `From ${recipe.source}` : '']
+  $('[data-quick-meta]').textContent = [options.stars || '', recipe.cuisine, recipe.servings ? `Serves ${recipe.servings}` : '', recipe.source ? `From ${recipe.source}` : '']
     .filter(Boolean).join(' · ');
   const photo = $('[data-quick-photo]');
   const url = safeUrl(samplePhotoFor(recipe));

@@ -13,6 +13,7 @@ import { canInstall, install, onInstallChange } from '../ui/install.js';
 import { samplePhotoFor } from '../data/samples.js';
 import { openQuickLook, quickLookRecipe, refreshQuickLook } from '../ui/quickLook.js';
 import { getMade } from '../data/made.js';
+import { getRatings, ratingFor, starLabel } from '../data/ratings.js';
 
 initHeader();
 
@@ -23,6 +24,7 @@ const VIEW_KEY = 'rebzlist.cookbookView';
 let uid = null;
 let recipes = [];
 let made = {};          // recipe id → { n, last }: how often it's been on a grocery list
+let ratings = {};       // recipe id → { uid: 1-5 }: everyone's stars
 let menu = [];            // [{ recipeId, times }]
 let shuffleOrder = new Map(); // recipe id → random rank, fixed until the next shuffle
 let cuisine = '';         // '' means all
@@ -76,7 +78,7 @@ onUser(async (user) => {
 
 async function loadCookbook() {
   try {
-    [recipes, menu, made] = await Promise.all([listRecipes(uid), getMenu(uid), getMade(uid).catch(() => ({}))]);
+    [recipes, menu, made, ratings] = await Promise.all([listRecipes(uid), getMenu(uid), getMade(uid).catch(() => ({})), getRatings(uid).catch(() => ({}))]);
   } catch (error) {
     console.error(error);
     $('[data-grid-note]').textContent = 'Your recipes couldn’t be loaded. Check your connection and reload.';
@@ -134,11 +136,12 @@ function applyMenu(latest) {
 // the page as it was left; read the menu again so it's up to date.
 window.addEventListener('pageshow', (event) => {
   if (!event.persisted || !uid) return;
-  // The menu was changed on a recipe card: this frozen copy may not know, so load the page fresh.
+  // The menu or a rating was changed on a recipe card: this frozen copy may not know, so load the page fresh.
   let changed = false;
   try {
-    changed = !!sessionStorage.getItem('rebzlist.menuChanged');
+    changed = !!(sessionStorage.getItem('rebzlist.menuChanged') || sessionStorage.getItem('rebzlist.ratingChanged'));
     sessionStorage.removeItem('rebzlist.menuChanged');
+    sessionStorage.removeItem('rebzlist.ratingChanged');
   } catch { /* ignore */ }
   if (changed) return location.reload();
   watchMenuChanges();
@@ -238,6 +241,7 @@ function sorted(list) {
   const time = (r) => r.createdAt?.toMillis?.() ?? 0;
   const count = (r) => made[r.id]?.n || 0;
   const lastMade = (r) => made[r.id]?.last?.getTime?.() ?? 0;
+  const stars = (r) => ratingFor(ratings, r.id).avg;
   const az = (a, b) => a.title.localeCompare(b.title, undefined, { sensitivity: 'base' });
   const by = {
     shuffle: (a, b) => (shuffleOrder.get(a.id) ?? 0) - (shuffleOrder.get(b.id) ?? 0),
@@ -249,6 +253,8 @@ function sorted(list) {
     most: (a, b) => (count(b) - count(a)) || (lastMade(b) - lastMade(a)) || az(a, b),
     // Longest since it was made first (never-made cards first of all), then A to Z.
     stale: (a, b) => (lastMade(a) - lastMade(b)) || az(a, b),
+    // Highest family average first (unrated cards last), then the most ratings, then A to Z.
+    rated: (a, b) => (stars(b) - stars(a)) || (ratingFor(ratings, b.id).count - ratingFor(ratings, a.id).count) || az(a, b),
     cuisine: (a, b) =>
       (!a.cuisine - !b.cuisine) ||
       a.cuisine.localeCompare(b.cuisine, undefined, { sensitivity: 'base' }) ||
@@ -326,6 +332,7 @@ function cardElement(recipe) {
   const meta = document.createElement('p');
   meta.className = 'recipe-meta';
   meta.textContent = [
+    starLabel(ratingFor(ratings, recipe.id)),
     recipe.sample ? 'Sample' : '',
     recipe.cuisine,
     recipe.servings ? `serves ${recipe.servings}` : '',
@@ -344,7 +351,7 @@ function cardElement(recipe) {
 // ---------- Quick look: tap a card for the basics, without leaving your spot ----------
 
 function quickLook(recipe) {
-  openQuickLook(recipe, { extra: (box, r) => renderActions(box, r) });
+  openQuickLook(recipe, { extra: (box, r) => renderActions(box, r), stars: starLabel(ratingFor(ratings, recipe.id)) });
 }
 
 // A plain tap on a card's photo or title opens the quick look. Ctrl/Cmd-click, a middle click or
