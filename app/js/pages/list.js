@@ -232,9 +232,17 @@ function render() {
   $('[data-progress-words]').textContent = left ? `${left} of ${toBuy.length} left to get` : `All ${toBuy.length} in the cart`;
   $('[data-progress-bar]').style.width = `${toBuy.length ? ((toBuy.length - left) / toBuy.length) * 100 : 0}%`;
 
+  $('[data-next-item]').hidden = !left;
+
   // The finish line
   const allDone = toBuy.length > 0 && left === 0 && !doneDismissed;
   $('[data-all-done]').hidden = !allDone;
+  // Checking off the last item here scrolls up to "All done!".
+  if (allDone && checkedHere && wasLeft > 0) {
+    requestAnimationFrame(() => $('[data-all-done]').scrollIntoView({ behavior: 'smooth', block: 'center' }));
+  }
+  wasLeft = left;
+  checkedHere = false;
   $('[data-all-done-text]').textContent = `${toBuy.length} item${toBuy.length === 1 ? '' : 's'}${names.length ? ` for ${names.length === 1 ? names[0] : `${names.length} recipes`}` : ''}. Happy cooking!`;
   if (!toBuy.length) {
     const p = document.createElement('p');
@@ -275,6 +283,20 @@ function render() {
 }
 
 let doneDismissed = false;
+let wasLeft = 0;          // how many were left at the last redraw
+let checkedHere = false;  // the redraw comes from a check-off on this phone
+
+// "Next item ↓": the first thing still to get, in store order, just below the progress line.
+$('[data-next-item]').addEventListener('click', () => {
+  const next = [...document.querySelectorAll('.sections .item:not(.got)')][0];
+  if (!next) return;
+  // Unchecked items sit at the top of their section, so show the aisle's name with it.
+  (next.closest('.section')?.querySelector('h3') || next).scrollIntoView({ behavior: 'smooth', block: 'start' });
+  const slot = next.closest('.swipe-slot') || next;
+  slot.classList.remove('next-glow');
+  void slot.offsetWidth; // restart the glow
+  slot.classList.add('next-glow');
+});
 $('[data-all-done-keep]').addEventListener('click', () => { doneDismissed = true; render(); });
 
 // "+ Add an item" opens the little form; it stays open for adding several.
@@ -532,6 +554,7 @@ function renameItem(item, text) {
 // ---------- Changes ----------
 
 function update(item, changes) {
+  if (changes.state === 'got') checkedHere = true;
   Object.assign(item, changes);
   render();
   queueSave();

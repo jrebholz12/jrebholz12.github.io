@@ -27,7 +27,14 @@
   background: var(--card); border-bottom: 1px solid var(--divider);
 }
 .list-progress[hidden] { display: none; }
-.progress-words { margin: 0 0 6px; font-weight: 600; font-size: 15px; }
+.progress-top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
+.progress-words { margin: 0; font-weight: 600; font-size: 15px; }
+.next-item { font-size: 15px; font-weight: 600; min-height: 32px; white-space: nowrap; }
+.next-item[hidden] { display: none; }
+/* Room for the progress line when jumping to an item, and a short glow to spot it. */
+.sections .item, .sections .section h3 { scroll-margin-top: 84px; }
+@keyframes next-glow { 0%, 35% { background: var(--selected); } 100% { background: var(--card); } }
+.swipe-slot.next-glow > .item, .item.next-glow { animation: next-glow 1.6s ease-out; }
 .list-progress .progress { height: 6px; }
 .list-actions { display: flex; gap: 8px; }
 .list-actions .btn { min-height: 36px; padding: 0 14px; font-size: 15px; }
