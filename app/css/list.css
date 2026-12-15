@@ -44,12 +44,12 @@
 .inline-edit { flex: 1; min-width: 0; min-height: 40px; font-size: 17px; }
 .item-text { font-size: 17px; line-height: 24px; overflow-wrap: anywhere; }
 .item-amount { font-weight: 600; color: var(--ink-soft); }
-.item-from { display: block; font-size: 13px; line-height: 18px; font-style: italic; color: var(--ink-soft); }
+.item-from { display: block; font-size: 13px; line-height: 22px; font-style: italic; color: var(--ink-soft); }
 .item-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .item-main .item-open { flex: none; width: 100%; }
 .item-main .inline-edit { width: 100%; }
 .item-main > .item-from { margin: -4px 0 2px; }
-.from-link { color: inherit; text-decoration: underline dotted; text-underline-offset: 3px; display: inline-block; padding: 4px 0; }
+.from-link { color: inherit; text-decoration: underline dotted; text-underline-offset: 3px; padding: 4px 0; } /* inline, so a comma stays with its recipe name */
 .from-link:hover { color: var(--accent-ink); }
 .item.got .item-text, .item.got .item-open:hover .item-text { text-decoration: line-through; color: var(--done); }
 
