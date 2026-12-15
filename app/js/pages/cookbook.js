@@ -302,6 +302,7 @@ function cardElement(recipe) {
   const url = safeUrl(samplePhotoFor(recipe));
   if (url) {
     const img = new Image();
+    img.referrerPolicy = 'no-referrer'; // some recipe sites block their pictures on other sites
     img.src = url;
     img.alt = '';
     img.loading = 'lazy';
@@ -357,6 +358,7 @@ function fallback(title) {
   const div = document.createElement('div');
   div.className = 'photo-fallback';
   div.textContent = title;
+  div.dataset.initial = (title || '').trim().charAt(0).toUpperCase(); // shown instead of the title in the list view
   return div;
 }
 
@@ -666,6 +668,7 @@ function inboxItem(item) {
   const thumb = document.createElement(photo ? 'img' : 'div');
   thumb.className = 'inbox-thumb';
   if (photo) {
+    thumb.referrerPolicy = 'no-referrer';
     thumb.src = photo;
     thumb.alt = '';
     thumb.loading = 'lazy';

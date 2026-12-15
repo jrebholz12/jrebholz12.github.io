@@ -303,6 +303,7 @@ function renderPhoto(status = '') {
     return;
   }
   const img = new Image();
+  img.referrerPolicy = 'no-referrer'; // some recipe sites block their pictures on other sites
   img.alt = current.title ? `Photo of ${current.title}` : 'Recipe photo';
   img.onerror = () => {
     frame.classList.remove('has-photo');

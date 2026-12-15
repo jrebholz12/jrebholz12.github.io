@@ -96,6 +96,7 @@ function render() {
   if (url) {
     const img = new Image();
     img.alt = `Photo of ${recipe.title}`;
+    img.referrerPolicy = 'no-referrer'; // some recipe sites block their pictures on other sites
     img.onerror = () => photo.replaceChildren(fallback());
     img.src = url;
     photo.replaceChildren(img);

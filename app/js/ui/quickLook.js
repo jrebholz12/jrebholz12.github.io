@@ -55,6 +55,7 @@ export function openQuickLook(recipe, options = {}) {
   photo.hidden = !url;
   if (url) {
     const img = new Image();
+    img.referrerPolicy = 'no-referrer'; // some recipe sites block their pictures on other sites
     img.src = url;
     img.alt = '';
     img.onerror = () => { photo.hidden = true; };
