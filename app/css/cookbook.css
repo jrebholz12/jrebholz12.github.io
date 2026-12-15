@@ -125,7 +125,8 @@
   display: flex; flex-direction: column;
 }
 .recipe-photo { display: block; text-decoration: none; width: 100%; aspect-ratio: 4 / 3; background: var(--kraft); overflow: hidden; }
-.recipe-photo img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .3s; }
+.recipe-photo img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .3s, opacity .25s; }
+.recipe-photo img.is-loading { opacity: 0; }
 .recipe-photo:hover img { transform: scale(1.03); }
 .photo-fallback {
   width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; padding: 24px;

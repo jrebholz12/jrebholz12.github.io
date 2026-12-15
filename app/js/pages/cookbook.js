@@ -303,11 +303,15 @@ function cardElement(recipe) {
   if (url) {
     const img = new Image();
     img.referrerPolicy = 'no-referrer'; // some recipe sites block their pictures on other sites
-    img.src = url;
     img.alt = '';
     img.loading = 'lazy';
-    img.decoding = 'async';
+    // Shown only once the whole picture has arrived: on iPhone a half-loaded photo could stay
+    // stuck as a grey strip until the page was revisited.
+    img.className = 'is-loading';
+    img.onload = () => img.classList.remove('is-loading');
     img.onerror = () => img.replaceWith(fallback(recipe.title));
+    img.src = url;
+    if (img.complete && img.naturalWidth) img.classList.remove('is-loading');
     photo.append(img);
   } else {
     photo.append(fallback(recipe.title));
