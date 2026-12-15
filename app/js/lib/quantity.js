@@ -74,6 +74,10 @@ export function formatAmount(value) {
  */
 export function parseIngredientLine(line) {
   let rest = String(line ?? '').trim().replace(/^[-*•]\s*/, '').replace(/\s+/g, ' ');
+  // Recipe-site leftovers: "pasta (, such as rotini)" and "onion , diced" (a note's comma pasted in
+  // next to its bracket), and empty brackets.
+  rest = rest.replace(/\(\s*[,;]\s*/g, '(').replace(/\s*[,;]\s*\)/g, ')').replace(/\(\s*\)/g, '')
+    .replace(/\s+([,;.])/g, '$1').replace(/\s+/g, ' ').trim();
   if (!rest) return null;
 
   let amountText = '';
