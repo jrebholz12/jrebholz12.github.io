@@ -374,25 +374,34 @@ function fallback(title) {
 }
 
 /**
- * The small button on a card: "+ Menu" adds the recipe once; once it's on the menu it reads
- * "✓ On menu" (or "✓ ×2") and opens the quick look, where −/+ changes how many times.
+ * The control on a card: "+ Menu" adds the recipe once. Once it's on the menu it becomes a small
+ * − ×1 + : + makes it twice, − at ×1 takes it off the menu.
  */
 function renderCardAction(box, recipe) {
   const entry = menu.find((m) => m.recipeId === recipe.id);
-  const button = document.createElement('button');
-  button.type = 'button';
-  button.className = 'menu-btn small';
-  button.setAttribute('aria-pressed', String(!!entry));
-  if (entry) {
-    button.textContent = entry.times > 1 ? `✓ ×${entry.times}` : '✓ On menu';
-    button.setAttribute('aria-label', `${recipe.title} is on the menu${entry.times > 1 ? ` ${entry.times} times` : ''}. Change it`);
-    button.addEventListener('click', () => quickLook(recipe));
-  } else {
+  if (!entry) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'menu-btn small';
+    button.setAttribute('aria-pressed', 'false');
     button.textContent = '+ Menu';
     button.setAttribute('aria-label', `Add ${recipe.title} to the menu`);
     button.addEventListener('click', () => setTimes(recipe.id, 1));
+    box.replaceChildren(button);
+    return;
   }
-  box.replaceChildren(button);
+  const stepper = document.createElement('div');
+  stepper.className = 'stepper card-stepper';
+  stepper.setAttribute('role', 'group');
+  stepper.setAttribute('aria-label', `${recipe.title} is on the menu`);
+  const count = document.createElement('output');
+  count.textContent = `×${entry.times}`;
+  stepper.append(
+    stepButton('−', entry.times > 1 ? `One fewer ${recipe.title}` : `Take ${recipe.title} off the menu`, () => setTimes(recipe.id, entry.times - 1)),
+    count,
+    stepButton('+', `One more ${recipe.title}`, () => setTimes(recipe.id, entry.times + 1)),
+  );
+  box.replaceChildren(stepper);
 }
 
 /** The full menu controls (in the quick look): Add to menu / On the menu, with −/+. */

@@ -173,6 +173,11 @@
 .menu-btn:hover { background: var(--hover); }
 .menu-btn[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
 .menu-btn.small { min-height: 38px; padding: 0 14px; font-size: 14px; border-radius: 19px; white-space: nowrap; }
+/* On a card once it's on the menu: − ×1 + in the accent colour */
+.stepper.card-stepper { height: 38px; background: var(--accent); border-color: var(--accent); border-radius: 19px; }
+.stepper.card-stepper button { width: 36px; height: 34px; color: var(--on-accent); font-size: 20px; border-radius: 17px; }
+.stepper.card-stepper button:hover { background: rgba(255, 255, 255, .15); }
+.stepper.card-stepper output { color: var(--on-accent); font-size: 14px; min-width: 28px; }
 
 .stepper {
   display: inline-flex; align-items: center; height: 44px;
@@ -289,6 +294,8 @@ main { padding-bottom: 96px; } /* room so the floating bar never covers the last
   .recipe-grid:not(.list-view) .recipe-meta { font-size: 11px; line-height: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .recipe-grid:not(.list-view) .recipe-actions { padding-top: 6px; }
   .recipe-grid:not(.list-view) .menu-btn.small { min-height: 34px; padding: 0 12px; font-size: 13px; }
+  .recipe-grid:not(.list-view) .stepper.card-stepper { height: 34px; }
+  .recipe-grid:not(.list-view) .stepper.card-stepper button { width: 34px; height: 30px; }
   /* Search on its own line, then cuisine, sort and the view switch in one row */
   .finder-row { gap: 8px; }
   .finder-row .search { flex-basis: 100%; min-height: 44px; }
