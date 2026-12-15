@@ -265,6 +265,8 @@ main { padding-bottom: 96px; } /* room so the floating bar never covers the last
 }
 .float-title { font-family: var(--font-display); font-weight: 600; font-size: 20px; }
 .float-see { font-size: 15px; color: var(--accent-ink); text-decoration: underline; }
+.float-grab { width: 40px; height: 5px; border-radius: 3px; background: var(--border); margin: 2px auto 4px; }
+.float-panel { transition: transform .2s ease; touch-action: pan-y; }
 .float-panel-title { margin: 6px 0 2px; font-family: var(--font-display); font-weight: 600; font-size: 20px; }
 .float-panel {
   background: var(--card); border-radius: 10px; padding: 8px 20px 12px;

@@ -571,6 +571,41 @@ function setPanel(open) {
 $('[data-float-toggle]').addEventListener('click', () => {
   setPanel($('[data-float-panel]').hidden);
 });
+
+// Swipe the opened menu down to close it (it follows your finger, then slides away).
+{
+  const panel = $('[data-float-panel]');
+  let startY = null;
+  let pull = 0;
+  panel.addEventListener('touchstart', (event) => {
+    // Only from the top of the list, so scrolling a long menu still works.
+    startY = panel.scrollTop <= 0 ? event.touches[0].clientY : null;
+    pull = 0;
+  }, { passive: true });
+  panel.addEventListener('touchmove', (event) => {
+    if (startY == null) return;
+    pull = Math.max(0, event.touches[0].clientY - startY);
+    if (pull > 0) {
+      panel.style.transition = 'none';
+      panel.style.transform = `translateY(${pull}px)`;
+    }
+  }, { passive: true });
+  panel.addEventListener('touchend', () => {
+    if (startY == null) return;
+    startY = null;
+    panel.style.transition = '';
+    panel.style.transform = '';
+    if (pull > 60) setPanel(false);
+  });
+}
+
+// A tap outside the opened menu closes it too.
+document.addEventListener('click', (event) => {
+  if ($('[data-float-panel]').hidden) return;
+  // The path is recorded as the tap happened, so a −/+ that redraws the menu still counts as inside.
+  if (event.composedPath().some((el) => el.matches?.('.menu-float, dialog'))) return;
+  setPanel(false);
+});
 document.addEventListener('keydown', (event) => {
   if (event.key === 'Escape') setPanel(false);
 });
