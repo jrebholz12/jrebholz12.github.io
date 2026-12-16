@@ -14,6 +14,7 @@ import { samplePhotoFor } from '../data/samples.js';
 import { openQuickLook, quickLookRecipe, refreshQuickLook } from '../ui/quickLook.js';
 import { getMade } from '../data/made.js';
 import { getRatings, ratingFor, starLabel } from '../data/ratings.js';
+import { notePurchase } from '../data/milestones.js';
 
 initHeader();
 
@@ -1068,6 +1069,7 @@ async function showPlanBanner(user) {
       refreshPlan();
       const plan = await planFor(user);
       if (plan.kind === 'paid') {
+        notePurchase(plan.boxUid || uid, user.uid);
         show('Thank you! Welcome to RebzList Plus.', 'Photos, themes, the family box and unlimited cards are all yours. Manage it anytime from Account.');
         return;
       }

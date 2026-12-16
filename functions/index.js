@@ -164,12 +164,15 @@ exports.checkPlan = billing.checkPlan;
 exports.createCheckout = billing.createCheckout;
 exports.createPortal = billing.createPortal;
 exports.stripeWebhook = billing.stripeWebhook;
+exports.refreshBilling = billing.refreshBilling;
 
 // ---------- Where sign-ups come from (?utm_source= tags) ----------
 
 const signups = require('./signups');
 exports.noteSignup = signups.noteSignup;
 exports.signupStats = signups.signupStats;
+exports.setHouseholdClass = signups.setHouseholdClass;
+exports.checkActivation = signups.checkActivation;
 
 // ---------- Fill in a card from a recipe's web link (RebzList Plus in the app) ----------
 

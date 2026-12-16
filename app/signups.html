@@ -4,36 +4,54 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
-  <title>Sign-ups · RebzList</title>
+  <title>Business · RebzList</title>
   <link rel="icon" type="image/png" sizes="32x32" href="../favicon-32.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Lora:wght@400;600&family=Special+Elite&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../css/base.css?v=202612151300">
+  <link rel="stylesheet" href="../css/base.css?v=202612152316">
   <style>
     main { max-width: 760px; margin: 0 auto; padding: 24px 16px 64px; }
     h1 { font-family: var(--font-display); font-size: 34px; margin: 12px 0 4px; }
-    .note { color: var(--ink-soft); margin: 0 0 20px; }
+    h2 { font-family: var(--font-display); font-size: 22px; margin: 28px 0 8px; }
+    .note { color: var(--ink-soft); margin: 0 0 16px; }
+    .card { background: var(--card, #FFFDF8); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; margin: 0 0 14px; }
+    .card h3 { font-family: var(--font-label); font-weight: normal; font-size: 13px; letter-spacing: 1px; text-transform: uppercase; color: var(--ink-soft); margin: 0 0 10px; }
+    .tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    @media (min-width: 620px) { .tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+    .tile { background: var(--paper); border-radius: 10px; padding: 10px 12px; }
+    .tile b { display: block; font-family: var(--font-display); font-size: 28px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+    .tile span { font-size: 14px; color: var(--ink-soft); }
+    .tile small { display: block; font-size: 12px; color: var(--ink-soft); margin-top: 2px; }
+    .switch { display: inline-flex; border: 1px solid var(--border); border-radius: 999px; overflow: hidden; margin: 4px 0 8px; }
+    .switch button { font: inherit; border: 0; background: transparent; padding: 8px 16px; cursor: pointer; color: inherit; }
+    .switch button[aria-pressed="true"] { background: var(--ink, #2B2118); color: var(--card, #FFFDF8); }
+    .period { font-weight: 600; margin: 0 0 12px; }
+    .alerts p { margin: 0 0 8px; padding: 10px 12px; border-radius: 10px; background: #FFF4D6; border: 1px solid #E8C96A; font-size: 15px; }
+    .alerts button { margin: 6px 0 0; }
     .stats { width: 100%; border-collapse: collapse; background: var(--card, #FFFDF8); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
-    .stats th, .stats td { padding: 12px 14px; text-align: right; border-bottom: 1px solid var(--border); font-variant-numeric: tabular-nums; }
+    .stats th, .stats td { padding: 10px 12px; text-align: right; border-bottom: 1px solid var(--border); font-variant-numeric: tabular-nums; }
     .stats th:first-child, .stats td:first-child { text-align: left; }
-    .stats thead th { font-family: var(--font-label); font-weight: normal; font-size: 13px; letter-spacing: 1px; color: var(--ink-soft); }
-    .stats tfoot td { font-weight: 600; border-bottom: 0; }
-    .stats tr.untracked td { color: var(--ink-soft); }
+    .stats thead th { font-family: var(--font-label); font-weight: normal; font-size: 13px; letter-spacing: 1px; color: var(--ink-soft); white-space: nowrap; }
+    .stats tr.muted td { color: var(--ink-soft); }
+    @media (max-width: 480px) { .stats th, .stats td { padding: 10px 8px; } .stats thead th { letter-spacing: 0; font-size: 12px; } }
+    .key { font-size: 14px; color: var(--ink-soft); margin: 8px 0 0; }
+    .review summary { cursor: pointer; font-weight: 600; padding: 6px 0; }
+    .review ul { list-style: none; padding: 0; margin: 8px 0 0; }
+    .review li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+    .review .who { flex: 1 1 200px; min-width: 0; overflow-wrap: anywhere; }
+    .review .who small { display: block; color: var(--ink-soft); font-size: 13px; }
+    .review select { font: inherit; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--border); background: var(--card, #FFFDF8); }
     .box { background: var(--card, #FFFDF8); border: 1px solid var(--border); border-radius: 12px; padding: 18px; }
     .box code { word-break: break-all; font-size: 15px; background: var(--paper); padding: 2px 6px; border-radius: 6px; }
-    .links { margin-top: 28px; }
-    .links h2 { font-family: var(--font-display); font-size: 22px; margin: 0 0 8px; }
     .links li { margin: 6px 0; }
     .links code { display: block; overflow-wrap: anywhere; }
-    .stats thead th { white-space: nowrap; }
-    .stats-key { font-size: 14px; color: var(--ink-soft); margin: 10px 0 0; }
-    button.btn { margin-top: 16px; }
+    button.btn { margin-top: 12px; }
   </style>
 </head>
 <body>
   <main>
     <a class="eyebrow eyebrow-logo" href="./" aria-label="RebzList"><img class="logo-light" src="../media/rebzlist-wordmark.png" alt="" width="79" height="24"></a>
-    <h1>Sign-ups by source</h1>
+    <h1>Business</h1>
     <p class="note" data-note>Loading…</p>
     <div data-out></div>
     <section class="links">
@@ -48,36 +66,133 @@
     </section>
   </main>
   <script type="module">
-    import { onUser, callServer } from './js/auth.js?v=202612151300';
+    import { onUser, callServer } from './js/auth.js?v=202612152316';
     const note = document.querySelector('[data-note]');
     const out = document.querySelector('[data-out]');
-    const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-    const NAMES = { instagram: 'Instagram', facebook: 'Facebook', pinterest: 'Pinterest', tiktok: 'TikTok', direct: 'Direct', 'not tracked': 'Before tracking' };
+    const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const SOURCES = { instagram: 'Instagram', facebook: 'Facebook', pinterest: 'Pinterest', tiktok: 'TikTok', direct: 'Direct', 'not tracked': 'Before tracking' };
+    const TYPES = { genuine: 'Genuine', friends: 'Friends & family', founder: 'Founder', test: 'Test', other: 'Other' };
+    const STATUS = { founding: 'Founding (free)', paying: 'Paying', trial: 'Trial', free: 'Free' };
+    const money = (cents, cur) => new Intl.NumberFormat('en-US', { style: 'currency', currency: cur || 'USD' }).format(cents / 100);
+    const day = (ms) => (ms ? new Date(ms).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'America/New_York' }) : '');
+    const tile = (n, label, sub = '') => `<div class="tile"><b>${esc(n)}</b><span>${esc(label)}</span>${sub ? `<small>${esc(sub)}</small>` : ''}</div>`;
+    let period = '7d';
+    try { if (localStorage.getItem('rebzlist.adminPeriod') === 'all') period = 'all'; } catch { /* storage unavailable */ }
 
-    async function load(user) {
+    function render(r, user) {
+      const b = r.business;
+      const lifetime = r.period === 'all';
+      const alerts = [];
+      if (b.notChecked) alerts.push(`<p>${b.notChecked} household${b.notChecked === 1 ? ' hasn’t' : 's haven’t'} been checked for activation yet (no visit since tracking began). <br><button class="btn btn-outline" type="button" data-check>Check them now</button></p>`);
+      if (r.billingMissing) alerts.push(`<p>${r.billingMissing} subscription${r.billingMissing === 1 ? ' is' : 's are'} missing price or first-payment details. <br><button class="btn btn-outline" type="button" data-billing>Fill in from Stripe</button></p>`);
+      if (b.payingDateUnknown) alerts.push(`<p>${b.payingDateUnknown} paying household${b.payingDateUnknown === 1 ? '’s' : 's’'} first payment date couldn’t be verified in Stripe, so ${b.payingDateUnknown === 1 ? 'it isn’t' : 'they aren’t'} counted as newly paying in any period.</p>`);
+      if (b.mrrMissing) alerts.push(`<p>MRR leaves out ${b.mrrMissing} subscription${b.mrrMissing === 1 ? '' : 's'} with no saved price. Tap “Fill in from Stripe”.</p>`);
+
+      out.innerHTML = `
+        <div class="switch" role="group" aria-label="Reporting period">
+          <button type="button" data-period="7d" aria-pressed="${!lifetime}">Last 7 days</button>
+          <button type="button" data-period="all" aria-pressed="${lifetime}">Lifetime</button>
+        </div>
+        <p class="period">${esc(r.periodLabel)} · Eastern time</p>
+        <section class="card">
+          <h3>${lifetime ? 'Lifetime' : 'New in the last 7 days'}</h3>
+          <div class="tiles">
+            ${tile(b.newHouseholds, 'New households')}
+            ${tile(b.newActivated, 'Newly activated', 'first recipe, menu or list')}
+            ${tile(b.newDeeper, 'Deeper activation', 'recipe + grocery list')}
+            ${tile(b.newPaying, 'Newly paying', 'first ever payment')}
+          </div>
+        </section>
+        <section class="card">
+          <h3>Totals right now</h3>
+          <div class="tiles">
+            ${tile(b.households, 'Households', 'genuine')}
+            ${tile(b.activated, 'Activated', b.activatedBeforeTracking ? `${b.activatedBeforeTracking} before tracking` : '')}
+            ${tile(b.deeper, 'Deeper activation')}
+            ${tile(b.trials, 'Active trials')}
+            ${tile(b.paying, 'Paying households')}
+            ${tile(`${b.monthly} · ${b.yearly}`, 'Monthly · Yearly', 'subscriptions')}
+            ${tile(money(b.mrrCents, b.currency), 'MRR', 'before tax')}
+            ${tile(b.founding, 'Founding families', 'free for life')}
+          </div>
+        </section>
+        ${alerts.length ? `<div class="alerts">${alerts.join('')}</div>` : ''}
+        <h2>By type of account</h2>
+        <table class="stats">
+          <thead><tr><th scope="col">Type</th><th scope="col">Households</th><th scope="col">Activated</th><th scope="col">Paying</th></tr></thead>
+          <tbody>${r.classes.map((c) => `<tr class="${c.cls === 'genuine' ? '' : 'muted'}"><td>${esc(c.name)}</td><td>${c.households}</td><td>${c.activated}</td><td>${c.paying}</td></tr>`).join('')}</tbody>
+        </table>
+        <p class="key">Only genuine households count in the totals above. Mark yours, friends’ and test accounts below.</p>
+        <h2>Sign-ups by source</h2>
+        <table class="stats">
+          <thead><tr><th scope="col">Source</th><th scope="col">${lifetime ? 'Lifetime' : '7 days'}</th><th scope="col">All time</th></tr></thead>
+          <tbody>${r.sources.map((s) => `<tr class="${s.source === 'not tracked' ? 'muted' : ''}"><td>${esc(SOURCES[s.source] || s.source)}</td><td>${s.period}</td><td>${s.all}</td></tr>`).join('') || '<tr><td colspan="3">No sign-ups yet.</td></tr>'}</tbody>
+        </table>
+        <p class="key">Accounts in genuine households. Direct: typed rebzlist.com in, or came from a link with no tag.</p>
+        <details class="review">
+          <summary>Review households (${r.review.length})</summary>
+          <ul>${r.review.map((h) => `<li>
+            <div class="who">${esc(h.email || 'No email')}${h.members > 1 ? ` + ${h.members - 1}` : ''}
+              <small>${esc(day(h.created))} · ${esc(STATUS[h.status])}${h.activated ? ' · activated' : ''}</small></div>
+            <select data-box="${esc(h.box)}" aria-label="Type of account for ${esc(h.email)}">
+              ${Object.entries(TYPES).map(([v, l]) => `<option value="${v}"${v === h.cls ? ' selected' : ''}>${l}</option>`).join('')}
+            </select></li>`).join('')}</ul>
+        </details>
+        <button class="btn" type="button" data-refresh>Refresh</button>
+        <p class="key">Updated ${esc(new Date(r.asOf).toLocaleString())}. Stripe is the final word on revenue.</p>`;
+
+      out.querySelectorAll('[data-period]').forEach((btn) => btn.addEventListener('click', () => {
+        period = btn.dataset.period;
+        try { localStorage.setItem('rebzlist.adminPeriod', period); } catch { /* storage unavailable */ }
+        load(user);
+      }));
+      out.querySelector('[data-refresh]').addEventListener('click', () => load(user));
+      out.querySelectorAll('select[data-box]').forEach((sel) => sel.addEventListener('change', async () => {
+        sel.disabled = true;
+        try {
+          await callServer('setHouseholdClass', { box: sel.dataset.box, cls: sel.value });
+          await load(user, true);
+        } catch {
+          sel.disabled = false;
+          note.textContent = 'That change didn’t save. Check your connection and try again.';
+        }
+      }));
+      const run = async (btn, name, done) => {
+        btn.disabled = true;
+        btn.textContent = 'Working…';
+        try {
+          const res = await callServer(name);
+          note.textContent = done(res);
+          await load(user, true);
+        } catch {
+          btn.disabled = false;
+          btn.textContent = 'Try again';
+        }
+      };
+      out.querySelector('[data-check]')?.addEventListener('click', (e) => run(e.currentTarget, 'checkActivation', (res) => `Checked ${res.checked} household${res.checked === 1 ? '' : 's'}.`));
+      out.querySelector('[data-billing]')?.addEventListener('click', (e) => run(e.currentTarget, 'refreshBilling', (res) => `Updated ${res.updated} subscription${res.updated === 1 ? '' : 's'} from Stripe${res.unverified ? `; ${res.unverified} had no paid invoice to date` : ''}.`));
+    }
+
+    async function load(user, keepNote = false) {
       if (!user) {
         note.textContent = 'Sign in to RebzList first, then come back to this page.';
         out.innerHTML = '<a class="btn" href="./">Sign in</a>';
         return;
       }
-      note.textContent = 'Loading…';
+      if (!keepNote) note.textContent = 'Loading…';
       try {
-        const { rows, totalAccounts, asOf } = await callServer('signupStats');
-        const sum = (k) => rows.reduce((n, r) => n + r[k], 0);
-        note.textContent = `${totalAccounts} accounts in all. Updated ${new Date(asOf).toLocaleString()}.`;
-        out.innerHTML = `<table class="stats">
-          <thead><tr><th scope="col">Source</th><th scope="col">7 days</th><th scope="col">All time</th><th scope="col">Paying</th></tr></thead>
-          <tbody>${rows.map((r) => `<tr class="${r.source === 'not tracked' ? 'untracked' : ''}"><td>${esc(NAMES[r.source] || r.source)}</td><td>${r.week}</td><td>${r.all}</td><td>${r.paying}</td></tr>`).join('')}</tbody>
-          <tfoot><tr><td>Total</td><td>${sum('week')}</td><td>${sum('all')}</td><td>${sum('paying')}</td></tr></tfoot>
-        </table><p class="stats-key">Direct: typed rebzlist.com in, or came from a link with no tag. Paying: on a paid Plus plan now.</p><button class="btn" type="button" data-refresh>Refresh</button>`;
-        out.querySelector('[data-refresh]').addEventListener('click', () => load(user));
+        const r = await callServer('signupStats', { period });
+        if (!keepNote) note.textContent = `${r.totalAccounts} accounts in all.`;
+        const reviewOpen = out.querySelector('.review')?.open;
+        render(r, user);
+        if (reviewOpen) out.querySelector('.review').open = true;
       } catch (error) {
         if (error?.code === 'functions/permission-denied') {
-          note.textContent = 'This account isn’t set up to see sign-ups yet.';
+          note.textContent = 'This account isn’t set up to see this page yet.';
           out.innerHTML = `<div class="box"><p>Your account id is <code>${esc(user.uid)}</code></p>
             <p>To turn this page on for you: in the Firebase console, open Firestore Database, start a collection called <code>admins</code>, and add a document whose id is the code above (it needs no fields). Then refresh this page.</p></div>`;
         } else {
-          note.textContent = 'The sign-up numbers couldn’t load just now. Check your connection and try again.';
+          note.textContent = 'The numbers couldn’t load just now. Check your connection and try again.';
           out.innerHTML = '<button class="btn" type="button" data-retry>Try again</button>';
           out.querySelector('[data-retry]').addEventListener('click', () => load(user));
         }

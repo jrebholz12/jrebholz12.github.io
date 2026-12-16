@@ -10,6 +10,7 @@ import { planFor, openBillingPortal } from '../data/plan.js';
 import { openUpgrade } from './upgrade.js';
 import { THEMES, applyTheme, currentTheme } from './theme.js';
 import { canInstall, install, onInstallChange } from './install.js';
+import { openAnalyticsSettings, analyticsSettingsAvailable } from '../../../js/analytics.js';
 
 const NAME_KEY = 'rebzlist.familyName';
 
@@ -81,6 +82,7 @@ const TEMPLATE = `
         <legend class="label">Theme: colors and fonts</legend>
       </fieldset>
       <button class="btn btn-outline" type="button" data-install-account hidden>Add RebzList to your Home Screen</button>
+      <button class="btn btn-quiet" type="button" data-analytics-settings hidden>Analytics settings</button>
       <button class="btn btn-quiet" type="button" data-signout>Sign out</button>
     </form>
   </dialog>
@@ -268,6 +270,14 @@ export function initHeader() {
     if (!user) return;
     accountDialog.close();
     openFamilyDialog(user);
+  });
+
+  // Optional usage statistics: change your mind (only once the site collects them at all).
+  const analyticsBtn = $('[data-analytics-settings]');
+  analyticsBtn.hidden = !analyticsSettingsAvailable();
+  analyticsBtn.addEventListener('click', () => {
+    accountDialog.close();
+    openAnalyticsSettings();
   });
 
   $('[data-signout]').addEventListener('click', async () => {

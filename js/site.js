@@ -3,6 +3,7 @@
 // Signed-in visitors see "Open my cookbook" instead of "Sign in" / "Get started".
 
 import './source.js'; // remembers ?utm_source= tags for sign-up counts
+import { openAnalyticsSettings, analyticsSettingsAvailable } from './analytics.js'; // optional usage statistics
 
 const LINKS = [
   { id: 'how', label: 'How it works', href: 'how-it-works.html' },
@@ -49,11 +50,16 @@ if (footer) {
       <a href="app/">Open the app</a>
       <a href="terms.html">Terms</a>
       <a href="privacy.html">Privacy</a>
+      ${analyticsSettingsAvailable() ? '<a href="privacy.html#analytics" data-analytics-settings>Analytics settings</a>' : ''}
     </nav>
     <nav class="footer-social" aria-label="RebzList on social media, @rebzlist">
       ${SOCIAL.map((s) => `<a href="${s.href}" target="_blank" rel="noopener" aria-label="RebzList on ${s.label}" title="${s.label}"><img src="media/social/${s.icon}.png" alt="" width="22" height="22"></a>`).join('')}
     </nav>
     <p>© ${new Date().getFullYear()} RebzList LLC</p>`;
+  footer.querySelector('[data-analytics-settings]')?.addEventListener('click', (event) => {
+    event.preventDefault();
+    openAnalyticsSettings();
+  });
 }
 
 // Swap the sign-up buttons for "Open my cookbook" once we know someone is signed in.

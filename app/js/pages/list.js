@@ -14,6 +14,7 @@ import { parseIngredientLine, formatAmount } from '../lib/quantity.js';
 import { unitLabel } from '../lib/units.js';
 import { openQuickLook } from '../ui/quickLook.js';
 import { noteMade } from '../data/made.js';
+import { reachMilestone } from '../data/milestones.js';
 
 initHeader();
 
@@ -110,7 +111,10 @@ onUser(async (user) => {
           .filter(Boolean).join(' · ');
       }
       // If saving fails (say, a weak signal), still show the list; the next change saves again.
-      saveList(uid, list).then((savedNow) => { base = plain(savedNow); }).catch((error) => {
+      saveList(uid, list).then((savedNow) => {
+        base = plain(savedNow);
+        if (list.items.length) reachMilestone(uid, 'list'); // a household's first grocery list
+      }).catch((error) => {
         console.error(error);
         $('[data-save-status]').textContent = 'Not saved yet. Check your connection; it will save with your next change.';
       });

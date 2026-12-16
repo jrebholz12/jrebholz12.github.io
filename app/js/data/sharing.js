@@ -11,6 +11,7 @@ import {
   collection, doc, addDoc, getDocs, deleteDoc, setDoc, getDoc, query, where, serverTimestamp, arrayUnion,
 } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
 import { cleanRecipe, saveRecipe } from './recipes.js';
+import { reachMilestone } from './milestones.js';
 
 const shared = collection(db, 'sharedRecipes');
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -51,6 +52,7 @@ export async function acceptIncoming(uid, item) {
   const recipe = { ...item.recipe, photoPath: '' };
   if (!recipe.source && item.fromName) recipe.source = item.fromName;
   const id = await saveRecipe(uid, recipe);
+  reachMilestone(uid, 'recipe');
   await deleteDoc(doc(shared, item.id));
   return id;
 }

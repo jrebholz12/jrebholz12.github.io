@@ -20,6 +20,7 @@ import {
 import { listRecipes, saveRecipe } from './recipes.js';
 import { normalEmail } from './sharing.js';
 import { myName } from './me.js';
+import { ensureBaseline } from './milestones.js';
 
 export const MAX_FAMILY = 6;
 const householdRef = (ownerUid) => doc(db, 'households', ownerUid);
@@ -54,7 +55,10 @@ export function refreshBox() {
 async function resolveBoxWithRetries(user) {
   for (let attempt = 0; ; attempt += 1) {
     try {
-      return await resolveBox(user);
+      const box = await resolveBox(user);
+      // The household's first visit since activation tracking began notes what it already has.
+      ensureBaseline(box.boxUid);
+      return box;
     } catch (error) {
       if (attempt >= 2) throw error;
       await new Promise((r) => setTimeout(r, 700 * (attempt + 1)));

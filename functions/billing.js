@@ -5,6 +5,13 @@
 //   trialEnds: Timestamp      new accounts: 14 days of Plus, no card needed
 //   paidUntil: Timestamp      a Stripe subscription's current period end (null when it has ended)
 //   status, interval, cancelAtPeriodEnd, customerId, subscriptionId
+//   recurring: { amount, currency, interval, intervalCount }   what the subscription costs each
+//                             period after recurring discounts, before tax, in cents (for MRR)
+//   startedAt: Timestamp      when Stripe says the subscription started
+//   firstPaidAt: Timestamp    the account's first ever paid payment (set once, never moved)
+//   firstPaidUnverified: true no paid invoice could be found in Stripe to date the first payment
+//   lastPayment: { amount, tax, currency, at, txn }   the last checkout paid: amount before tax,
+//                             in cents; txn is an opaque id for analytics (not the Stripe id)
 //   plusUntil: Timestamp      the one field the app and security rules check: Plus while it's in the future
 //
 // config/app (set by hand in the Firebase console at launch):
@@ -51,11 +58,13 @@ function plusUntilOf(ent) {
   return ts(Math.max(...times));
 }
 
+/** Saves changes to an account's plan. `changes` may be a function of what's saved now. */
 async function updateEntitlement(uid, changes) {
   const ref = entRef(uid);
   await admin.firestore().runTransaction(async (tx) => {
     const snap = await tx.get(ref);
-    const next = { ...(snap.exists ? snap.data() : {}), ...changes };
+    const prev = snap.exists ? snap.data() : {};
+    const next = { ...prev, ...(typeof changes === 'function' ? changes(prev) : changes) };
     next.plusUntil = plusUntilOf(next);
     next.updatedAt = admin.firestore.FieldValue.serverTimestamp();
     tx.set(ref, next);
@@ -155,6 +164,47 @@ function periodEnd(sub) {
   return ends.length ? Math.max(...ends) * 1000 : null;
 }
 
+/**
+ * What a subscription costs each billing period, in cents, after discounts that keep applying
+ * (a coupon that lasts forever, or for several months and hasn't ended), before tax.
+ * Needs the subscription's discounts expanded; returns null if there's no price to read.
+ */
+function recurringOf(sub, now = Date.now()) {
+  const items = sub.items?.data || [];
+  const price = items[0]?.price;
+  if (!price?.recurring) return null;
+  let amount = items.reduce((n, i) => n + (i.price?.unit_amount || 0) * (i.quantity || 1), 0);
+  const discounts = [...(sub.discounts || []), ...(sub.discount ? [sub.discount] : [])]
+    .filter((d) => d && typeof d === 'object');
+  const seen = new Set();
+  for (const d of discounts) {
+    const coupon = d.coupon || d.source?.coupon;
+    if (!coupon || seen.has(d.id || coupon.id)) continue;
+    seen.add(d.id || coupon.id);
+    if (coupon.duration === 'once') continue; // a first-payment discount isn't recurring
+    if (d.end && d.end * 1000 <= now) continue; // a repeating discount that has run out
+    if (coupon.percent_off) amount *= 1 - coupon.percent_off / 100;
+    else if (coupon.amount_off) amount -= coupon.amount_off;
+  }
+  return {
+    amount: Math.max(0, Math.round(amount)),
+    currency: price.currency || 'usd',
+    interval: price.recurring.interval,
+    intervalCount: price.recurring.interval_count || 1,
+  };
+}
+
+/** An id for analytics that can't be traced back to Stripe or the account. */
+function opaqueId(value) {
+  return `rl_${require('crypto').createHash('sha256').update(`rebzlist-txn:${value}`).digest('hex').slice(0, 20)}`;
+}
+
+/** The subscription with its discounts filled in (so the recurring price can be worked out). */
+async function fullSubscription(subOrId) {
+  const id = typeof subOrId === 'string' ? subOrId : subOrId.id;
+  return stripe().subscriptions.retrieve(id, { expand: ['discounts'] });
+}
+
 async function applySubscription(sub, uidHint) {
   const uid = sub.metadata?.uid || uidHint;
   if (!uid) {
@@ -163,6 +213,7 @@ async function applySubscription(sub, uidHint) {
   }
   const live = ['active', 'trialing', 'past_due'].includes(sub.status);
   const end = periodEnd(sub);
+  const recurring = recurringOf(sub);
   await updateEntitlement(uid, {
     subscriptionId: sub.id,
     customerId: typeof sub.customer === 'string' ? sub.customer : sub.customer?.id || null,
@@ -170,7 +221,28 @@ async function applySubscription(sub, uidHint) {
     interval: sub.items?.data?.[0]?.price?.recurring?.interval || null,
     cancelAtPeriodEnd: !!(sub.cancel_at_period_end || sub.cancel_at),
     paidUntil: live && end ? ts(end) : null,
+    ...(recurring ? { recurring } : {}),
+    ...(sub.start_date ? { startedAt: ts(sub.start_date * 1000) } : {}),
   });
+  return uid;
+}
+
+/** A checkout that was paid: remembers the amount, and the account's first payment (once). */
+async function notePayment(session, uid) {
+  if (session.payment_status !== 'paid' || !(session.amount_total > 0) || !uid) return;
+  const tax = session.total_details?.amount_tax || 0;
+  const at = (session.created || Math.floor(Date.now() / 1000)) * 1000;
+  await updateEntitlement(uid, (prev) => ({
+    lastPayment: {
+      amount: session.amount_total - tax,
+      tax,
+      currency: session.currency || 'usd',
+      at: ts(at),
+      txn: opaqueId(session.id),
+    },
+    // Only the very first payment counts: renewals, plan changes and coming back later don't move it.
+    ...(prev.firstPaidAt ? {} : { firstPaidAt: ts(at), firstPaidUnverified: false }),
+  }));
 }
 
 exports.stripeWebhook = onRequest({ secrets: [STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET] }, async (req, res) => {
@@ -187,14 +259,16 @@ exports.stripeWebhook = onRequest({ secrets: [STRIPE_SECRET_KEY, STRIPE_WEBHOOK_
     switch (event.type) {
       case 'checkout.session.completed':
         if (object.mode === 'subscription' && object.subscription) {
-          const sub = await stripe().subscriptions.retrieve(object.subscription);
-          await applySubscription(sub, object.client_reference_id);
+          const sub = await fullSubscription(object.subscription);
+          const uid = await applySubscription(sub, object.client_reference_id);
+          await notePayment(object, uid);
         }
         break;
       case 'customer.subscription.created':
       case 'customer.subscription.updated':
       case 'customer.subscription.deleted':
-        await applySubscription(object);
+        // Fetched again so its discounts come filled in (the event only names them).
+        await applySubscription(await fullSubscription(object).catch(() => object));
         break;
       default:
         break;
@@ -206,7 +280,45 @@ exports.stripeWebhook = onRequest({ secrets: [STRIPE_SECRET_KEY, STRIPE_WEBHOOK_
   }
 });
 
-// For tests.
+// ---------- Admin: fill in billing details for subscriptions from before they were kept ----------
+
+/**
+ * For each subscription missing its recurring price or first payment date, reads them from Stripe:
+ * the price after discounts, and the first paid invoice (the real date, never a guess). If Stripe
+ * has no paid invoice for it, the account is marked firstPaidUnverified so the report says so.
+ * Admin only; run from the sign-ups page. Changes nothing in Stripe.
+ */
+exports.refreshBilling = onCall({ secrets: [STRIPE_SECRET_KEY] }, async (request) => {
+  if (!request.auth) throw new HttpsError('unauthenticated', 'Sign in first.');
+  const db = admin.firestore();
+  if (!(await db.collection('admins').doc(request.auth.uid).get()).exists) {
+    throw new HttpsError('permission-denied', 'Not an admin account.');
+  }
+  const ents = await db.collection('entitlements').where('subscriptionId', '!=', null).get();
+  let updated = 0;
+  let unverified = 0;
+  for (const doc of ents.docs) {
+    const ent = doc.data();
+    if (!ent.subscriptionId || (ent.recurring && (ent.firstPaidAt || ent.firstPaidUnverified))) continue;
+    const sub = await fullSubscription(ent.subscriptionId);
+    await applySubscription(sub, doc.id);
+    if (!ent.firstPaidAt) {
+      // Every paid invoice for this customer, oldest first: the first one that took money.
+      const invoices = await stripe().invoices.list({ customer: sub.customer, status: 'paid', limit: 100 });
+      const paidAt = invoices.data
+        .filter((i) => i.amount_paid > 0)
+        .map((i) => i.status_transitions?.paid_at || i.created)
+        .sort((a, b) => a - b)[0];
+      await updateEntitlement(doc.id, (prev) => (prev.firstPaidAt ? {} : paidAt
+        ? { firstPaidAt: ts(paidAt * 1000), firstPaidUnverified: false }
+        : { firstPaidUnverified: true }));
+      if (!paidAt) unverified += 1;
+    }
+    updated += 1;
+  }
+  return { updated, unverified };
+});
+
 // ---------- For other server code: may this account use a Plus feature? ----------
 
 /**
@@ -225,4 +337,4 @@ async function hasPlus(uid) {
 }
 
 exports.hasPlus = hasPlus;
-exports._test = { plusUntilOf, periodEnd, PRICES };
+exports._test = { plusUntilOf, periodEnd, PRICES, recurringOf, opaqueId };

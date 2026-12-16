@@ -1,7 +1,9 @@
 // Sign in, sign up, sign out and password reset. No page code talks to Firebase Auth directly.
 
-import { app, auth } from './firebase.js';
+import { app, auth, db } from './firebase.js';
 import { signupSource } from '../../js/source.js';
+import { track } from '../../js/analytics.js';
+import { doc, getDoc } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
 import {
   onAuthStateChanged,
   createUserWithEmailAndPassword,
@@ -47,7 +49,20 @@ export async function signUp(email, password) {
   const result = await createUserWithEmailAndPassword(auth, email.trim(), password);
   // Where they came from (?utm_source=instagram, say), for the sign-ups page. Never blocks signing up.
   callServer('noteSignup', { source: signupSource() }).catch(() => {});
+  // Optional usage statistics (only if this visitor allowed them): the new account, then its
+  // trial once the server confirms one was set up. Never blocks signing up.
+  track('sign_up', { method: 'email' });
+  if (result?.user?.uid) noteTrialStarted(result.user.uid);
   return result;
+}
+
+async function noteTrialStarted(uid) {
+  try {
+    await callServer('checkPlan'); // sets the trial up now if the server hasn't yet
+    const snap = await getDoc(doc(db, 'entitlements', uid));
+    const ent = snap.exists() ? snap.data() : {};
+    if (!ent.founding && ent.trialEnds?.toMillis?.() > Date.now()) track('trial_started');
+  } catch { /* statistics only */ }
 }
 
 /** Emails a link that confirms the address belongs to this person. */

@@ -14,6 +14,7 @@ import { requirePlus, openUpgrade } from '../ui/upgrade.js';
 import { currentUser } from '../auth.js';
 import { updateSharedPage, removeSharedPage } from '../data/publicRecipes.js';
 import { getMenu, saveMenu } from '../data/menu.js';
+import { reachMilestone } from '../data/milestones.js';
 
 initHeader();
 
@@ -859,6 +860,7 @@ form.addEventListener('submit', async (event) => {
     const before = current.id ? recipes.find((r) => r.id === current.id) : null;
     const isNew = !current.id;
     const id = await saveRecipe(uid, current);
+    reachMilestone(uid, 'recipe');
     // The old uploaded photo goes once the card no longer uses it.
     if (before?.photoPath && before.photoPath !== current.photoPath) deletePhoto(before.photoPath);
     unsavedUploads.delete(current.photoPath);

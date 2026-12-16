@@ -27,47 +27,136 @@ exports.noteSignup = onCall(async (request) => {
   return { ok: true };
 });
 
-// ---------- The sign-ups page: counts by source, for admins only ----------
+// ---------- The sign-ups page: business summary and sign-ups by source, for admins only ----------
+//
+// reportTags/{boxUid} (server only) = { cls: 'founder' | 'friends' | 'test' | 'other', at }
+//   Which households aren't genuine customers. No document: genuine.
+// users/{box}/settings/milestones (written by the app, or by checkActivation below) =
+//   { since, before: { recipe, menu, list }, recipe, menu, list }   see app/js/data/milestones.js
+
+const { buildReport, CLASSES } = require('./report');
+
+async function requireAdmin(request) {
+  if (!request.auth) throw new HttpsError('unauthenticated', 'Sign in first.');
+  const isAdmin = (await admin.firestore().collection('admins').doc(request.auth.uid).get()).exists;
+  if (!isAdmin) throw new HttpsError('permission-denied', 'Not an admin account.');
+}
+
+const ms = (t) => (t?.toMillis ? t.toMillis() : typeof t === 'number' ? t : null);
+
+async function allAccounts() {
+  const list = [];
+  let token;
+  do {
+    const page = await admin.auth().listUsers(1000, token);
+    list.push(...page.users);
+    token = page.pageToken;
+  } while (token);
+  return list;
+}
+
+/** Every household's box id: family owners, and accounts in no family. */
+function boxesOf(accounts, families) {
+  const inFamily = new Set(families.flatMap((f) => [f.owner, ...(f.members || [])]));
+  return [...new Set([...families.map((f) => f.owner), ...accounts.map((a) => a.uid).filter((uid) => !inFamily.has(uid))])];
+}
+
+async function gather() {
+  const db = admin.firestore();
+  const [users, households, entitlements, signups, tags] = await Promise.all([
+    allAccounts(),
+    db.collection('households').get(),
+    db.collection('entitlements').get(),
+    db.collection('signups').get(),
+    db.collection('reportTags').get(),
+  ]);
+  const accounts = users.map((u) => ({ uid: u.uid, email: u.email || '', created: Date.parse(u.metadata.creationTime) }));
+  const families = households.docs.map((d) => ({ owner: d.id, members: d.data().members || [] }));
+  const boxes = boxesOf(accounts, families);
+  const refs = boxes.map((box) => db.doc(`users/${box}/settings/milestones`));
+  const snaps = refs.length ? await db.getAll(...refs) : [];
+  const milestones = {};
+  snaps.forEach((snap, i) => {
+    if (!snap.exists) return;
+    const m = snap.data();
+    milestones[boxes[i]] = {
+      before: m.before || {}, recipe: ms(m.recipe), menu: ms(m.menu), list: ms(m.list),
+    };
+  });
+  const ents = {};
+  entitlements.forEach((d) => {
+    const e = d.data();
+    ents[d.id] = {
+      founding: !!e.founding,
+      trialEnds: ms(e.trialEnds),
+      status: e.status || null,
+      subscriptionId: e.subscriptionId || null,
+      interval: e.interval || null,
+      recurring: e.recurring || null,
+      firstPaidAt: ms(e.firstPaidAt),
+      firstPaidUnverified: !!e.firstPaidUnverified,
+    };
+  });
+  const sign = {};
+  signups.forEach((d) => { sign[d.id] = { source: d.data().source || 'direct', created: ms(d.data().createdAt) }; });
+  const tagMap = {};
+  tags.forEach((d) => { tagMap[d.id] = d.data().cls; });
+  return { accounts, families, entitlements: ents, signups: sign, milestones, tags: tagMap, boxes };
+}
 
 exports.signupStats = onCall(async (request) => {
-  if (!request.auth) throw new HttpsError('unauthenticated', 'Sign in first.');
+  await requireAdmin(request);
+  const data = await gather();
+  const period = request.data?.period === 'all' ? 'all' : '7d';
+  const report = buildReport(data, { period });
+  const billingMissing = Object.values(data.entitlements)
+    .filter((e) => e.subscriptionId && (!e.recurring || (!e.firstPaidAt && !e.firstPaidUnverified))).length;
+  return { ...report, billingMissing, totalAccounts: data.accounts.length };
+});
+
+// ---------- Admin: mark a household as founder, friends & family, test or other ----------
+
+exports.setHouseholdClass = onCall(async (request) => {
+  await requireAdmin(request);
+  const box = String(request.data?.box || '');
+  const cls = String(request.data?.cls || 'genuine');
+  if (!/^[A-Za-z0-9]{10,128}$/.test(box) || !CLASSES.includes(cls)) throw new HttpsError('invalid-argument', 'Unknown household or type.');
+  const ref = admin.firestore().collection('reportTags').doc(box);
+  if (cls === 'genuine') await ref.delete();
+  else await ref.set({ cls, at: admin.firestore.FieldValue.serverTimestamp() });
+  return { ok: true };
+});
+
+// ---------- Admin: note what households already did before activation tracking began ----------
+
+/**
+ * For each household with no milestones yet, records what it already has (a saved recipe of its
+ * own, a menu with recipes, a grocery list) as "before tracking", with no dates. Never overwrites
+ * milestones the app has already recorded. The app does the same for each household on its next
+ * visit; this covers households that haven't been back.
+ */
+exports.checkActivation = onCall(async (request) => {
+  await requireAdmin(request);
   const db = admin.firestore();
-  const isAdmin = (await db.collection('admins').doc(request.auth.uid).get()).exists;
-  if (!isAdmin) throw new HttpsError('permission-denied', 'Not an admin account.');
-
-  const now = Date.now();
-  const weekAgo = now - 7 * 864e5;
-  const rows = {};
-  const row = (source) => (rows[source] ||= { source, week: 0, all: 0, paying: 0 });
-
-  const [signups, entitlements, users] = await Promise.all([
-    db.collection('signups').get(),
-    db.collection('entitlements').get(),
-    admin.auth().listUsers(1000),
-  ]);
-  const paying = new Set(entitlements.docs
-    .filter((d) => d.data().subscriptionId && ['active', 'trialing', 'past_due'].includes(d.data().status))
-    .map((d) => d.id));
-
-  const tracked = new Set();
-  signups.forEach((doc) => {
-    const { source, createdAt } = doc.data();
-    const r = row(source || 'direct');
-    r.all += 1;
-    if (createdAt && createdAt.toMillis() >= weekAgo) r.week += 1;
-    if (paying.has(doc.id)) r.paying += 1;
-    tracked.add(doc.id);
-  });
-
-  // Accounts with no source saved (made before tracking started, or the note didn't arrive).
-  users.users.forEach((u) => {
-    if (tracked.has(u.uid)) return;
-    const r = row('not tracked');
-    r.all += 1;
-    if (new Date(u.metadata.creationTime).getTime() >= weekAgo) r.week += 1;
-    if (paying.has(u.uid)) r.paying += 1;
-  });
-
-  const list = Object.values(rows).sort((a, b) => b.week - a.week || b.all - a.all);
-  return { rows: list, totalAccounts: users.users.length, asOf: new Date(now).toISOString() };
+  const { boxes } = await gather();
+  let checked = 0;
+  for (const box of boxes) {
+    const ref = db.doc(`users/${box}/settings/milestones`);
+    if ((await ref.get()).exists) continue;
+    const [recipes, menu, list] = await Promise.all([
+      db.collection(`users/${box}/recipes`).select('sample').get(),
+      db.doc(`users/${box}/menu/current`).get(),
+      db.doc(`users/${box}/groceryLists/current`).get(),
+    ]);
+    const hasList = list.exists && (list.data().items || []).length > 0;
+    const before = {
+      recipe: recipes.docs.some((d) => d.data().sample !== true),
+      menu: (menu.exists && (menu.data().items || []).length > 0) || hasList,
+      list: hasList,
+    };
+    await ref.create({ since: admin.firestore.FieldValue.serverTimestamp(), before, by: 'server' })
+      .catch((error) => { if (error.code !== 6) throw error; }); // 6: the app got there first
+    checked += 1;
+  }
+  return { checked };
 });

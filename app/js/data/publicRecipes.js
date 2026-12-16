@@ -10,6 +10,7 @@ import {
   doc, getDoc, setDoc, deleteDoc, serverTimestamp, arrayUnion,
 } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
 import { cleanRecipe, saveRecipe } from './recipes.js';
+import { reachMilestone } from './milestones.js';
 
 const pageRef = (shareId) => doc(db, 'publicRecipes', shareId);
 
@@ -74,10 +75,12 @@ export async function getSharedRecipe(shareId) {
 }
 
 /** Saves a shared recipe into the viewer's own box as their own new card. */
-export function saveSharedRecipe(uid, page) {
+export async function saveSharedRecipe(uid, page) {
   const recipe = { ...page.recipe, photoPath: '' };
   if (!recipe.source && page.fromName) recipe.source = page.fromName;
-  return saveRecipe(uid, recipe);
+  const id = await saveRecipe(uid, recipe);
+  reachMilestone(uid, 'recipe');
+  return id;
 }
 
 // A photo shown on a public page must stay even if the owner later replaces it on the card.
