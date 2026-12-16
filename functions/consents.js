@@ -184,7 +184,8 @@ async function unsubscribeToken(token, source) {
  * Same answer whether or not the code exists, so codes can't be tested. Codes are never logged.
  */
 exports.unsubscribe = onCall(async (request) => {
-  const ip = request.rawRequest?.ip || 'unknown';
+  // Limited per network, keyed by a one-way hash so no IP address is stored.
+  const ip = crypto.createHash('sha256').update(`rebzlist-unsub:${request.rawRequest?.ip || 'unknown'}`).digest('hex').slice(0, 24);
   if (!(await allowed(`unsub_${ip}`, { gapSeconds: 1, perDay: 200 }))) {
     throw new HttpsError('resource-exhausted', 'Too many tries. Please try again in a minute.');
   }

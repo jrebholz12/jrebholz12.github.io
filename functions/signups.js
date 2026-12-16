@@ -9,6 +9,7 @@
 
 const { onCall, HttpsError } = require('firebase-functions/https');
 const admin = require('firebase-admin');
+const logger = require('firebase-functions/logger');
 
 const clean = (value) => String(value || '').toLowerCase().trim().replace(/[^a-z0-9._-]/g, '').slice(0, 40) || 'direct';
 
@@ -70,7 +71,11 @@ async function gather() {
     db.collection('signups').get(),
     db.collection('reportTags').get(),
     db.collection('consents').get(),
-    db.collectionGroup('consentHistory').get(),
+    // If Firestore ever asks for an index for this, the page still loads (email counts show 0).
+    db.collectionGroup('consentHistory').get().catch((error) => {
+      logger.warn('Consent history not read', { error: error.message });
+      return { docs: [] };
+    }),
   ]);
   const accounts = users.map((u) => ({ uid: u.uid, email: u.email || '', created: Date.parse(u.metadata.creationTime) }));
   const families = households.docs.map((d) => ({ owner: d.id, members: d.data().members || [] }));
