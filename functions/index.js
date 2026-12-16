@@ -177,11 +177,13 @@ exports.checkActivation = signups.checkActivation;
 // ---------- Fill in a card from a recipe's web link (RebzList Plus in the app) ----------
 
 const { importFromLink, ImportError } = require('./importRecipe');
+const consents = require('./consents');
 
 exports.importRecipe = onCall({ timeoutSeconds: 30 }, async (request) => {
   if (!request.auth) throw new HttpsError('unauthenticated', 'Sign in first.');
   const link = String(request.data?.url ?? '').trim().slice(0, 2000);
   if (!link) throw new HttpsError('invalid-argument', 'Paste a recipe’s web link first.');
+  await consents.requireTerms(request.auth.uid);
   if (!(await billing.hasPlus(request.auth.uid))) {
     throw new HttpsError('permission-denied', 'Filling in a card from a web link is part of RebzList Plus.');
   }
@@ -205,6 +207,7 @@ const { readRecipeCard, CardError } = require('./readCard');
 
 exports.readRecipeCard = onCall({ timeoutSeconds: 90, memory: '512MiB' }, async (request) => {
   if (!request.auth) throw new HttpsError('unauthenticated', 'Sign in first.');
+  await consents.requireTerms(request.auth.uid);
   if (!(await billing.hasPlus(request.auth.uid))) {
     throw new HttpsError('permission-denied', 'Reading recipe cards is part of RebzList Plus.');
   }
@@ -222,3 +225,13 @@ exports.readRecipeCard = onCall({ timeoutSeconds: 90, memory: '512MiB' }, async 
     throw new HttpsError('internal', 'The card couldn’t be read just now. Try again in a minute.');
   }
 });
+
+// ---------- Terms acceptance and optional email preferences (A008) ----------
+
+exports.recordConsents = consents.recordConsents;
+exports.setEmailPreference = consents.setEmailPreference;
+exports.myConsents = consents.myConsents;
+exports.unsubscribe = consents.unsubscribe;
+exports.unsubscribeOneClick = consents.unsubscribeOneClick;
+exports.marketingList = consents.marketingList;
+exports.checkEligibility = consents.checkEligibility;

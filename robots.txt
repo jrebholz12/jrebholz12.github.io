@@ -3,6 +3,7 @@ Disallow: /app/signups.html
 Disallow: /app/check.html
 Disallow: /old/
 Disallow: /v2/
+Disallow: /tools/
+Disallow: /unsubscribe.html
 
 Sitemap: https://rebzlist.com/sitemap.xml
-Disallow: /tools/

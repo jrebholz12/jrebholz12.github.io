@@ -11,6 +11,8 @@ import { openUpgrade } from './upgrade.js';
 import { THEMES, applyTheme, currentTheme } from './theme.js';
 import { canInstall, install, onInstallChange } from './install.js';
 import { openAnalyticsSettings, analyticsSettingsAvailable } from '../../../js/analytics.js';
+import { consentFields, checkConsent } from './consentGate.js';
+import { myConsents, setEmailPreference } from '../data/consents.js';
 
 const NAME_KEY = 'rebzlist.familyName';
 
@@ -52,6 +54,7 @@ const TEMPLATE = `
         <label class="label" for="auth-password2">Password again</label>
         <input class="field" id="auth-password2" type="password" autocomplete="new-password">
       </div>
+      <div data-signup-only hidden>${consentFields('signup')}</div>
       <p class="message" data-auth-message role="status"></p>
       <button class="btn" type="submit" data-auth-submit>Sign in</button>
       <button class="btn-link" type="button" data-forgot>Forgot your password?</button>
@@ -82,6 +85,15 @@ const TEMPLATE = `
         <legend class="label">Theme: colors and fonts</legend>
       </fieldset>
       <button class="btn btn-outline" type="button" data-install-account hidden>Add RebzList to your Home Screen</button>
+      <fieldset class="email-prefs" data-email-prefs hidden>
+        <legend class="label">Email preferences</legend>
+        <div class="check-row">
+          <input type="checkbox" id="email-optin" data-email-optin>
+          <label for="email-optin">Tips, product updates and occasional offers</label>
+        </div>
+        <p class="muted small">Account, security and billing emails are always sent.</p>
+        <p class="message" data-email-message role="status"></p>
+      </fieldset>
       <button class="btn btn-quiet" type="button" data-analytics-settings hidden>Analytics settings</button>
       <button class="btn btn-quiet" type="button" data-signout>Sign out</button>
     </form>
@@ -139,7 +151,7 @@ export function initHeader() {
     const signup = mode === 'signup';
     $('[data-auth-title]').textContent = signup ? 'Create an account' : 'Sign in';
     $('[data-auth-submit]').textContent = signup ? 'Create account' : 'Sign in';
-    $('[data-signup-only]').hidden = !signup;
+    root.querySelectorAll('[data-signup-only]').forEach((el) => { el.hidden = !signup; });
     $('[data-forgot]').hidden = signup;
     password.autocomplete = signup ? 'new-password' : 'current-password';
     const switchText = $('[data-switch-text]');
@@ -157,10 +169,15 @@ export function initHeader() {
     if (mode === 'signup' && password.value !== password2.value) {
       return showMessage(authMessage, 'The two passwords don’t match.', 'error');
     }
+    const termsBox = form.querySelector('[data-consent-terms]');
+    if (mode === 'signup' && !termsBox.checked) {
+      termsBox.focus();
+      return showMessage(authMessage, 'Please agree to the Terms of Service to continue.', 'error');
+    }
     const submit = $('[data-auth-submit]');
     submit.disabled = true;
     try {
-      if (mode === 'signup') await signUp(email.value, password.value);
+      if (mode === 'signup') await signUp(email.value, password.value, { marketing: form.querySelector('[data-consent-marketing]').checked });
       else await signIn(email.value, password.value);
       form.reset();
       authDialog.close();
@@ -256,6 +273,40 @@ export function initHeader() {
   };
   syncPicker();
   accountBtn.addEventListener('click', syncPicker);
+
+  // ----- Email preferences (optional emails only; the server keeps the record and its history) -----
+  const prefs = $('[data-email-prefs]');
+  const optIn = $('[data-email-optin]');
+  const prefsMessage = $('[data-email-message]');
+  let prefsBasedOn = null;
+  const showPrefs = (state) => {
+    if (!state) { prefs.hidden = true; return; }
+    prefs.hidden = false;
+    optIn.checked = state.marketing?.status === 'opted_in';
+    prefsBasedOn = state.marketing?.at ?? null;
+  };
+  accountBtn.addEventListener('click', async () => {
+    if (!user) return;
+    showMessage(prefsMessage, '');
+    showPrefs(await myConsents());
+  });
+  optIn.addEventListener('change', async () => {
+    optIn.disabled = true;
+    try {
+      showPrefs(await setEmailPreference(optIn.checked, prefsBasedOn));
+      showMessage(prefsMessage, optIn.checked ? 'You’ll get tips, updates and offers. Turn this off anytime.' : 'Done. You won’t get tips, updates or offers.', 'success');
+    } catch (error) {
+      if (error?.code === 'functions/aborted' && error.details) {
+        showPrefs(error.details);
+        showMessage(prefsMessage, 'This was changed somewhere else. Here’s the current setting.', 'error');
+      } else {
+        optIn.checked = !optIn.checked;
+        showMessage(prefsMessage, 'That didn’t save. Check your connection and try again.', 'error');
+      }
+    } finally {
+      optIn.disabled = false;
+    }
+  });
 
   const installBtn = $('[data-install-account]');
   const refreshInstall = () => { installBtn.hidden = !canInstall(); };
@@ -358,6 +409,7 @@ export function initHeader() {
     try { localStorage.setItem('rebzlist.signedIn', user ? '1' : '0'); } catch { /* ignore */ }
     if (!user) return setTitle('');
     $('[data-account-email]').textContent = `Signed in as ${user.email}`;
+    checkConsent(user, page); // Terms acceptance (A008): never blocks on a guess
     try {
       // The family name belongs to the box (shared in a family box); the theme is each person's own.
       const box = await boxFor(user);

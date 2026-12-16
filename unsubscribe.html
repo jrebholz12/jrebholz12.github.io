@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <!-- The unsubscribe code is in this page's address: never send it to anyone as a referrer. -->
+  <meta name="referrer" content="no-referrer">
+  <title>Unsubscribe · RebzList</title>
+  <!-- Self-contained on purpose: no analytics, fonts or scripts from other sites on this page. -->
+  <style>
+    :root { color-scheme: light; }
+    body { margin: 0; background: #F2E8D5; color: #2B2118; font: 17px/1.5 Georgia, 'Times New Roman', serif; }
+    main { max-width: 520px; margin: 0 auto; padding: 32px 18px 64px; }
+    .brand { letter-spacing: 3px; font-size: 14px; text-transform: uppercase; color: #6B5B4B; margin: 0 0 18px; }
+    .card { background: #FFFDF8; border: 1px solid #E3D9C6; border-top: 6px solid #B5462F; border-radius: 12px; padding: 24px 22px; }
+    h1 { font-size: 28px; line-height: 1.2; margin: 0 0 12px; }
+    p { margin: 0 0 14px; }
+    button { font: inherit; font-weight: 700; color: #fff; background: #B5462F; border: 0; border-radius: 999px; padding: 12px 24px; min-height: 48px; cursor: pointer; }
+    button[disabled] { opacity: .6; cursor: default; }
+    .muted { color: #6B5B4B; font-size: 15px; }
+    a { color: #8C3220; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+  <main>
+    <p class="brand">RebzList</p>
+    <section class="card" aria-live="polite">
+      <div data-ask>
+        <h1>Unsubscribe from tips and offers?</h1>
+        <p>You’ll stop getting optional emails from RebzList: tips, product updates and offers.</p>
+        <p class="muted">You’ll still get emails about your account, security and billing.</p>
+        <button type="button" data-go>Unsubscribe</button>
+      </div>
+      <div data-done hidden>
+        <h1>You’re unsubscribed</h1>
+        <p>You won’t get tips, product updates or offers from RebzList anymore.</p>
+        <p class="muted">Changed your mind? Sign in and turn them back on under Account → Email preferences.</p>
+      </div>
+      <div data-bad hidden>
+        <h1>This link doesn’t look complete</h1>
+        <p>Please use the unsubscribe link from the email exactly as it came, or sign in and turn emails off under Account → Email preferences.</p>
+      </div>
+      <p class="muted" data-error role="alert" hidden></p>
+      <p class="muted"><a href="/">rebzlist.com</a></p>
+    </section>
+  </main>
+  <script>
+    (function () {
+      // Read the code, then take it out of the address bar so it isn't kept in history or shared by accident.
+      var params = new URLSearchParams(location.search);
+      var token = params.get('t') || '';
+      if (location.search) history.replaceState(null, '', location.pathname);
+      var $ = function (s) { return document.querySelector(s); };
+      if (!/^[A-Za-z0-9_-]{43}$/.test(token)) {
+        $('[data-ask]').hidden = true;
+        $('[data-bad]').hidden = false;
+        return;
+      }
+      // Opening this page changes nothing; only the button does (a POST to the server).
+      $('[data-go]').addEventListener('click', function () {
+        var button = $('[data-go]');
+        var error = $('[data-error]');
+        button.disabled = true;
+        error.hidden = true;
+        fetch('https://us-central1-rebzlist.cloudfunctions.net/unsubscribe', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ data: { token: token } }),
+          referrerPolicy: 'no-referrer',
+          credentials: 'omit',
+          cache: 'no-store',
+        }).then(function (response) {
+          if (!response.ok) throw new Error(String(response.status));
+          $('[data-ask]').hidden = true;
+          $('[data-done]').hidden = false;
+        }).catch(function () {
+          error.textContent = 'That didn’t go through. Please check your connection and try again.';
+          error.hidden = false;
+          button.disabled = false;
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

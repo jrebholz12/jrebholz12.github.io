@@ -193,6 +193,25 @@ function buildReport(data, { now = Date.now(), period = '7d' } = {}) {
   }
   const sources = Object.values(rows).sort((a, b) => b.period - a.period || b.all - a.all);
 
+  // Email permissions (A008): accounts in genuine households, from consents and their history.
+  const consents = data.consents || {};
+  const events = (data.consentEvents || []).filter((e) => genuineUids.has(e.uid));
+  const genuineList = [...genuineUids];
+  const marketingEvents = (sources, value) => events.filter((e) => e.type === 'marketing' && e.value === value
+    && sources.includes(e.source) && inPeriod(e.at)).length;
+  const eligible = genuineList.filter((uid) => consents[uid]?.marketing === 'opted_in').length;
+  const emailPermissions = {
+    accounts: genuineList.length,
+    eligible,
+    eligiblePct: genuineList.length ? Math.round((eligible / genuineList.length) * 1000) / 10 : 0,
+    termsAccepted: genuineList.filter((uid) => consents[uid]?.terms).length,
+    optInsAtSignup: marketingEvents(['signup'], 'opted_in'),
+    declinedAtSignup: marketingEvents(['signup'], 'opted_out'),
+    laterOptIns: marketingEvents(['account', 'prompt'], 'opted_in'),
+    optOutsAccount: marketingEvents(['account'], 'opted_out'),
+    optOutsLink: marketingEvents(['unsubscribe_link', 'one_click'], 'opted_out'),
+  };
+
   const review = households
     .map((h) => ({
       box: h.box,
@@ -211,6 +230,7 @@ function buildReport(data, { now = Date.now(), period = '7d' } = {}) {
     timeZone: TZ,
     asOf: now,
     business,
+    emailPermissions,
     classes,
     sources,
     review,

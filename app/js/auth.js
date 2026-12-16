@@ -3,6 +3,7 @@
 import { app, auth, db } from './firebase.js';
 import { signupSource } from '../../js/source.js';
 import { track } from '../../js/analytics.js';
+import { rememberSignupChoices, forgetSignupChoices, sendPendingChoices } from './data/consents.js';
 import { doc, getDoc } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
 import {
   onAuthStateChanged,
@@ -44,9 +45,21 @@ export async function callServer(name, data) {
 // Answers the server gives on purpose; anything else means "server not available, fall back".
 const SERVER_ANSWERS = new Set(['functions/resource-exhausted', 'functions/invalid-argument', 'functions/unauthenticated']);
 
-/** New accounts get RebzList's welcome email (with the confirm link) from the server. */
-export async function signUp(email, password) {
-  const result = await createUserWithEmailAndPassword(auth, email.trim(), password);
+/**
+ * New accounts get RebzList's welcome email (with the confirm link) from the server.
+ * `marketing`: whether the optional email box was ticked (the Terms box is required by the form).
+ */
+export async function signUp(email, password, { marketing = false } = {}) {
+  // Kept on this device until the server has recorded them (see data/consents.js).
+  rememberSignupChoices(email, marketing);
+  let result;
+  try {
+    result = await createUserWithEmailAndPassword(auth, email.trim(), password);
+  } catch (error) {
+    forgetSignupChoices(); // no new account (e.g. the email already has one): nothing to record
+    throw error;
+  }
+  sendPendingChoices(result?.user);
   // Where they came from (?utm_source=instagram, say), for the sign-ups page. Never blocks signing up.
   callServer('noteSignup', { source: signupSource() }).catch(() => {});
   // Optional usage statistics (only if this visitor allowed them): the new account, then its

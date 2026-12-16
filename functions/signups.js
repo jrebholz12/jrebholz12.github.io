@@ -63,12 +63,14 @@ function boxesOf(accounts, families) {
 
 async function gather() {
   const db = admin.firestore();
-  const [users, households, entitlements, signups, tags] = await Promise.all([
+  const [users, households, entitlements, signups, tags, consentDocs, consentHistory] = await Promise.all([
     allAccounts(),
     db.collection('households').get(),
     db.collection('entitlements').get(),
     db.collection('signups').get(),
     db.collection('reportTags').get(),
+    db.collection('consents').get(),
+    db.collectionGroup('consentHistory').get(),
   ]);
   const accounts = users.map((u) => ({ uid: u.uid, email: u.email || '', created: Date.parse(u.metadata.creationTime) }));
   const families = households.docs.map((d) => ({ owner: d.id, members: d.data().members || [] }));
@@ -101,7 +103,12 @@ async function gather() {
   signups.forEach((d) => { sign[d.id] = { source: d.data().source || 'direct', created: ms(d.data().createdAt) }; });
   const tagMap = {};
   tags.forEach((d) => { tagMap[d.id] = d.data().cls; });
-  return { accounts, families, entitlements: ents, signups: sign, milestones, tags: tagMap, boxes };
+  const consents = {};
+  consentDocs.forEach((d) => { consents[d.id] = { terms: !!d.data().terms, marketing: d.data().marketing?.status || null }; });
+  const consentEvents = consentHistory.docs.map((d) => ({
+    uid: d.ref.parent.parent.id, type: d.data().type, value: d.data().value, source: d.data().source, at: ms(d.data().at),
+  }));
+  return { accounts, families, entitlements: ents, signups: sign, milestones, tags: tagMap, boxes, consents, consentEvents };
 }
 
 exports.signupStats = onCall(async (request) => {

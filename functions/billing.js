@@ -119,6 +119,7 @@ exports.createCheckout = onCall({ secrets: [STRIPE_SECRET_KEY] }, async (request
   const price = PRICES[request.data?.plan];
   if (!price) throw new HttpsError('invalid-argument', 'Choose monthly or yearly.');
   const uid = request.auth.uid;
+  await require('./consents').requireTerms(uid);
   const ent = await ensureEntitlement(uid);
   if (ent.subscriptionId && ['active', 'trialing', 'past_due'].includes(ent.status)) {
     throw new HttpsError('already-exists', 'You already have RebzList Plus. Use Manage subscription to change it.');

@@ -8,7 +8,7 @@
   <link rel="icon" type="image/png" sizes="32x32" href="../favicon-32.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Lora:wght@400;600&family=Special+Elite&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../css/base.css?v=202612160658">
+  <link rel="stylesheet" href="../css/base.css?v=202612161702">
   <style>
     main { max-width: 760px; margin: 0 auto; padding: 24px 16px 64px; }
     h1 { font-family: var(--font-display); font-size: 34px; margin: 12px 0 4px; }
@@ -66,7 +66,7 @@
     </section>
   </main>
   <script type="module">
-    import { onUser, callServer } from './js/auth.js?v=202612160658';
+    import { onUser, callServer } from './js/auth.js?v=202612161702';
     const note = document.querySelector('[data-note]');
     const out = document.querySelector('[data-out]');
     const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -117,6 +117,34 @@
           </div>
         </section>
         ${alerts.length ? `<div class="alerts">${alerts.join('')}</div>` : ''}
+        ${r.emailPermissions ? `
+        <h2>Email permissions</h2>
+        <section class="card">
+          <h3>${lifetime ? 'Lifetime' : 'Last 7 days'}</h3>
+          <div class="tiles">
+            ${tile(r.emailPermissions.optInsAtSignup, 'Opted in at sign-up', `${r.emailPermissions.declinedAtSignup} declined`)}
+            ${tile(r.emailPermissions.laterOptIns, 'Opted in later')}
+            ${tile(r.emailPermissions.optOutsAccount, 'Turned off', 'on the Account screen')}
+            ${tile(r.emailPermissions.optOutsLink, 'Unsubscribed', 'from an email link')}
+          </div>
+        </section>
+        <section class="card">
+          <h3>Right now</h3>
+          <div class="tiles">
+            ${tile(`${r.emailPermissions.eligiblePct}%`, 'Can get optional emails', `${r.emailPermissions.eligible} of ${r.emailPermissions.accounts} accounts`)}
+            ${tile(r.emailPermissions.termsAccepted, 'Accepted the Terms', `of ${r.emailPermissions.accounts} accounts`)}
+          </div>
+          <p class="key">Genuine accounts only. Accounts that never chose are not opted in.</p>
+          <button class="btn btn-outline" type="button" data-email-list>Download email list (opted in only)</button>
+          <p class="key" data-email-list-note></p>
+          <details class="review">
+            <summary>Check before sending</summary>
+            <p class="key">Paste the addresses you’re about to email. Only send to the ones marked OK. Check again each time you send.</p>
+            <textarea class="field" rows="4" data-check-emails style="min-height:96px;padding:10px 12px" aria-label="Email addresses to check"></textarea>
+            <button class="btn" type="button" data-check-go>Check</button>
+            <ul data-check-out></ul>
+          </details>
+        </section>` : ''}
         <h2>By type of account</h2>
         <table class="stats">
           <thead><tr><th scope="col">Type</th><th scope="col">Households</th><th scope="col">Activated</th><th scope="col">Paying</th></tr></thead>
@@ -169,6 +197,45 @@
           btn.textContent = 'Try again';
         }
       };
+      out.querySelector('[data-email-list]')?.addEventListener('click', async (e) => {
+        const btn = e.currentTarget;
+        const note = out.querySelector('[data-email-list-note]');
+        btn.disabled = true;
+        try {
+          const { generatedAt, rows } = await callServer('marketingList');
+          const when = new Date(generatedAt).toLocaleString('en-US', { timeZone: 'America/New_York' });
+          const stamp = new Date(generatedAt).toISOString().slice(0, 16).replace(/[:T]/g, '-');
+          const lines = [`# Generated ${when} Eastern. Opted-in accounts only, test accounts left out.`,
+            '# Not a permanent list: people can unsubscribe at any time. Check again right before every send.',
+            'email,opted_in_since', ...rows.map((row) => `${row.email},${new Date(row.since).toISOString()}`)];
+          const link = document.createElement('a');
+          link.href = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/csv' }));
+          link.download = `rebzlist-opted-in-${stamp}.csv`;
+          link.click();
+          note.textContent = `${rows.length} address${rows.length === 1 ? '' : 'es'} as of ${when} Eastern. Check again right before sending.`;
+        } catch {
+          note.textContent = 'The list couldn’t be made just now. Try again.';
+        } finally {
+          btn.disabled = false;
+        }
+      });
+      out.querySelector('[data-check-go]')?.addEventListener('click', async (e) => {
+        const btn = e.currentTarget;
+        const list = out.querySelector('[data-check-out]');
+        const emails = out.querySelector('[data-check-emails]').value.split(/[\s,;]+/).filter(Boolean);
+        if (!emails.length) return;
+        btn.disabled = true;
+        list.innerHTML = '<li>Checking…</li>';
+        try {
+          const { checkedAt, results } = await callServer('checkEligibility', { emails });
+          list.innerHTML = results.map((x) => `<li>${x.eligible ? '✓ OK' : '✗ Don’t send'}: ${esc(x.email)} <span class="key">(${esc(x.reason)})</span></li>`).join('')
+            + `<li class="key">Checked ${esc(new Date(checkedAt).toLocaleString('en-US', { timeZone: 'America/New_York' }))} Eastern.</li>`;
+        } catch {
+          list.innerHTML = '<li>That didn’t work. Try again.</li>';
+        } finally {
+          btn.disabled = false;
+        }
+      });
       out.querySelector('[data-check]')?.addEventListener('click', (e) => run(e.currentTarget, 'checkActivation', (res) => `Checked ${res.checked} household${res.checked === 1 ? '' : 's'}.`));
       out.querySelector('[data-billing]')?.addEventListener('click', (e) => run(e.currentTarget, 'refreshBilling', (res) => `Updated ${res.updated} subscription${res.updated === 1 ? '' : 's'} from Stripe${res.unverified ? `; ${res.unverified} had no paid invoice to date` : ''}.`));
     }

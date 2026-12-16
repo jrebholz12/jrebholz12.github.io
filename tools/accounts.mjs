@@ -59,10 +59,13 @@ const KNOWN = {
   users: 'each account’s recipe box', households: 'family boxes', familyInvites: 'family invitations',
   sharedRecipes: 'recipes sent by email', publicRecipes: 'share links', entitlements: 'Plus subscriptions',
   config: 'launch switches', admins: 'admin accounts', signups: 'sign-up sources', emailLog: 'email and daily-limit counters',
+  reportTags: 'admin page household types', consents: 'Terms acceptance and email preferences',
+  unsubscribeTokens: 'unsubscribe link codes',
 };
 const KNOWN_IN_BOX = {
   recipes: 'recipe cards', trash: 'Recently deleted', 'menu/current': 'this week’s menu',
   'groceryLists/current': 'the grocery list', 'settings/made': 'made counts', 'settings/ratings': 'star ratings',
+  'settings/milestones': 'first recipe, menu and list dates',
   'settings/sections': 'store sections', 'settings/staples': 'always-on-hand items', 'settings/sharedPhotos': 'photos used by share links',
 };
 const OLD_SITE = { 'data/recipeList': 'the old site’s recipe list (already copied into recipe cards)' };
@@ -98,7 +101,7 @@ async function inventory() {
 
   // Other collections whose documents belong to one account.
   const loose = [];
-  for (const [coll, field] of [['households', null], ['signups', null], ['entitlements', null], ['familyInvites', 'ownerUid'], ['sharedRecipes', 'fromUid'], ['publicRecipes', 'ownerUid']]) {
+  for (const [coll, field] of [['households', null], ['signups', null], ['entitlements', null], ['consents', null], ['unsubscribeTokens', 'uid'], ['familyInvites', 'ownerUid'], ['sharedRecipes', 'fromUid'], ['publicRecipes', 'ownerUid']]) {
     for (const d of (await db.collection(coll).get()).docs) {
       const owner = field ? d.get(field) : d.id;
       if (owner && !authUids.has(owner)) loose.push(`${coll}/${d.id}`);
@@ -214,6 +217,10 @@ if (command === 'list') {
     if (d.owned.exists) await d.owned.ref.delete();
     // Odds and ends kept elsewhere.
     for (const path of [`signups/${u.uid}`, `entitlements/${u.uid}`]) await db.doc(path).delete();
+    // Terms acceptance, email preferences, their history, and the unsubscribe code (A008).
+    await db.recursiveDelete(db.doc(`consents/${u.uid}`));
+    const tokens = await db.collection('unsubscribeTokens').where('uid', '==', u.uid).get();
+    await Promise.all(tokens.docs.map((doc) => doc.ref.delete()));
     for (const [coll, field] of [['familyInvites', 'ownerUid'], ['sharedRecipes', 'fromUid'], ['publicRecipes', 'ownerUid']]) {
       const snap = await db.collection(coll).where(field, '==', u.uid).get();
       await Promise.all(snap.docs.map((doc) => doc.ref.delete()));
