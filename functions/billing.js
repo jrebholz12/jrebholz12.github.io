@@ -199,10 +199,19 @@ function opaqueId(value) {
   return `rl_${require('crypto').createHash('sha256').update(`rebzlist-txn:${value}`).digest('hex').slice(0, 20)}`;
 }
 
-/** The subscription with its discounts filled in (so the recurring price can be worked out). */
+/**
+ * The subscription with its discounts filled in (so the recurring price can be worked out).
+ * If the Stripe key isn't allowed to read discounts, falls back to the plain subscription, so
+ * turning on Plus never depends on it (the recurring price then leaves discounts out).
+ */
 async function fullSubscription(subOrId) {
   const id = typeof subOrId === 'string' ? subOrId : subOrId.id;
-  return stripe().subscriptions.retrieve(id, { expand: ['discounts'] });
+  try {
+    return await stripe().subscriptions.retrieve(id, { expand: ['discounts'] });
+  } catch (error) {
+    logger.warn('Subscription read without discounts', { subscription: id, error: error.message });
+    return stripe().subscriptions.retrieve(id);
+  }
 }
 
 async function applySubscription(sub, uidHint) {
@@ -261,7 +270,8 @@ exports.stripeWebhook = onRequest({ secrets: [STRIPE_SECRET_KEY, STRIPE_WEBHOOK_
         if (object.mode === 'subscription' && object.subscription) {
           const sub = await fullSubscription(object.subscription);
           const uid = await applySubscription(sub, object.client_reference_id);
-          await notePayment(object, uid);
+          // Reporting only: a problem here must never undo turning Plus on.
+          await notePayment(object, uid).catch((error) => logger.warn('Payment not noted', { error: error.message }));
         }
         break;
       case 'customer.subscription.created':
@@ -300,11 +310,25 @@ exports.refreshBilling = onCall({ secrets: [STRIPE_SECRET_KEY] }, async (request
   for (const doc of ents.docs) {
     const ent = doc.data();
     if (!ent.subscriptionId || (ent.recurring && (ent.firstPaidAt || ent.firstPaidUnverified))) continue;
-    const sub = await fullSubscription(ent.subscriptionId);
-    await applySubscription(sub, doc.id);
+    let sub;
+    try {
+      sub = await fullSubscription(ent.subscriptionId);
+      await applySubscription(sub, doc.id);
+    } catch (error) {
+      logger.warn('refreshBilling: subscription not read', { error: error.message });
+      continue;
+    }
     if (!ent.firstPaidAt) {
       // Every paid invoice for this customer, oldest first: the first one that took money.
-      const invoices = await stripe().invoices.list({ customer: sub.customer, status: 'paid', limit: 100 });
+      let invoices;
+      try {
+        invoices = await stripe().invoices.list({ customer: sub.customer, status: 'paid', limit: 100 });
+      } catch (error) {
+        // Usually the Stripe key can't read invoices: leave the date empty (shown as missing), never guess.
+        logger.warn('refreshBilling: invoices not readable', { error: error.message });
+        updated += 1;
+        continue;
+      }
       const paidAt = invoices.data
         .filter((i) => i.amount_paid > 0)
         .map((i) => i.status_transitions?.paid_at || i.created)
