@@ -13,7 +13,7 @@
 //   only fixed words and amounts: never names, emails, recipe or list text, account ids or
 //   Stripe ids. Google signals and every advertising setting are off.
 
-const COLLECTING = false;
+const COLLECTING = true;
 const MEASUREMENT_ID = 'G-48186NQYRC';
 const HOSTS = new Set(['rebzlist.com', 'www.rebzlist.com']);
 const CHOICE_KEY = 'rebzlist.analytics';         // 'granted' | 'denied'
