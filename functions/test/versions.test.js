@@ -9,7 +9,7 @@ const source = fs.readFileSync(path.join(__dirname, '..', 'consents.js'), 'utf8'
 const constant = (name) => source.match(new RegExp(`const ${name} = '([0-9-]+)'`))[1];
 function pageDate(file) {
   const html = fs.readFileSync(path.join(__dirname, '..', '..', file), 'utf8');
-  const [, month, day, year] = html.match(/Last updated ([A-Za-z]+) (\d+), (\d{4})/);
+  const [, month, day, year] = html.match(/[Ll]ast updated ([A-Za-z]+) (\d+), (\d{4})/);
   return `${year}-${String(MONTHS.indexOf(month) + 1).padStart(2, '0')}-${day.padStart(2, '0')}`;
 }
 
