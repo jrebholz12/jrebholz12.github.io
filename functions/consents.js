@@ -22,7 +22,7 @@ const admin = require('firebase-admin');
 const crypto = require('crypto');
 
 const TERMS_VERSION = '2026-12-14';
-const PRIVACY_VERSION = '2026-12-16';
+const PRIVACY_VERSION = '2026-12-17'; // must match privacy.html "Last updated"
 const MARKETING_WORDING = 'mkt-v1';
 const MARKETING_TEXT = {
   'mkt-v1': 'Email me helpful tips, product updates and occasional offers from RebzList. I can unsubscribe at any time. (Optional)',
@@ -70,7 +70,7 @@ async function allowed(key, { gapSeconds = 0, perDay }) {
     if (gapSeconds && log.last && t - log.last < gapSeconds * 1000) return false;
     const count = log.day === today ? log.count || 0 : 0;
     if (count >= perDay) return false;
-    tx.set(r, { last: t, day: today, count: count + 1 });
+    tx.set(r, { last: t, day: today, count: count + 1, expireAt: admin.firestore.Timestamp.fromMillis(t + 30 * 864e5) });
     return true;
   });
 }

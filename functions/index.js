@@ -34,7 +34,8 @@ async function send(to, message) {
 
 /**
  * Keeps any one person, address or sender from sending too many emails.
- * emailLog/{key} = { last, day, count }; the app can't read or write it (no security rule allows it).
+ * emailLog/{key} = { last, day, count, expireAt }; the app can't read or write it (no security rule allows it).
+ * expireAt is 30 days after the last use, for a Firestore TTL policy on emailLog (founder enables it).
  */
 async function allowed(key, { gapSeconds = 0, perDay }) {
   const ref = admin.firestore().collection('emailLog').doc(key.replace(/\//g, '_').slice(0, 400));
@@ -46,7 +47,8 @@ async function allowed(key, { gapSeconds = 0, perDay }) {
     if (gapSeconds && log.last && now - log.last < gapSeconds * 1000) return false;
     const count = log.day === today ? log.count || 0 : 0;
     if (count >= perDay) return false;
-    tx.set(ref, { last: now, day: today, count: count + 1 });
+    // expireAt: lets a Firestore TTL policy remove counters unused for 30 days (refreshed on every use).
+    tx.set(ref, { last: now, day: today, count: count + 1, expireAt: admin.firestore.Timestamp.fromMillis(now + 30 * 864e5) });
     return true;
   });
 }
