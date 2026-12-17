@@ -7,7 +7,7 @@
 
 const UNITS = [
   // Volume (base: teaspoon)
-  { key: 'tsp', kind: 'volume', toBase: 1, aliases: ['t', 'teaspoon', 'teaspoons', 'tsps', 'tsp.'] },
+  { key: 'tsp', kind: 'volume', toBase: 1, aliases: ['t', 'teaspoon', 'teaspoons', 'tsps', 'tsp.', 'tea'] }, // "tea": how some family cards write it
   { key: 'tbsp', kind: 'volume', toBase: 3, aliases: ['T', 'tbs', 'tbl', 'tbsps', 'tablespoon', 'tablespoons', 'tbsp.'] },
   { key: 'fl oz', kind: 'volume', toBase: 6, aliases: ['floz', 'fl. oz', 'fluid ounce', 'fluid ounces'] },
   { key: 'cup', kind: 'volume', toBase: 48, plural: 'cups', aliases: ['c', 'cups', 'c.'] },

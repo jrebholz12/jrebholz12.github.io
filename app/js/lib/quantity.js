@@ -117,6 +117,8 @@ export function parseIngredientLine(line) {
     for (const count of [2, 1]) {
       if (words.length <= count) continue; // keep at least one word for the ingredient
       const candidate = words.slice(0, count).join(' ');
+      // "tea" means teaspoon ("1 tea salt"), but not in "2 tea bags" or "1 tea leaves".
+      if (count === 1 && /^tea\.?$/i.test(candidate) && /^(bags?|leaf|leaves|cakes?)\b/i.test(words[1])) continue;
       if (findUnit(candidate)) {
         unit = normalizeUnit(candidate);
         rest = words.slice(count).join(' ');
