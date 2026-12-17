@@ -5,16 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <!-- Pinterest: proves rebzlist.com belongs to the RebzList Pinterest account -->
   <meta name="p:domain_verify" content="f96ccdfb0bfdb34a12e17845fde25c3d"/>
-  <title>RebzList · Your family recipe box</title>
-  <meta name="description" content="Keep every family recipe in one box: snap a photo of Grandma’s handwritten cards, plan the week’s menu, and get one grocery list sorted by store section.">
+  <title>RebzList · Your favorite meals. One grocery list.</title>
+  <meta name="description" content="Keep the recipes your family loves, choose what’s for dinner, and turn your meals into one organized grocery list.">
   <meta name="theme-color" content="#EFE5CF">
   <!-- Link previews in texts, chats and social posts -->
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="RebzList">
   <meta property="og:title" content="RebzList · Your family recipe box">
-  <meta property="og:description" content="Keep every family recipe in one box: snap a photo of Grandma’s handwritten cards, plan the week’s menu, and get one grocery list sorted by store section.">
+  <meta property="og:description" content="Keep the recipes your family loves, choose what’s for dinner, and turn your meals into one organized grocery list.">
   <meta property="og:url" content="https://rebzlist.com/">
-  <meta property="og:image" content="https://rebzlist.com/og-image.png?v=202612162158">
+  <meta property="og:image" content="https://rebzlist.com/og-image.png?v=202612170609">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="RebzList: Your family recipe box. A recipe card for Weeknight Spaghetti and a grocery list.">
@@ -26,8 +26,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,400&family=Lora:ital,wght@0,400;0,600;1,400&family=Special+Elite&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/base.css?v=202612162158">
-  <link rel="stylesheet" href="css/site.css?v=202612162158">
+  <link rel="stylesheet" href="css/base.css?v=202612170609">
+  <link rel="stylesheet" href="css/site.css?v=202612170609">
 </head>
 <body>
   <div class="page site-page">
@@ -37,8 +37,8 @@
       <section class="hero" aria-labelledby="hero-title">
         <div class="hero-text">
           <p class="eyebrow">A FAMILY RECIPE BOX</p>
-          <h1 id="hero-title">Every family recipe in one box, and a grocery list that writes itself.</h1>
-          <p class="hero-lead">Keep the recipes you love on cards, pick what’s for dinner, and get one combined grocery list sorted by store section.</p>
+          <h1 id="hero-title">Your favorite meals. One grocery list.</h1>
+          <p class="hero-lead">Keep the recipes your family loves, choose what’s for dinner, and turn your meals into one organized grocery list.</p>
           <!-- The 30-second introduction video: starts with sound when tapped -->
           <div class="video-frame hero-video">
             <video data-intro-video preload="none" playsinline poster="media/rebzlist-intro-v2-poster.jpg"
@@ -51,9 +51,10 @@
             </button>
           </div>
           <div class="hero-buttons">
-            <a class="btn" href="app/?signup" data-cta>Create an account</a>
+            <a class="btn" href="app/?signup" data-cta>Get started free</a>
             <a class="btn btn-quiet" href="app/?signin" data-signed-out-only>Sign in</a>
           </div>
+          <p class="hero-note" data-signed-out-only>14-day Plus trial. No payment card required.</p>
         </div>
 
         <div class="hero-art" aria-hidden="true">
@@ -85,17 +86,20 @@
         <ol class="step-list">
           <li class="step-card ruled">
             <span class="step-num">1</span>
-            <h3>Fill your recipe box</h3>
-            <p>Snap a photo of Grandma’s handwritten card and it’s typed up for you. Or paste a link from any recipe site, or type it in yourself.</p>
+            <h3>Save it.</h3>
+            <p class="step-lead">Keep your favorite recipes.</p>
+            <p>Type them in yourself. With Plus, snap a photo of Grandma’s handwritten card and have it typed up, or import recipes from supported recipe websites.</p>
           </li>
           <li class="step-card ruled">
             <span class="step-num">2</span>
-            <h3>Plan the menu</h3>
+            <h3>Plan it.</h3>
+            <p class="step-lead">Choose your upcoming meals.</p>
             <p>Flip through your cookbook by photo, search by what’s in the fridge, and add dinners to the menu. Doubling one? Tap +.</p>
           </li>
           <li class="step-card ruled">
             <span class="step-num">3</span>
-            <h3>Shop with one list</h3>
+            <h3>Shop it.</h3>
+            <p class="step-lead">Get one combined grocery list.</p>
             <p>Every recipe’s ingredients are added up (1/2 cup + 1/4 cup = 3/4 cup) and sorted by store section. Check the cupboard, then send it to your phone.</p>
           </li>
         </ol>
@@ -104,14 +108,14 @@
 
       <ul class="perks" aria-label="Also">
         <li>Works on your phone at the store</li>
-        <li>Share one box and one live list with your family</li>
+        <li>Share one box and one live list with your family <span class="plus-note">Plus</span></li>
         <li>Recipe cards print neatly on one page</li>
         <li>Your recipes are private unless you share them</li>
       </ul>
 
       <section class="closing">
         <h2>Start your family’s cookbook</h2>
-        <a class="btn" href="app/?signup" data-cta>Create an account</a>
+        <a class="btn" href="app/?signup" data-cta>Get started free</a>
         <p class="muted" data-signed-out-only>Already have one? <a href="app/?signin">Sign in</a></p>
       </section>
     </div>
@@ -134,6 +138,6 @@
       video.addEventListener('ended', function () { video.controls = false; play.hidden = false; video.load(); });
     })();
   </script>
-  <script type="module" src="js/site.js?v=202612162158"></script>
+  <script type="module" src="js/site.js?v=202612170609"></script>
 </body>
 </html>

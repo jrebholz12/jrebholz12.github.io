@@ -225,3 +225,10 @@
 
 /* A small label for RebzList Plus features on the website */
 .plus-note { display: inline-block; margin-left: 4px; padding: 0 8px; border-radius: 999px; background: var(--accent-ink, #A44E36); color: #FFFDF8; font-size: 12px; font-weight: 600; letter-spacing: .5px; line-height: 20px; vertical-align: 1px; }
+
+/* A013: trial line under the hero buttons, step sub-lines, pricing small lead, footer contact */
+.hero-note { margin: -4px 0 0; font-size: 15px; color: var(--ink-soft); }
+.step-card .step-lead { font-weight: 600; color: var(--ink); }
+.lead-small { margin: 4px 0 0; font-size: 16px; color: var(--ink-soft); max-width: 40em; }
+.site-footer .footer-contact a { display: inline; min-height: 0; text-decoration: underline; }
+.plan-alt + .plan-for { margin-top: 6px; }

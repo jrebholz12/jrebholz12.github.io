@@ -55,6 +55,7 @@ if (footer) {
     <nav class="footer-social" aria-label="RebzList on social media, @rebzlist">
       ${SOCIAL.map((s) => `<a href="${s.href}" target="_blank" rel="noopener" aria-label="RebzList on ${s.label}" title="${s.label}"><img src="media/social/${s.icon}.png" alt="" width="22" height="22"></a>`).join('')}
     </nav>
+    <p class="footer-contact">Questions? <a href="mailto:hello@rebzlist.com">hello@rebzlist.com</a></p>
     <p>© ${new Date().getFullYear()} RebzList LLC</p>`;
   footer.querySelector('[data-analytics-settings]')?.addEventListener('click', (event) => {
     event.preventDefault();
