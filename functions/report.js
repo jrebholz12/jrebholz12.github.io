@@ -271,7 +271,11 @@ function buildReport(data, { now = Date.now(), period = '7d' } = {}) {
       };
     };
     const observed = eligibleHH.filter((h) => h.life?.lifecycleSince != null);
-    const cohort = eligibleHH.filter((h) => typeof h.created === 'number' && h.created >= lifeFrom);
+    // New cohort: signed up since measurement began AND observed from the start (no activity before its
+    // lifecycleSince). New sign-ups that aren't fully observed (an older app session, or not opened yet)
+    // are counted apart rather than shown as zero activity.
+    const signedUpSince = eligibleHH.filter((h) => typeof h.created === 'number' && h.created >= lifeFrom);
+    const cohort = signedUpSince.filter((h) => h.life?.lifecycleSince != null && h.life?.earlier === false);
     const exposed = eligibleHH.filter((h) => h.life?.samplePrompt?.firstShownAt != null);
     const sp = (h) => h.life.samplePrompt;
     lifecycle = {
@@ -280,6 +284,7 @@ function buildReport(data, { now = Date.now(), period = '7d' } = {}) {
       fromLabel: dayLabel(lifeFrom),
       eligible: eligibleHH.length,
       notYetObserved: eligibleHH.length - observed.length,
+      cohortIncomplete: signedUpSince.length - cohort.length,
       observed: funnel(observed),
       cohort: funnel(cohort),
       samplePrompt: {

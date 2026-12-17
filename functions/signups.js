@@ -93,8 +93,11 @@ async function gather() {
     };
     // A009 lifecycle fields (prospective only; recipe is the existing V1 milestone)
     const sp = m.onboarding?.samplePrompt;
+    const since = ms(m.lifecycleSince);
     lifecycle[boxes[i]] = {
-      lifecycleSince: ms(m.lifecycleSince),
+      lifecycleSince: since,
+      // true when this household had done something before its observation began (so it isn't fully observed)
+      earlier: since == null ? null : ['recipe', 'menu', 'list'].some((k) => m.before?.[k] || (m[k] && ms(m[k]) < since)),
       recipe: m.recipe ? ms(m.recipe) : m.before?.recipe ? 'before' : null,
       personalList: ms(m.personalList),
       listChecked: ms(m.listChecked),

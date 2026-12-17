@@ -8,7 +8,7 @@
   <link rel="icon" type="image/png" sizes="32x32" href="../favicon-32.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Lora:wght@400;600&family=Special+Elite&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../css/base.css?v=202612161912">
+  <link rel="stylesheet" href="../css/base.css?v=202612161927">
   <style>
     main { max-width: 760px; margin: 0 auto; padding: 24px 16px 64px; }
     h1 { font-family: var(--font-display); font-size: 34px; margin: 12px 0 4px; }
@@ -79,7 +79,7 @@
     </section>
   </main>
   <script type="module">
-    import { onUser, callServer } from './js/auth.js?v=202612161912';
+    import { onUser, callServer } from './js/auth.js?v=202612161927';
     const note = document.querySelector('[data-note]');
     const out = document.querySelector('[data-out]');
     const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -108,7 +108,7 @@
       const s = l.samplePrompt;
       return `
         <h2>Lifecycle since ${esc(l.fromLabel)}</h2>
-        <p class="key">Commercially eligible households only, counted from the measurement release forward (never history). Observed: ${o.denominator} of ${l.eligible} eligible households seen since then (${l.notYetObserved} not yet). New cohort: ${c.denominator} that signed up since then, observed from the start.</p>
+        <p class="key">Commercially eligible households only, counted from the measurement release forward (never history). Observed: ${o.denominator} of ${l.eligible} eligible households seen since then (${l.notYetObserved} not yet). New cohort: ${c.denominator} that signed up since then and were observed from the start${l.cohortIncomplete ? ` (${l.cohortIncomplete} more signed up since then but weren’t fully observed, so they’re left out of that column)` : ''}.</p>
         <div class="table-scroll"><table class="stats life">
           <thead><tr><th scope="col">Milestone</th><th scope="col">Observed (${o.denominator})</th><th scope="col">New cohort (${c.denominator})</th></tr></thead>
           <tbody>
