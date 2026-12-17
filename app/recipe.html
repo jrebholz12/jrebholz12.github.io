@@ -26,7 +26,7 @@
   <meta property="og:title" content="RebzList">
   <meta property="og:description" content="Your family recipe box, menu and grocery list. Sign in to open your cookbook.">
   <meta property="og:url" content="https://rebzlist.com/app/">
-  <meta property="og:image" content="https://rebzlist.com/og-image.png?v=202612161956">
+  <meta property="og:image" content="https://rebzlist.com/og-image.png?v=202612162158">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="RebzList: Your family recipe box. A recipe card for Weeknight Spaghetti and a grocery list.">
@@ -43,9 +43,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,400&family=Lora:ital,wght@0,400;0,600;1,400&family=Special+Elite&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../css/base.css?v=202612161956">
-  <link rel="stylesheet" href="css/themes.css?v=202612161956">
-  <link rel="stylesheet" href="css/recipe.css?v=202612161956">
+  <link rel="stylesheet" href="../css/base.css?v=202612162158">
+  <link rel="stylesheet" href="css/themes.css?v=202612162158">
+  <link rel="stylesheet" href="css/recipe.css?v=202612162158">
 </head>
 <body>
   <div class="page">
@@ -96,6 +96,7 @@
             <button class="btn btn-quiet" type="button" data-print>Print</button>
           </div>
           <p class="menu-note no-print" data-menu-note role="status" hidden></p>
+          <p class="delete-row no-print"><button class="btn-link delete-link" type="button" data-delete-recipe hidden>Delete recipe</button></p>
         </div>
       </article>
 
@@ -111,6 +112,16 @@
     </main>
   </div>
 
+
+  <dialog class="confirm-dialog no-print" data-confirm aria-labelledby="confirm-title">
+    <div class="dialog-head"><h2 id="confirm-title">Delete this recipe?</h2></div>
+    <p data-confirm-text></p>
+    <p class="message error" data-confirm-message role="status"></p>
+    <div class="send-buttons">
+      <button class="btn" type="button" data-confirm-yes>Delete recipe</button>
+      <button class="btn btn-quiet" type="button" data-confirm-no>Cancel</button>
+    </div>
+  </dialog>
 
   <dialog class="send-dialog no-print" data-send aria-labelledby="send-title">
     <div class="dialog-head">
@@ -185,6 +196,6 @@
     </div>
   </dialog>
 
-  <script type="module" src="js/pages/recipe.js?v=202612161956"></script>
+  <script type="module" src="js/pages/recipe.js?v=202612162158"></script>
 </body>
 </html>

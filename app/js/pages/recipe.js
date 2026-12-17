@@ -7,10 +7,10 @@ import { boxFor } from '../data/family.js';
 import { canAddRecipe } from '../data/plan.js';
 import { openUpgrade } from '../ui/upgrade.js';
 import { sendRecipe, looksLikeEmail, normalEmail } from '../data/sharing.js';
-import { shareRecipe, unshareRecipe, shareLink, getSharedRecipe, saveSharedRecipe } from '../data/publicRecipes.js';
+import { shareRecipe, unshareRecipe, shareLink, getSharedRecipe, saveSharedRecipe, removeSharedPage } from '../data/publicRecipes.js';
 import { getMade, madeLabel } from '../data/made.js';
 import { getRatings, setRating, ratingFor } from '../data/ratings.js';
-import { getRecipe, safeUrl } from '../data/recipes.js';
+import { getRecipe, safeUrl, deleteRecipe } from '../data/recipes.js';
 import { getMenu, saveMenu } from '../data/menu.js';
 import { samplePhotoFor } from '../data/samples.js';
 import { parseAmount } from '../lib/quantity.js';
@@ -139,6 +139,7 @@ function render() {
     renderSharedBits();
   } else {
     $('[data-edit]').href = `box.html?id=${encodeURIComponent(recipe.id)}`;
+    $('[data-delete-recipe]').hidden = !uid || !recipe.id;
   }
 
   // Directions, numbered
@@ -544,3 +545,29 @@ async function saveShared() {
     $('[data-shared-banner]').textContent = 'Couldn’t save it just now. Check your connection and try again.';
   }
 }
+
+// ---------- Delete (moves the card to Recently deleted in the Recipe Box) ----------
+
+const confirmBox = $('[data-confirm]');
+$('[data-delete-recipe]').addEventListener('click', () => {
+  if (!recipe?.id || sharedPage) return;
+  $('[data-confirm-text]').textContent = `“${recipe.title || 'This recipe'}” moves to Recently deleted in your Recipe Box, where it can be restored for 30 days.`;
+  $('[data-confirm-message]').textContent = '';
+  $('[data-confirm-yes]').disabled = false;
+  confirmBox.showModal();
+});
+$('[data-confirm-no]').addEventListener('click', () => confirmBox.close());
+$('[data-confirm-yes]').addEventListener('click', async () => {
+  const yes = $('[data-confirm-yes]');
+  yes.disabled = true;
+  try {
+    await deleteRecipe(uid, recipe.id);
+    // Its share link stops working, as when deleting from the Recipe Box.
+    if (recipe.shareId) removeSharedPage(recipe.shareId).catch((error) => console.error('Shared page not removed', error));
+    location.href = $('[data-back]').getAttribute('href') || './';
+  } catch (error) {
+    console.error(error);
+    yes.disabled = false;
+    $('[data-confirm-message]').textContent = 'Couldn’t delete just now. Try again.';
+  }
+});

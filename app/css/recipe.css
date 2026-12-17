@@ -136,3 +136,9 @@
 .menu-note { margin: 12px 0 0; font-size: 16px; color: var(--good); }
 .menu-note.error { color: var(--error); }
 .menu-note a { font-weight: 600; }
+
+/* Small red "Delete recipe" link under the card's buttons (own box only) */
+.delete-row { margin: 8px 0 0; }
+.delete-link { color: var(--error); font-size: 14px; min-height: 44px; }
+.delete-link:hover { color: var(--error); text-decoration-thickness: 2px; }
+.confirm-dialog { width: min(420px, calc(100vw - 32px)); }
