@@ -72,6 +72,8 @@ export function formatAmount(value) {
  *  "1 (15 oz) can black beans"  → { ..., unit: "can", name: "black beans (15 oz)" }
  *  "salt to taste"              → { amountText: "", amount: null, unit: "", name: "salt to taste" }
  */
+const TEA_THINGS = /^(bags?|leaf|leaves|cakes?|biscuits?|cookies?|sandwich(es)?|scones?|breads?|rings?|towels?|lights?|tree|party|cups?|pots?|sets?|kettles?|balls?|bricks?|tins?|blends?|concentrate|syrup)\b/i;
+
 export function parseIngredientLine(line) {
   let rest = String(line ?? '').trim().replace(/^[-*•]\s*/, '').replace(/\s+/g, ' ');
   // Recipe-site leftovers: "pasta (, such as rotini)" and "onion , diced" (a note's comma pasted in
@@ -117,8 +119,8 @@ export function parseIngredientLine(line) {
     for (const count of [2, 1]) {
       if (words.length <= count) continue; // keep at least one word for the ingredient
       const candidate = words.slice(0, count).join(' ');
-      // "tea" means teaspoon ("1 tea salt"), but not in "2 tea bags" or "1 tea leaves".
-      if (count === 1 && /^tea\.?$/i.test(candidate) && /^(bags?|leaf|leaves|cakes?)\b/i.test(words[1])) continue;
+      // "tea" means teaspoon ("1 tea salt"), but not when it names a thing: "2 tea bags", "12 tea sandwiches".
+      if (count === 1 && /^tea\.?$/i.test(candidate) && TEA_THINGS.test(words[1])) continue;
       if (findUnit(candidate)) {
         unit = normalizeUnit(candidate);
         rest = words.slice(count).join(' ');
