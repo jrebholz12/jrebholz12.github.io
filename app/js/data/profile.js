@@ -20,3 +20,22 @@ export function saveFamilyName(uid, name) {
 export function saveTheme(uid, theme) {
   return setDoc(doc(db, 'users', uid), { theme }, { merge: true });
 }
+
+/**
+ * In-app notices this person has put away for good (A009), on every device:
+ * users/{uid}.notices = { trialEnded: Timestamp, samplePrompt: Timestamp }.
+ */
+export async function getNotices(uid) {
+  try {
+    const snap = await getDoc(doc(db, 'users', uid));
+    return (snap.exists() && snap.data().notices) || {};
+  } catch {
+    return {};
+  }
+}
+
+const NOTICES = new Set(['trialEnded', 'samplePrompt']);
+export function dismissNotice(uid, key) {
+  if (!NOTICES.has(key)) return Promise.resolve();
+  return setDoc(doc(db, 'users', uid), { notices: { [key]: new Date() } }, { merge: true });
+}

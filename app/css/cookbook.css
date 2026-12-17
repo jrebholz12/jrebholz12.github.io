@@ -340,3 +340,10 @@ main { padding-bottom: 96px; } /* room so the floating bar never covers the last
 
 /* The side panel is narrow: − at ×1 already takes a recipe off, so the × isn't needed there. */
 .menu-card .menu-remove { display: none; }
+
+/* A009: trial-ended card and the samples-to-your-own prompt */
+.notice-card { margin: 0 0 18px; }
+.notice-card h2 { margin: 0 0 8px; }
+.notice-card p { margin: 0 0 10px; line-height: 1.5; }
+.notice-card .notice-price { font-weight: 600; }
+.notice-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; margin-top: 6px; }

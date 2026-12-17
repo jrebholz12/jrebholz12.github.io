@@ -30,6 +30,7 @@ const CLASS_NAMES = {
 const PAYING = new Set(['active', 'past_due']);
 const TZ = 'America/New_York';
 const DAY = 864e5;
+const FEATURES = ['link', 'card', 'paste', 'photo', 'over25', 'theme', 'familyInvite', 'familyJoined', 'familyShared'];
 
 /** Midnight in New York, as epoch ms, for the day that contains `ms`. */
 function startOfDayNY(ms) {
@@ -125,6 +126,7 @@ function buildReport(data, { now = Date.now(), period = '7d' } = {}) {
     const activatedAt = times ? earliest([times.recipe, times.menu, times.list]) : null;
     const deeperAt = times ? latest([times.recipe, times.list]) : null;
     const cls = CLASSES.includes(data.tags?.[h.box]) ? data.tags[h.box] : 'genuine';
+    const life = data.lifecycle?.[h.box] || null;
     return {
       box: h.box,
       email: owner?.email || '',
@@ -141,6 +143,8 @@ function buildReport(data, { now = Date.now(), period = '7d' } = {}) {
       checked: !!times,
       activatedAt,
       deeperAt,
+      life,
+      hasSubscriptionRecord: memberEnts.some((e) => e.subscriptionId),
     };
   });
 
@@ -212,6 +216,85 @@ function buildReport(data, { now = Date.now(), period = '7d' } = {}) {
     optOutsLink: marketingEvents(['unsubscribe_link', 'one_click'], 'opted_out'),
   };
 
+  // ---------- A009: segments (raw counts with %), and lifecycle measured from its release ----------
+  const pct = (n, d) => (d ? Math.round((n / d) * 1000) / 10 : 0);
+  const seg = (name, list, of) => ({
+    name,
+    households: list.length,
+    pctOf: of == null ? null : pct(list.length, of),
+    activated: count(list, (h) => h.activatedAt != null),
+    deeper: count(list, (h) => h.deeperAt != null),
+    notChecked: count(list, (h) => !h.checked),
+  });
+  const eligibleHH = genuine.filter((h) => !h.founding);
+  const segments = [
+    { key: 'genuine', level: 0, ...seg('Genuine households', genuine, null) },
+    { key: 'founding', level: 1, ...seg('Founding families (free for life)', genuine.filter((h) => h.founding), genuine.length) },
+    { key: 'eligible', level: 1, ...seg('Commercially eligible', eligibleHH, genuine.length) },
+    { key: 'trial', level: 2, ...seg('On trial', eligibleHH.filter((h) => h.trial), eligibleHH.length) },
+    { key: 'free', level: 2, ...seg('Free', eligibleHH.filter((h) => !h.trial && !h.paying), eligibleHH.length) },
+    { key: 'paying', level: 2, ...seg('Paying', eligibleHH.filter((h) => h.paying), eligibleHH.length) },
+    ...CLASSES.filter((c) => c !== 'genuine').map((c) => ({
+      key: c, level: 0, excluded: true, ...seg(`Excluded: ${CLASS_NAMES[c]}`, households.filter((h) => h.cls === c), null),
+    })),
+  ];
+
+  const lifeFrom = typeof data.lifecycleFrom === 'number' ? data.lifecycleFrom : null;
+  let lifecycle = { started: false };
+  if (lifeFrom) {
+    const after = (t, start) => typeof t === 'number' && t >= start;
+    const funnel = (list) => {
+      const d = list.length;
+      const n = (test) => { const k = count(list, test); return { n: k, pct: pct(k, d) }; };
+      const occ = list.map((h) => h.life?.occasions || 0).filter((x) => x > 0).sort((a, b) => a - b);
+      const features = Object.fromEntries(FEATURES.map((f) => [f, {
+        ...n((h) => h.life?.plusUsed?.[f] != null),
+        byPlan: list.reduce((o, h) => {
+          if (h.life?.plusUsed?.[f] == null) return o;
+          const k = h.life.plusUsedPlan?.[f] || 'unknown';
+          o[k] = (o[k] || 0) + 1;
+          return o;
+        }, {}),
+      }]));
+      return {
+        denominator: d,
+        v1: n((h) => after(h.life?.recipe, h.life?.lifecycleSince ?? lifeFrom)),
+        v1Before: n((h) => h.life?.recipe === 'before' || (typeof h.life?.recipe === 'number' && h.life.recipe < (h.life?.lifecycleSince ?? lifeFrom))),
+        v2: n((h) => h.life?.personalList != null),
+        v3checked: n((h) => h.life?.listChecked != null),
+        v3printStarted: n((h) => h.life?.listPrinted != null),
+        v4any: n((h) => (h.life?.occasions || 0) >= 1),
+        v4repeat: n((h) => (h.life?.occasions || 0) >= 2),
+        v4median: occ.length ? occ[Math.floor((occ.length - 1) / 2)] : 0,
+        features,
+        newlyPaying: n((h) => h.paying && after(h.firstPaidAt, lifeFrom)),
+      };
+    };
+    const observed = eligibleHH.filter((h) => h.life?.lifecycleSince != null);
+    const cohort = eligibleHH.filter((h) => typeof h.created === 'number' && h.created >= lifeFrom);
+    const exposed = eligibleHH.filter((h) => h.life?.samplePrompt?.firstShownAt != null);
+    const sp = (h) => h.life.samplePrompt;
+    lifecycle = {
+      started: true,
+      from: lifeFrom,
+      fromLabel: dayLabel(lifeFrom),
+      eligible: eligibleHH.length,
+      notYetObserved: eligibleHH.length - observed.length,
+      observed: funnel(observed),
+      cohort: funnel(cohort),
+      samplePrompt: {
+        exposed: exposed.length,
+        chose: count(exposed, (h) => sp(h).action === 'add'),
+        dismissed: count(exposed, (h) => sp(h).action === 'dismiss'),
+        thenV1: count(exposed, (h) => typeof h.life?.recipe === 'number' && h.life.recipe > sp(h).firstShownAt),
+        thenV2: count(exposed, (h) => typeof h.life?.personalList === 'number' && h.life.personalList > sp(h).firstShownAt),
+      },
+    };
+  }
+  const foundingWithSubscription = households
+    .filter((h) => h.founding && h.hasSubscriptionRecord)
+    .map((h) => ({ email: h.email, cls: h.cls }));
+
   const review = households
     .map((h) => ({
       box: h.box,
@@ -231,6 +314,9 @@ function buildReport(data, { now = Date.now(), period = '7d' } = {}) {
     asOf: now,
     business,
     emailPermissions,
+    segments,
+    lifecycle,
+    foundingWithSubscription,
     classes,
     sources,
     review,

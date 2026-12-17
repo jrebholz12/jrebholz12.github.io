@@ -112,6 +112,22 @@ exports.checkPlan = onCall(async (request) => {
   return { ok: true };
 });
 
+// ---------- Founding families never need to buy Plus ----------
+
+const FOUNDING_MESSAGE = 'You’re one of our founding families. You already have lifetime access to RebzList Plus. There’s no subscription to purchase. Thank you for being part of our story.';
+
+/** True if this account, or the owner of a family box it belongs to, is a founding family. */
+async function inFoundingHousehold(uid, ownEnt) {
+  if (ownEnt?.founding) return true;
+  const households = await admin.firestore().collection('households').where('members', 'array-contains', uid).get();
+  for (const h of households.docs) {
+    if (h.id === uid) continue;
+    const owner = await entRef(h.id).get();
+    if (owner.exists && owner.data().founding) return true;
+  }
+  return false;
+}
+
 // ---------- Upgrade: a Stripe Checkout page ----------
 
 exports.createCheckout = onCall({ secrets: [STRIPE_SECRET_KEY] }, async (request) => {
@@ -121,6 +137,8 @@ exports.createCheckout = onCall({ secrets: [STRIPE_SECRET_KEY] }, async (request
   const uid = request.auth.uid;
   await require('./consents').requireTerms(uid);
   const ent = await ensureEntitlement(uid);
+  // Customer protection (A009): founding households already have Plus for life.
+  if (await inFoundingHousehold(uid, ent)) throw new HttpsError('failed-precondition', FOUNDING_MESSAGE);
   if (ent.subscriptionId && ['active', 'trialing', 'past_due'].includes(ent.status)) {
     throw new HttpsError('already-exists', 'You already have RebzList Plus. Use Manage subscription to change it.');
   }
@@ -362,4 +380,4 @@ async function hasPlus(uid) {
 }
 
 exports.hasPlus = hasPlus;
-exports._test = { plusUntilOf, periodEnd, PRICES, recurringOf, opaqueId };
+exports._test = { plusUntilOf, periodEnd, PRICES, recurringOf, opaqueId, inFoundingHousehold, FOUNDING_MESSAGE };

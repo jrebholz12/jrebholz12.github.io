@@ -20,7 +20,7 @@ import {
 import { listRecipes, saveRecipe } from './recipes.js';
 import { normalEmail } from './sharing.js';
 import { myName } from './me.js';
-import { ensureBaseline } from './milestones.js';
+import { ensureBaseline, notePlusUse } from './milestones.js';
 
 export const MAX_FAMILY = 6;
 const householdRef = (ownerUid) => doc(db, 'households', ownerUid);
@@ -140,6 +140,7 @@ export async function inviteToFamily(user, email, fromName) {
   });
   await updateDoc(householdRef(user.uid), { [`pending.${escapeKey(to)}`]: true });
   refreshBox();
+  notePlusUse(user.uid, 'familyInvite'); // V5 (A009): an invitation was sent
 }
 
 /** Takes back an invitation that hasn't been answered. */
@@ -208,6 +209,7 @@ export async function finishJoin(user, invite) {
   await setDoc(profileRef(user.uid), { boxUid: invite.ownerUid }, { merge: true });
   await deleteDoc(doc(db, 'familyInvites', invite.id));
   refreshBox();
+  notePlusUse(invite.ownerUid, 'familyJoined'); // V5 (A009): someone accepted and joined
 }
 
 export function declineInvite(invite) {

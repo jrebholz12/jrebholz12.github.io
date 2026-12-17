@@ -8,7 +8,7 @@
   <link rel="icon" type="image/png" sizes="32x32" href="../favicon-32.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Lora:wght@400;600&family=Special+Elite&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../css/base.css?v=202612161714">
+  <link rel="stylesheet" href="../css/base.css?v=202612161912">
   <style>
     main { max-width: 760px; margin: 0 auto; padding: 24px 16px 64px; }
     h1 { font-family: var(--font-display); font-size: 34px; margin: 12px 0 4px; }
@@ -33,6 +33,19 @@
     .stats th:first-child, .stats td:first-child { text-align: left; }
     .stats thead th { font-family: var(--font-label); font-weight: normal; font-size: 13px; letter-spacing: 1px; color: var(--ink-soft); white-space: nowrap; }
     .stats tr.muted td { color: var(--ink-soft); }
+    .stats small { color: var(--ink-soft); font-size: 12px; margin-left: 2px; }
+    .stats.seg tr.lvl1 td:first-child { padding-left: 22px; }
+    .stats.seg tr.lvl2 td:first-child { padding-left: 38px; }
+    .stats.life td:first-child { white-space: normal; }
+    .table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; border-radius: 12px; }
+    @media (max-width: 480px) {
+      .stats.seg small, .stats.life small { display: block; margin: 0; }
+      .stats.seg th, .stats.seg td { padding: 8px 6px; font-size: 14px; }
+      .stats.seg thead th { font-size: 11px; white-space: normal; }
+      .stats.seg tr.lvl1 td:first-child { padding-left: 14px; }
+      .stats.seg tr.lvl2 td:first-child { padding-left: 24px; }
+    }
+    .subhead { font-family: var(--font-display); font-size: 18px; margin: 18px 0 8px; }
     @media (max-width: 480px) { .stats th, .stats td { padding: 10px 8px; } .stats thead th { letter-spacing: 0; font-size: 12px; } }
     .key { font-size: 14px; color: var(--ink-soft); margin: 8px 0 0; }
     .review summary { cursor: pointer; font-weight: 600; padding: 6px 0; }
@@ -66,7 +79,7 @@
     </section>
   </main>
   <script type="module">
-    import { onUser, callServer } from './js/auth.js?v=202612161714';
+    import { onUser, callServer } from './js/auth.js?v=202612161912';
     const note = document.querySelector('[data-note]');
     const out = document.querySelector('[data-out]');
     const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -78,6 +91,47 @@
     const tile = (n, label, sub = '') => `<div class="tile"><b>${esc(n)}</b><span>${esc(label)}</span>${sub ? `<small>${esc(sub)}</small>` : ''}</div>`;
     let period = '7d';
     try { if (localStorage.getItem('rebzlist.adminPeriod') === 'all') period = 'all'; } catch { /* storage unavailable */ }
+
+    // A009: lifecycle measured from its release (eligible households only; never historical).
+    const FEATURE_NAMES = { link: 'Web-link import', card: 'Snap a card', paste: 'Paste a recipe', photo: 'Photo upload', over25: 'More than 25 cards', theme: 'Plus theme', familyInvite: 'Family: invitation sent', familyJoined: 'Family: member joined', familyShared: 'Family: first shared change' };
+    const PLAN_NAMES = { trial: 'trial', paid: 'paid', founding: 'founding', free: 'Free', unknown: 'unknown' };
+    function lifecycleCard(l) {
+      if (!l) return '';
+      if (!l.started) return '<h2>Lifecycle</h2><p class="key">Lifecycle measurement hasn’t started yet (set config/app.lifecycleFrom at release).</p>';
+      const cell = (x) => `${x.n}<small> ${x.pct}%</small>`;
+      const row = (label, a, b) => `<tr><td>${label}</td><td>${cell(a)}</td><td>${cell(b)}</td></tr>`;
+      const o = l.observed; const c = l.cohort;
+      const feats = Object.keys(FEATURE_NAMES).map((f) => {
+        const by = Object.entries(o.features[f].byPlan).map(([k, v]) => `${v} ${PLAN_NAMES[k] || k}`).join(', ');
+        return `<tr><td>${FEATURE_NAMES[f]}${by ? `<small> (${esc(by)})</small>` : ''}</td><td>${cell(o.features[f])}</td><td>${cell(c.features[f])}</td></tr>`;
+      }).join('');
+      const s = l.samplePrompt;
+      return `
+        <h2>Lifecycle since ${esc(l.fromLabel)}</h2>
+        <p class="key">Commercially eligible households only, counted from the measurement release forward (never history). Observed: ${o.denominator} of ${l.eligible} eligible households seen since then (${l.notYetObserved} not yet). New cohort: ${c.denominator} that signed up since then, observed from the start.</p>
+        <div class="table-scroll"><table class="stats life">
+          <thead><tr><th scope="col">Milestone</th><th scope="col">Observed (${o.denominator})</th><th scope="col">New cohort (${c.denominator})</th></tr></thead>
+          <tbody>
+            ${row('V1 first own recipe, after measurement began', o.v1, c.v1)}
+            <tr class="muted"><td>Already had an own recipe before measurement</td><td>${cell(o.v1Before)}</td><td>${cell(c.v1Before)}</td></tr>
+            ${row('V2 list with an ingredient from an own recipe', o.v2, c.v2)}
+            ${row('V3 item checked off (saved)', o.v3checked, c.v3checked)}
+            ${row('V3 print started', o.v3printStarted, c.v3printStarted)}
+            ${row('V4 at least 1 planning occasion', o.v4any, c.v4any)}
+            ${row('V4 repeat planning occasions (2+)', o.v4repeat, c.v4repeat)}
+            ${feats}
+            ${row('V6 newly paying', o.newlyPaying, c.newlyPaying)}
+          </tbody>
+        </table></div>
+        <p class="key">Median planning occasions (households with at least one): observed ${o.v4median}, new cohort ${c.v4median}. Repeat planning occasions are lists made or restarted 3+ days apart, not confirmed shopping trips. “Print started” isn’t proof of printing. Plan in brackets = the household’s plan when it first used the feature. These records are written by the app: directional, not billing records.</p>
+        <h3 class="subhead">“Now make it your own” prompt (E1)</h3>
+        <div class="tiles">
+          ${tile(s.exposed, 'Shown', 'eligible households')}
+          ${tile(s.chose, 'Chose “Add a favorite recipe”')}
+          ${tile(s.dismissed, 'Kept exploring')}
+          ${tile(`${s.thenV1} · ${s.thenV2}`, 'Later V1 · V2', 'after first shown; not proof of cause')}
+        </div>`;
+    }
 
     function render(r, user) {
       const b = r.business;
@@ -117,6 +171,19 @@
           </div>
         </section>
         ${alerts.length ? `<div class="alerts">${alerts.join('')}</div>` : ''}
+        ${r.segments ? `
+        <h2>Households</h2>
+        <div class="table-scroll"><table class="stats seg">
+          <thead><tr><th scope="col">Segment</th><th scope="col">Households</th><th scope="col">Activated</th><th scope="col">Deep</th><th scope="col">Not checked</th></tr></thead>
+          <tbody>${r.segments.map((s) => `<tr class="lvl${s.level}${s.excluded ? ' muted' : ''}"><td>${esc(s.name)}</td>
+            <td>${s.households}${s.pctOf == null ? '' : `<small> ${s.pctOf}%</small>`}</td>
+            <td>${s.activated}<small> ${s.households ? Math.round((s.activated / s.households) * 100) : 0}%</small></td>
+            <td>${s.deeper}<small> ${s.households ? Math.round((s.deeper / s.households) * 100) : 0}%</small></td>
+            <td>${s.notChecked}</td></tr>`).join('')}</tbody>
+        </table></div>
+        <p class="key">Current definitions, unchanged: activated = first recipe, menu or list (samples count); deep = a recipe and a list. Percentages: of genuine for founding/eligible, of eligible for trial/free/paying, of the row for activation. "Not checked" = no record yet, which is unknown, not zero.</p>
+        ${r.foundingWithSubscription?.length ? `<div class="alerts"><p>Founding households with a subscription on record: ${r.foundingWithSubscription.length} (${r.foundingWithSubscription.map((x) => esc(x.email)).join(', ')}). Nothing was changed; check Stripe.</p></div>` : '<p class="key">Founding households with a subscription on record: 0.</p>'}
+        ${lifecycleCard(r.lifecycle)}` : ''}
         ${r.emailPermissions ? `
         <h2>Email permissions</h2>
         <section class="card">

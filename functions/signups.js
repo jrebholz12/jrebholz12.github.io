@@ -83,13 +83,30 @@ async function gather() {
   const refs = boxes.map((box) => db.doc(`users/${box}/settings/milestones`));
   const snaps = refs.length ? await db.getAll(...refs) : [];
   const milestones = {};
+  const lifecycle = {};
+  const msMap = (o) => Object.fromEntries(Object.entries(o || {}).map(([k, v]) => [k, ms(v)]));
   snaps.forEach((snap, i) => {
     if (!snap.exists) return;
     const m = snap.data();
     milestones[boxes[i]] = {
       before: m.before || {}, recipe: ms(m.recipe), menu: ms(m.menu), list: ms(m.list),
     };
+    // A009 lifecycle fields (prospective only; recipe is the existing V1 milestone)
+    const sp = m.onboarding?.samplePrompt;
+    lifecycle[boxes[i]] = {
+      lifecycleSince: ms(m.lifecycleSince),
+      recipe: m.recipe ? ms(m.recipe) : m.before?.recipe ? 'before' : null,
+      personalList: ms(m.personalList),
+      listChecked: ms(m.listChecked),
+      listPrinted: ms(m.listPrinted),
+      occasions: typeof m.occasions === 'number' ? m.occasions : 0,
+      plusUsed: msMap(m.plusUsed),
+      plusUsedPlan: m.plusUsedPlan || {},
+      samplePrompt: sp ? { version: sp.version || null, firstShownAt: ms(sp.firstShownAt), action: sp.action || null, actionAt: ms(sp.actionAt) } : null,
+    };
   });
+  const cfg = await db.doc('config/app').get();
+  const lifecycleFrom = ms(cfg.exists ? cfg.data().lifecycleFrom : null);
   const ents = {};
   entitlements.forEach((d) => {
     const e = d.data();
@@ -113,7 +130,7 @@ async function gather() {
   const consentEvents = consentHistory.docs.map((d) => ({
     uid: d.ref.parent.parent.id, type: d.data().type, value: d.data().value, source: d.data().source, at: ms(d.data().at),
   }));
-  return { accounts, families, entitlements: ents, signups: sign, milestones, tags: tagMap, boxes, consents, consentEvents };
+  return { accounts, families, entitlements: ents, signups: sign, milestones, tags: tagMap, boxes, consents, consentEvents, lifecycle, lifecycleFrom };
 }
 
 exports.signupStats = onCall(async (request) => {

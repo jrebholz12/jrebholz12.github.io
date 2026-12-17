@@ -14,7 +14,7 @@ import { parseIngredientLine, formatAmount } from '../lib/quantity.js';
 import { unitLabel } from '../lib/units.js';
 import { openQuickLook } from '../ui/quickLook.js';
 import { noteMade } from '../data/made.js';
-import { reachMilestone } from '../data/milestones.js';
+import { reachMilestone, noteListGenerated, listIsPersonal, markOnce, noteSharedAction } from '../data/milestones.js';
 
 initHeader();
 
@@ -99,6 +99,9 @@ onUser(async (user) => {
       // bought drop off and the ones you haven't bought yet carry over.
       const previous = fresh ? (saved?.items || []).filter((i) => i.manual && i.state !== 'got') : saved?.items;
       let items = mergeWithPrevious(buildItems(entries, overrides, [...staples]), previous);
+      // V2 (A009): does at least one ingredient on this list come from a personal (non-sample)
+      // recipe? Decided now, with the same parsing the list uses, and kept with this list.
+      const personal = buildItems(entries.filter((e) => !e.recipe.sample), overrides, []).length > 0;
       if (fresh) items = items.map((i) => ({ ...i, state: i.manual ? 'need' : (staples.has(i.key) ? 'have' : 'need'), reviewed: false }));
       list = {
         signature,
@@ -113,7 +116,10 @@ onUser(async (user) => {
       // If saving fails (say, a weak signal), still show the list; the next change saves again.
       saveList(uid, list).then((savedNow) => {
         base = plain(savedNow);
-        if (list.items.length) reachMilestone(uid, 'list'); // a household's first grocery list
+        if (list.items.length) {
+          reachMilestone(uid, 'list'); // a household's first grocery list
+          noteListGenerated(uid, list.signature, personal); // V2 and V4 (A009)
+        }
       }).catch((error) => {
         console.error(error);
         $('[data-save-status]').textContent = 'Not saved yet. Check your connection; it will save with your next change.';
@@ -429,7 +435,7 @@ function itemElement(item) {
   // pause, everything checked glides to the bottom together.
   box.addEventListener('change', () => {
     item.state = box.checked ? 'got' : 'need';
-    if (box.checked) checkedHere = true;
+    if (box.checked) { checkedHere = true; checkSaved = true; }
     row.classList.toggle('checking', box.checked); // fades now; moves when the list re-sorts
     row.classList.toggle('unchecking', !box.checked);
     queueSave();
@@ -670,6 +676,8 @@ $('[data-print]').addEventListener('click', () => window.print());
 let printForWasOpen = false;
 const PAGE_HEIGHT = 10 * 96; // 11in page minus 0.5in margins top and bottom, in CSS pixels
 window.addEventListener('beforeprint', () => {
+  // V3b (A009): print started on a personal list (not proof that anything was printed).
+  if (uid && list?.signature) listIsPersonal(uid, list.signature).then((yes) => yes && markOnce(uid, 'listPrinted'));
   const sheet = $('[data-sheet]');
   document.documentElement.classList.add('print-layout');
   // Printed lists show which recipes they're for in full.
@@ -691,6 +699,7 @@ $('[data-start-over]').addEventListener('click', () => {
     .filter((i) => !i.manual)
     .map((i) => ({ ...i, state: staples.has(i.key) ? 'have' : 'need', reviewed: false }));
   doneDismissed = false;
+  restartSaved = true;
   render();
   queueSave();
 });
@@ -829,6 +838,22 @@ $('[data-pantry-finish]').addEventListener('click', () => $('[data-pantry]').clo
 // ---------- Saving ----------
 
 let saveTimer;
+// Lifecycle measurement (A009), after a save has gone through: a check-off that was saved (V3a),
+// a restart of the list (V4), and a family member's first shared change (V5).
+let checkSaved = false;
+let restartSaved = false;
+function afterSave() {
+  if (checkSaved) {
+    checkSaved = false;
+    listIsPersonal(uid, list.signature).then((yes) => yes && markOnce(uid, 'listChecked'));
+    noteSharedAction(uid);
+  }
+  if (restartSaved) {
+    restartSaved = false;
+    noteListGenerated(uid, list.signature, null, { restarted: true });
+  }
+}
+
 function queueSave() {
   $('[data-save-status]').textContent = 'Saving…';
   clearTimeout(saveTimer);
@@ -840,6 +865,7 @@ function queueSave() {
       const shown = JSON.stringify(list.items);
       adopt(mergeLists(sent, list, savedNow));
       base = plain(savedNow);
+      afterSave();
       // Redraw only if another phone changed something (a redraw would cut short a gliding item).
       if (JSON.stringify(list.items) !== shown && !busyEditing()) render();
       $('[data-save-status]').textContent = 'Saved to your account.';

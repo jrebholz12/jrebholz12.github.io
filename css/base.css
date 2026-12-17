@@ -301,6 +301,10 @@ dialog::backdrop { background: var(--backdrop); }
 .upgrade-note { font-size: 14px; color: var(--ink-soft); }
 .upgrade-owner { margin: 0 0 12px; padding: 12px 14px; border-radius: 8px; background: var(--tint); line-height: 1.5; }
 .upgrade-fine { margin: 0 0 8px; font-size: 13px; color: var(--ink-soft); }
+.upgrade-founding { margin: 0 0 12px; padding: 14px 16px; border-radius: 8px; background: var(--tint); line-height: 1.5; }
+.upgrade-founding p { margin: 0 0 8px; }
+.upgrade-founding p:last-child { margin: 0; }
+.upgrade-trial-note { margin: 0 0 10px; font-size: 14px; line-height: 1.45; }
 @media (max-width: 480px) { .upgrade-choices { grid-template-columns: 1fr; } }
 .plus-tag {
   display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 9px; vertical-align: middle;

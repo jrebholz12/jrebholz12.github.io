@@ -39,7 +39,12 @@ function build() {
       <button type="button" class="close-x" data-upgrade-close aria-label="Close">${CLOSE_ICON}</button>
     </div>
     <p class="upgrade-reason" data-upgrade-reason></p>
-    <ul class="upgrade-perks">${PERKS.map((p) => `<li>${p}</li>`).join('')}</ul>
+    <div class="upgrade-founding" data-upgrade-founding hidden>
+      <p><strong>You’re one of our founding families.</strong></p>
+      <p>You already have lifetime access to RebzList Plus. There’s no subscription to purchase.</p>
+      <p>Thank you for being part of our story.</p>
+    </div>
+    <ul class="upgrade-perks" data-upgrade-perks>${PERKS.map((p) => `<li>${p}</li>`).join('')}</ul>
     <div class="upgrade-choices" data-upgrade-choices>
       <button class="upgrade-choice" type="button" data-plan="yearly">
         <span class="upgrade-price">$29 <small>a year</small></span>
@@ -51,7 +56,8 @@ function build() {
       </button>
     </div>
     <p class="upgrade-owner" data-upgrade-owner hidden></p>
-    <p class="upgrade-fine">One price covers your whole family box, plus tax where applicable. Secure checkout by Stripe. Cancel anytime from Account. <a href="../pricing.html" target="_blank" rel="noopener">See plans</a></p>
+    <p class="upgrade-trial-note" data-upgrade-trial hidden>No payment details are required for your free trial. You won’t be charged unless you choose a subscription. If you choose Plus during your free trial, billing starts that day.</p>
+    <p class="upgrade-fine" data-upgrade-fine>One price covers your whole family box, plus tax where applicable. Secure checkout by Stripe. Cancel anytime from Account. <a href="../pricing.html" target="_blank" rel="noopener">See plans</a></p>
     <p class="message" data-upgrade-message role="status"></p>
     <button class="btn-link" type="button" data-upgrade-later>Not now</button>`;
   document.body.append(dialog);
@@ -70,8 +76,16 @@ export async function openUpgrade(reason = 'plan') {
   message('');
   dialog.querySelectorAll('[data-plan]').forEach((b) => { b.disabled = false; });
   const plan = user ? await planFor(user) : null;
-  const member = plan && !plan.isOwner;
-  $('[data-upgrade-choices]').hidden = member;
+  // Founding families (owners and members of their family box) already have Plus for life:
+  // no prices, no checkout (the server refuses it too).
+  const founding = plan?.kind === 'founding';
+  const member = plan && !plan.isOwner && !founding;
+  $('[data-upgrade-founding]').hidden = !founding;
+  $('[data-upgrade-reason]').hidden = founding;
+  $('[data-upgrade-perks]').hidden = founding;
+  $('[data-upgrade-fine]').hidden = founding;
+  $('[data-upgrade-trial]').hidden = founding || plan?.kind !== 'trial' || member;
+  $('[data-upgrade-choices]').hidden = member || founding;
   $('[data-upgrade-owner]').hidden = !member;
   if (member) {
     const box = await boxFor(user);
@@ -90,7 +104,8 @@ async function choose(plan) {
   } catch (error) {
     console.error(error);
     dialog.querySelectorAll('[data-plan]').forEach((b) => { b.disabled = false; });
-    message(error?.code === 'functions/already-exists' ? error.message : 'Checkout couldn’t open just now. Check your connection and try again.', 'error');
+    const said = ['functions/already-exists', 'functions/failed-precondition'].includes(error?.code);
+    message(said ? error.message : 'Checkout couldn’t open just now. Check your connection and try again.', 'error');
   }
 }
 

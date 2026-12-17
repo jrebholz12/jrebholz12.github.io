@@ -9,12 +9,12 @@ import { UNIT_SUGGESTIONS } from '../lib/units.js';
 import { shrinkPhoto, uploadPhoto, deletePhoto as deleteStoredPhoto, findImageFile, PhotoError } from '../data/photos.js';
 import { sharedPhotoPaths } from '../data/sharing.js';
 import { boxFor } from '../data/family.js';
-import { canAddRecipe } from '../data/plan.js';
+import { canAddRecipe, FREE_RECIPE_LIMIT as FREE_LIMIT_FOR_MEASURE } from '../data/plan.js';
 import { requirePlus, openUpgrade } from '../ui/upgrade.js';
 import { currentUser } from '../auth.js';
 import { updateSharedPage, removeSharedPage } from '../data/publicRecipes.js';
 import { getMenu, saveMenu } from '../data/menu.js';
-import { reachMilestone } from '../data/milestones.js';
+import { reachMilestone, notePlusUse, noteSharedAction } from '../data/milestones.js';
 
 initHeader();
 
@@ -286,9 +286,16 @@ async function switchTo(recipe) {
   load(recipe);
 }
 
+// Lifecycle measurement (A009): how this card was filled in, and whether a photo was uploaded to
+// it, counted only once the card is actually saved.
+let filledBy = null;     // 'link' | 'paste' | 'card'
+let photoUploaded = false;
+
 function load(recipe) {
   discardUnsavedUploads();
   needsReview = false;
+  filledBy = null;
+  photoUploaded = false;
   current = structuredClone({
     ...blankRecipe(),
     ...recipe,
@@ -463,6 +470,7 @@ async function addPhoto(file) {
     unsavedUploads.add(path);
     current.photoUrl = url;
     current.photoPath = path;
+    photoUploaded = true;
     showMessage('Photo added. Save the card to keep it.', 'success');
   } catch (error) {
     console.error(error);
@@ -614,6 +622,7 @@ async function importFromLink() {
   try {
     const found = await callServer('importRecipe', { url: link });
     fillCard({ ...found, sourceUrl: found.sourceUrl || link, importedFrom: found.source || '' });
+    filledBy = 'link';
     $('[data-import-paste]').open = false;
     const where = found.source ? ` from ${found.source}` : '';
     if (found.complete) {
@@ -689,6 +698,7 @@ async function importFromText() {
   const link = safeUrl($('#r-import').value);
   const site = link ? new URL(link).hostname.replace(/^www\./, '') : '';
   fillCard({ ...found, sourceUrl: link, source: site, importedFrom: site });
+  filledBy = 'paste';
   $('#r-import-text').value = '';
   $('[data-import-paste]').open = false;
   showImportMessage(`Filled in ${found.ingredients.length} ingredient${found.ingredients.length === 1 ? '' : 's'} and ${found.directions.length} step${found.directions.length === 1 ? '' : 's'}. Check everything over, then Save card.`, 'success');
@@ -789,6 +799,7 @@ async function readSnap() {
     for (const file of files) images.push({ mimeType: 'image/jpeg', data: await toBase64(await shrinkPhoto(file)) });
     const found = await callServer('readRecipeCard', { images });
     fillCard({ ...found, source: '', sourceUrl: '', importedFrom: '' });
+    filledBy = 'card';
     clearSnap();
     const unsure = [...found.ingredients, ...found.directions, found.title].some((t) => String(t).includes('[?]'));
     showImportMessage(unsure
@@ -861,6 +872,11 @@ form.addEventListener('submit', async (event) => {
     const isNew = !current.id;
     const id = await saveRecipe(uid, current);
     reachMilestone(uid, 'recipe');
+    // V5 (A009): Plus features count once the card they filled in is saved.
+    if (filledBy) notePlusUse(uid, filledBy);
+    if (photoUploaded && current.photoPath) notePlusUse(uid, 'photo');
+    if (isNew && recipes.filter((r) => !r.sample).length + 1 > FREE_LIMIT_FOR_MEASURE) notePlusUse(uid, 'over25');
+    noteSharedAction(uid);
     // The old uploaded photo goes once the card no longer uses it.
     if (before?.photoPath && before.photoPath !== current.photoPath) deletePhoto(before.photoPath);
     unsavedUploads.delete(current.photoPath);

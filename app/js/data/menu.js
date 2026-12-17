@@ -3,7 +3,7 @@
 
 import { db } from '../firebase.js';
 import { doc, getDoc, setDoc, serverTimestamp, onSnapshot } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
-import { reachMilestone } from './milestones.js';
+import { reachMilestone, noteSharedAction } from './milestones.js';
 
 const menuRef = (uid) => doc(db, 'users', uid, 'menu', 'current');
 
@@ -30,5 +30,6 @@ export function saveMenu(uid, items) {
   const saved = setDoc(menuRef(uid), { items: clean, updatedAt: serverTimestamp() });
   // A household's first menu with recipes on it (after the save goes through).
   if (clean.length) saved.then(() => reachMilestone(uid, 'menu')).catch(() => {});
+  saved.then(() => noteSharedAction(uid)).catch(() => {}); // V5 (A009): a family member's first change
   return saved;
 }

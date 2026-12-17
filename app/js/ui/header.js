@@ -13,6 +13,7 @@ import { canInstall, install, onInstallChange } from './install.js';
 import { openAnalyticsSettings, analyticsSettingsAvailable } from '../../../js/analytics.js';
 import { consentFields, checkConsent } from './consentGate.js';
 import { myConsents, setEmailPreference } from '../data/consents.js';
+import { notePlusUse } from '../data/milestones.js';
 
 const NAME_KEY = 'rebzlist.familyName';
 
@@ -264,7 +265,11 @@ export function initHeader() {
       }
       applyTheme(theme.id);
       if (user) {
-        try { await saveTheme(user.uid, theme.id); } catch { /* still applied in this browser */ }
+        try {
+          await saveTheme(user.uid, theme.id);
+          // V5 (A009): a Plus theme chosen (counted for the household)
+          if (theme.id !== 'classic') boxFor(user).then((b) => notePlusUse(b.boxUid, 'theme')).catch(() => {});
+        } catch { /* still applied in this browser */ }
       }
     });
   }
@@ -345,12 +350,13 @@ export function initHeader() {
     let title = '';
     let text = '';
     let action = null;
-    if (!plan.isOwner) {
+    if (plan.kind === 'founding') {
+      // Owners and members of a founding family's box alike (A009 customer protection).
+      title = 'RebzList Plus · Founding family';
+      text = 'You’re one of our founding families. You already have lifetime access to RebzList Plus. There’s no subscription to purchase. Thank you for being part of our story.';
+    } else if (!plan.isOwner) {
       title = plan.plus ? 'RebzList Plus' : 'Free plan';
       text = plan.plus ? 'Your family box has Plus, so you get every feature.' : 'Your family box is on the Free plan. The box’s owner can upgrade it to Plus for everyone.';
-    } else if (plan.kind === 'founding') {
-      title = 'RebzList Plus · Founding family';
-      text = 'Thank you for being here from the start. Plus is free for you, for life.';
     } else if (plan.kind === 'paid') {
       title = `RebzList Plus · ${plan.interval === 'month' ? '$3.99 a month' : '$29 a year'}`;
       const end = plan.until ? date(new Date(plan.until.getTime() - 3 * 86400000)) : '';
@@ -358,11 +364,11 @@ export function initHeader() {
       action = { note: 'Opens Link, Stripe’s secure billing page. Close it when you’re done to come back here.', label: 'Manage subscription', run: () => openBillingPortal().catch((e) => { console.error(e); showMessage(accountMessage, 'The subscription page couldn’t open just now. Try again.', 'error'); }) };
     } else if (plan.kind === 'trial') {
       title = 'RebzList Plus · Free trial';
-      text = `${plan.daysLeft} day${plan.daysLeft === 1 ? '' : 's'} left of your free trial. Keep Plus for $29 a year or $3.99 a month.`;
+      text = `${plan.daysLeft} day${plan.daysLeft === 1 ? '' : 's'} left of your free trial. No payment details are required for your free trial. You won’t be charged unless you choose a subscription. Keep Plus for $29 a year or $3.99 a month, plus applicable tax.`;
       action = { label: 'Choose a plan', run: () => { accountDialog.close(); openUpgrade('plan'); } };
     } else {
       title = 'Free plan';
-      text = 'Up to 25 recipe cards, the menu and grocery list. Plus adds photos, themes, the family box and unlimited cards.';
+      text = 'Up to 25 recipe cards, the menu and grocery list. Plus adds unlimited cards, adding photos, Snap a card, importing from websites, inviting family to a family box and all six themes. Your recipes and photos stay either way.';
       action = { label: 'Upgrade to Plus', run: () => { accountDialog.close(); openUpgrade('plan'); } };
     }
     const name = Object.assign(document.createElement('p'), { className: 'plan-name', textContent: title });

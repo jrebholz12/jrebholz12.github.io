@@ -26,7 +26,7 @@
   <meta property="og:title" content="RebzList">
   <meta property="og:description" content="Your family recipe box, menu and grocery list. Sign in to open your cookbook.">
   <meta property="og:url" content="https://rebzlist.com/app/">
-  <meta property="og:image" content="https://rebzlist.com/og-image.png?v=202612161714">
+  <meta property="og:image" content="https://rebzlist.com/og-image.png?v=202612161912">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="RebzList: Your family recipe box. A recipe card for Weeknight Spaghetti and a grocery list.">
@@ -43,9 +43,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,400&family=Lora:ital,wght@0,400;0,600;1,400&family=Special+Elite&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../css/base.css?v=202612161714">
-  <link rel="stylesheet" href="css/themes.css?v=202612161714">
-  <link rel="stylesheet" href="css/cookbook.css?v=202612161714">
+  <link rel="stylesheet" href="../css/base.css?v=202612161912">
+  <link rel="stylesheet" href="css/themes.css?v=202612161912">
+  <link rel="stylesheet" href="css/cookbook.css?v=202612161912">
 </head>
 <body>
   <div class="page">
@@ -73,6 +73,28 @@
       <div class="install-actions">
         <button class="btn" type="button" data-plan-banner-go hidden>See plans</button>
         <button class="btn-link" type="button" data-plan-banner-dismiss>Close</button>
+      </div>
+    </section>
+
+    <!-- A009: the trial has ended (owners of households that never paid; dismissible for good) -->
+    <section class="card notice-card" data-trial-ended hidden aria-labelledby="trial-ended-title">
+      <h2 id="trial-ended-title">Your Plus trial has ended.</h2>
+      <p>You haven’t been charged. Your recipes and photos are still here, and you can keep planning meals and making grocery lists for free.</p>
+      <p>Want to keep adding unlimited recipes, importing recipes from websites and digitizing handwritten recipe cards? Choose RebzList Plus.</p>
+      <p class="notice-price">$29/year or $3.99/month, plus applicable tax.</p>
+      <div class="notice-actions">
+        <button class="btn" type="button" data-trial-ended-plans>See Plus plans</button>
+        <button class="btn-link" type="button" data-trial-ended-free>Continue with Free</button>
+      </div>
+    </section>
+
+    <!-- A009: samples but no recipe of their own yet (dismissible for good; exposure is recorded) -->
+    <section class="card notice-card" data-sample-prompt hidden aria-labelledby="sample-prompt-title">
+      <h2 id="sample-prompt-title">Now make it your own.</h2>
+      <p>Try adding a dinner your family already loves. You don’t need to enter your entire recipe collection to get started.</p>
+      <div class="notice-actions">
+        <a class="btn" href="box.html?new" data-sample-prompt-add>Add a favorite recipe</a>
+        <button class="btn-link" type="button" data-sample-prompt-dismiss>Keep exploring the samples</button>
       </div>
     </section>
 
@@ -229,6 +251,6 @@
     </div>
   </dialog>
 
-  <script type="module" src="js/pages/cookbook.js?v=202612161714"></script>
+  <script type="module" src="js/pages/cookbook.js?v=202612161912"></script>
 </body>
 </html>

@@ -14,7 +14,8 @@ import { samplePhotoFor } from '../data/samples.js';
 import { openQuickLook, quickLookRecipe, refreshQuickLook } from '../ui/quickLook.js';
 import { getMade } from '../data/made.js';
 import { getRatings, ratingFor, starLabel } from '../data/ratings.js';
-import { notePurchase } from '../data/milestones.js';
+import { notePurchase, noteSamplePrompt } from '../data/milestones.js';
+import { getNotices, dismissNotice } from '../data/profile.js';
 
 initHeader();
 
@@ -75,6 +76,7 @@ onUser(async (user) => {
   takeMenuHandoff();
   loadInbox(user);
   showPlanBanner(user);
+  showLifecycleCards(user);
 });
 
 async function loadCookbook() {
@@ -192,6 +194,7 @@ $('[data-load-samples]').addEventListener('click', async (event) => {
   button.textContent = 'Adding samples…';
   try {
     await addSampleRecipes(uid);
+    samplesJustAdded = true; // let them explore first; "Now make it your own" waits for a later visit
     await loadCookbook();
     $('[data-grid-note]').textContent = 'Added 3 sample recipes. Try “Add to menu” on a couple, then make your grocery list.';
   } catch (error) {
@@ -1087,11 +1090,49 @@ async function showPlanBanner(user) {
   const today = new Date().toDateString();
   try { if (localStorage.getItem(TRIAL_NOTE_KEY) === today) return; } catch { /* ignore */ }
   show(
-    plan.daysLeft <= 1 ? 'Your Plus trial ends today' : `Your Plus trial ends in ${plan.daysLeft} days`,
-    'Keep photos, themes and the family box for $29 a year. Your recipes stay either way.',
+    plan.daysLeft <= 1 ? 'Your Plus trial ends today.' : `Your Plus trial ends in ${plan.daysLeft} days.`,
+    'Keep adding unlimited recipes, uploading photos and using automatic recipe imports with Plus. Your existing recipes and photos stay, and you won’t be charged unless you choose a subscription. $29/year or $3.99/month, plus applicable tax.',
     true,
   );
 }
+
+// ---------- A009: trial ended, and samples-to-your-own (each put away for good, on every device) ----------
+
+let samplesJustAdded = false;
+
+async function showLifecycleCards(user) {
+  const [plan, notices] = await Promise.all([planFor(user).catch(() => null), getNotices(user.uid)]);
+  // The trial ran out and the household never paid: say so once, plainly, until they choose.
+  const trialCard = $('[data-trial-ended]');
+  trialCard.hidden = !(plan?.live && plan.isOwner && plan.kind === 'free' && plan.trialEnded && !plan.everPaid && !notices.trialEnded);
+  // Samples but nothing of their own yet: a nudge toward one favorite. Exposure is recorded (E1).
+  const prompt = $('[data-sample-prompt]');
+  const hasSample = recipes.some((r) => r.sample);
+  const hasOwn = recipes.some((r) => !r.sample);
+  const showPrompt = hasSample && !hasOwn && !notices.samplePrompt && !samplesJustAdded;
+  prompt.hidden = !showPrompt;
+  if (showPrompt) noteSamplePrompt(uid, 'shown');
+}
+
+$('[data-trial-ended-plans]').addEventListener('click', () => openUpgrade('plan'));
+$('[data-trial-ended-free]').addEventListener('click', () => {
+  $('[data-trial-ended]').hidden = true;
+  const user = currentUserFromInbox;
+  if (user) dismissNotice(user.uid, 'trialEnded').catch((error) => console.warn('Not saved', error));
+});
+$('[data-sample-prompt-add]').addEventListener('click', async (event) => {
+  // Recorded before leaving the page (choosing to add is not the same as saving a recipe: V1 is that).
+  event.preventDefault();
+  const href = event.currentTarget.href;
+  await Promise.race([noteSamplePrompt(uid, 'add'), new Promise((r) => setTimeout(r, 1500))]);
+  location.href = href;
+});
+$('[data-sample-prompt-dismiss]').addEventListener('click', () => {
+  $('[data-sample-prompt]').hidden = true;
+  noteSamplePrompt(uid, 'dismiss');
+  const user = currentUserFromInbox;
+  if (user) dismissNotice(user.uid, 'samplePrompt').catch((error) => console.warn('Not saved', error));
+});
 $('[data-plan-banner-go]').addEventListener('click', () => openUpgrade('plan'));
 $('[data-plan-banner-dismiss]').addEventListener('click', () => {
   $('[data-plan-banner]').hidden = true;

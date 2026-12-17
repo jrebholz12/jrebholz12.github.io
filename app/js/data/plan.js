@@ -98,6 +98,9 @@ async function loadPlan(user) {
     cancelAtPeriodEnd: !!ent?.cancelAtPeriodEnd,
     interval: ent?.interval || null,
     hasCustomer: !!ent?.customerId,
+    // A009: a trial that has run out, and whether this household has ever paid.
+    trialEnded: !!(ent?.trialEnds && ent.trialEnds.toMillis() <= now),
+    everPaid: !!(ent?.firstPaidAt || ent?.lastPayment || ent?.subscriptionId),
   };
 }
 
