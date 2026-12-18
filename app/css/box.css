@@ -226,7 +226,9 @@
   padding: 8px 10px 8px 20px; box-shadow: var(--shadow); max-width: calc(100vw - 24px);
 }
 .select-count { font-size: 15px; }
-.select-cancel { min-height: 44px; }
+.select-cancel, .select-delete { min-height: 44px; }
+.select-delete { color: var(--error); }
+.select-delete:disabled { color: var(--ink-soft); text-decoration: none; opacity: .6; }
 body.has-select-bar main { padding-bottom: 96px; }
 .batch-what { margin: -6px 0 0; font-size: 16px; line-height: 1.45; color: var(--ink); }
 .batch-what em { font-family: var(--font-display); color: var(--pen); }

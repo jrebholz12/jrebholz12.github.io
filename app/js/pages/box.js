@@ -1234,6 +1234,55 @@ function updateSelectBar() {
   const n = picked.size;
   $('[data-select-count]').textContent = n ? `${n} selected` : 'Tap recipes to choose them';
   $('[data-select-send]').disabled = !n;
+  $('[data-select-delete]').disabled = !n;
+}
+
+// Delete the chosen cards together: they go to Recently deleted, with one Undo for all.
+$('[data-select-delete]').addEventListener('click', async () => {
+  const list = [...picked.values()];
+  if (!list.length) return;
+  const one = list.length === 1;
+  const ok = await confirmDialog({
+    title: one ? 'Delete this card?' : `Delete ${list.length} cards?`,
+    text: one
+      ? `“${list[0].title}” moves to Recently deleted, where it can be restored for 30 days.`
+      : `They move to Recently deleted, where they can be restored for 30 days.`,
+    yes: one ? 'Delete card' : `Delete ${list.length} cards`,
+  });
+  if (!ok) return;
+  const done = [];
+  for (const saved of list) {
+    try {
+      await deleteRecipe(uid, saved.id);
+      if (saved.shareId) removeSharedPage(saved.shareId).catch((error) => console.error('Shared page not removed', error));
+      done.push(saved);
+    } catch (error) {
+      console.error(error);
+    }
+  }
+  const openWasDeleted = done.some((r) => r.id === current.id);
+  setSelecting(false);
+  await refreshList();
+  refreshTrashButton();
+  if (openWasDeleted) load(blankRecipe());
+  renderIndex();
+  const failed = list.length - done.length;
+  if (!done.length) return toast('Couldn’t delete just now. Try again.');
+  toast(failed ? `Deleted ${done.length}. ${failed} couldn’t be deleted; try again.` : (done.length === 1 ? `Deleted “${done[0].title || 'the card'}”.` : `Deleted ${done.length} cards.`),
+    { label: 'Undo', run: () => undoDeleteMany(done.map((r) => r.id)) });
+});
+
+async function undoDeleteMany(ids) {
+  try {
+    for (const id of ids) await restoreRecipe(uid, id);
+    await refreshList();
+    refreshTrashButton();
+    renderIndex();
+    toast(ids.length === 1 ? 'Card restored.' : `${ids.length} cards restored.`);
+  } catch (error) {
+    console.error(error);
+    toast('Couldn’t undo just now. Open Recently deleted to restore them.');
+  }
 }
 
 $('[data-select-open]').addEventListener('click', () => {

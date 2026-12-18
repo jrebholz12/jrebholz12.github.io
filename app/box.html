@@ -26,7 +26,7 @@
   <meta property="og:title" content="RebzList">
   <meta property="og:description" content="Your family recipe box, menu and grocery list. Sign in to open your cookbook.">
   <meta property="og:url" content="https://rebzlist.com/app/">
-  <meta property="og:image" content="https://rebzlist.com/og-image.png?v=202612172100">
+  <meta property="og:image" content="https://rebzlist.com/og-image.png?v=202612172101">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="RebzList: Your family recipe box. A recipe card for Weeknight Spaghetti and a grocery list.">
@@ -43,9 +43,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,400&family=Lora:ital,wght@0,400;0,600;1,400&family=Special+Elite&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../css/base.css?v=202612172100">
-  <link rel="stylesheet" href="css/themes.css?v=202612172100">
-  <link rel="stylesheet" href="css/box.css?v=202612172100">
+  <link rel="stylesheet" href="../css/base.css?v=202612172101">
+  <link rel="stylesheet" href="css/themes.css?v=202612172101">
+  <link rel="stylesheet" href="css/box.css?v=202612172101">
 </head>
 <body>
   <div class="page">
@@ -63,8 +63,8 @@
       <div class="box-layout" data-signed-in data-screen="list" hidden>
         <aside class="box-index" aria-label="Your recipe cards">
           <button class="btn" type="button" data-new>+ New recipe card</button>
-          <button class="btn-link select-open" type="button" data-select-open>Send several recipes</button>
-          <p class="index-tip select-tip" data-select-tip hidden>Tap the recipes you want to send (up to 30).</p>
+          <button class="btn-link select-open" type="button" data-select-open>Select multiple recipes</button>
+          <p class="index-tip select-tip" data-select-tip hidden>Tap recipes to choose them (up to 30), then send or delete them.</p>
           <label class="label" for="box-search">Find a card</label>
           <input class="field" id="box-search" type="search" placeholder="Recipe title…" style="border-radius:22px" autocomplete="off">
           <nav class="index-list" data-index aria-label="Recipe cards, A to Z"></nav>
@@ -228,9 +228,10 @@
           <button class="btn btn-quiet" type="button" data-confirm-no>Cancel</button>
         </div>
       </dialog>
-      <div class="select-bar" data-select-bar hidden role="region" aria-label="Sending several recipes">
+      <div class="select-bar" data-select-bar hidden role="region" aria-label="Selected recipes">
         <span class="select-count" data-select-count role="status">Tap recipes to choose them</span>
         <button class="btn" type="button" data-select-send disabled>Send</button>
+        <button class="btn-link select-delete" type="button" data-select-delete disabled>Delete</button>
         <button class="btn-link select-cancel" type="button" data-select-cancel>Cancel</button>
       </div>
       <dialog class="send-dialog batch-send" data-batch-send aria-labelledby="batch-title">
@@ -279,6 +280,6 @@
     </main>
   </div>
 
-  <script type="module" src="js/pages/box.js?v=202612172100"></script>
+  <script type="module" src="js/pages/box.js?v=202612172101"></script>
 </body>
 </html>
