@@ -287,6 +287,23 @@ function buildReport(data, { now = Date.now(), period = '7d' } = {}) {
       cohortIncomplete: signedUpSince.length - cohort.length,
       observed: funnel(observed),
       cohort: funnel(cohort),
+      // M001: new households making a grocery list within 24 hours of signing up (only those signed up 24h+ ago)
+      firstListIn24h: (() => {
+        const old = cohort.filter((h) => now - h.created >= 864e5);
+        const n = old.filter((h) => typeof h.life?.list === 'number' && h.life.list - h.created <= 864e5).length;
+        return { n, of: old.length, pct: old.length ? Math.round((n / old.length) * 100) : 0 };
+      })(),
+      guide: {
+        started: count(eligibleHH, (h) => h.life?.guide?.startedAt != null),
+        skipped: count(eligibleHH, (h) => h.life?.guide?.skippedAt != null),
+        reachedList: count(eligibleHH, (h) => h.life?.guide?.listAt != null),
+      },
+      invitePrompt: {
+        shown: count(eligibleHH, (h) => h.life?.invitePrompt?.firstShownAt != null),
+        tapped: count(eligibleHH, (h) => h.life?.invitePrompt?.action === 'tap'),
+        dismissed: count(eligibleHH, (h) => h.life?.invitePrompt?.action === 'dismiss'),
+        thenInvited: count(eligibleHH, (h) => h.life?.invitePrompt?.firstShownAt != null && h.life?.invited > h.life.invitePrompt.firstShownAt),
+      },
       samplePrompt: {
         exposed: exposed.length,
         chose: count(exposed, (h) => sp(h).action === 'add'),

@@ -8,7 +8,7 @@
   <link rel="icon" type="image/png" sizes="32x32" href="../favicon-32.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Lora:wght@400;600&family=Special+Elite&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../css/base.css?v=202612172217">
+  <link rel="stylesheet" href="../css/base.css?v=202612181133">
   <style>
     main { max-width: 760px; margin: 0 auto; padding: 24px 16px 64px; }
     h1 { font-family: var(--font-display); font-size: 34px; margin: 12px 0 4px; }
@@ -26,6 +26,7 @@
     .switch button { font: inherit; border: 0; background: transparent; padding: 8px 16px; cursor: pointer; color: inherit; }
     .switch button[aria-pressed="true"] { background: var(--ink, #2B2118); color: var(--card, #FFFDF8); }
     .period { font-weight: 600; margin: 0 0 12px; }
+    .monday-text { white-space: pre-wrap; font-size: 13px; background: var(--tint, #f3ead8); padding: 12px; border-radius: 8px; overflow-x: auto; }
     .alerts p { margin: 0 0 8px; padding: 10px 12px; border-radius: 10px; background: #FFF4D6; border: 1px solid #E8C96A; font-size: 15px; }
     .alerts button { margin: 6px 0 0; }
     .stats { width: 100%; border-collapse: collapse; background: var(--card, #FFFDF8); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
@@ -79,7 +80,7 @@
     </section>
   </main>
   <script type="module">
-    import { onUser, callServer } from './js/auth.js?v=202612172217';
+    import { onUser, callServer } from './js/auth.js?v=202612181133';
     const note = document.querySelector('[data-note]');
     const out = document.querySelector('[data-out]');
     const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -130,7 +131,41 @@
           ${tile(s.chose, 'Chose “Add a favorite recipe”')}
           ${tile(s.dismissed, 'Kept exploring')}
           ${tile(`${s.thenV1} · ${s.thenV2}`, 'Later V1 · V2', 'after first shown; not proof of cause')}
-        </div>`;
+        </div>
+        ${l.firstListIn24h ? `<h3 class="subhead">First week (M001)</h3>
+        <div class="tiles">
+          ${tile(`${l.firstListIn24h.n} of ${l.firstListIn24h.of}`, 'First list within 24 hours', `${l.firstListIn24h.pct}% of the new cohort signed up 24h+ ago`)}
+          ${tile(`${l.guide.started} · ${l.guide.skipped} · ${l.guide.reachedList}`, 'Guided first list', 'started · skipped · reached the list')}
+          ${tile(`${l.invitePrompt.shown} · ${l.invitePrompt.tapped} · ${l.invitePrompt.dismissed}`, 'Invite prompt', 'shown · tapped · not now')}
+          ${tile(l.invitePrompt.thenInvited, 'Invited after the prompt', 'not proof of cause')}
+        </div>` : ''}`;
+    }
+
+    /** Monday summary for the marketing chat (M001 item 7): counts only, no customer details. */
+    function mondaySummary(r) {
+      const b = r.business;
+      const seg = (key) => r.segments?.find((s) => s.key === key)?.households ?? 0;
+      const lines = [`RebzList Monday summary · ${r.periodLabel} (Eastern)`, ''];
+      lines.push('Sign-ups by source (last 7 days / all time):');
+      for (const s of r.sources || []) lines.push(`- ${SOURCES[s.source] || s.source}: ${s.period} / ${s.all}`);
+      if (!r.sources?.length) lines.push('- none yet');
+      lines.push('', `Households: ${b.households} genuine (${b.newHouseholds} new this week)`);
+      lines.push(`Activated: ${b.activated} (${b.newActivated} this week) · Deep: ${b.deeper} (${b.newDeeper} this week)`);
+      const l = r.lifecycle;
+      if (l?.started) {
+        const o = l.observed;
+        lines.push(`Since ${l.fromLabel}, eligible households observed: ${o.denominator}`);
+        lines.push(`- V1 own recipe ${o.v1.n} · V2 list from own recipe ${o.v2.n} · V3 checked off ${o.v3checked.n} · V3 print started ${o.v3printStarted.n}`);
+        lines.push(`- Invites sent ${o.features.familyInvite?.n ?? 0} · Someone joined ${o.features.familyJoined?.n ?? 0}`);
+        if (l.firstListIn24h) lines.push(`- First list within 24 hours: ${l.firstListIn24h.n} of ${l.firstListIn24h.of} new households`);
+        if (l.guide) lines.push(`- Guided first list: ${l.guide.started} started, ${l.guide.skipped} skipped, ${l.guide.reachedList} reached the list`);
+        if (l.invitePrompt) lines.push(`- Invite prompt: ${l.invitePrompt.shown} shown, ${l.invitePrompt.tapped} tapped, ${l.invitePrompt.thenInvited} invited after`);
+      }
+      lines.push('', `Plans (eligible): ${seg('trial')} on trial · ${seg('free')} Free · ${seg('paying')} paying · founding ${seg('founding')}`);
+      lines.push(`Paying: ${b.paying} (${b.newPaying} new this week) · ${b.monthly} monthly, ${b.yearly} yearly`);
+      const ep = r.emailPermissions;
+      if (ep) lines.push(`Email opt-ins: ${ep.eligible} of ${ep.accounts} accounts can get optional emails (${ep.eligiblePct}%) · ${ep.optInsAtSignup} at sign-up, ${ep.laterOptIns} later`);
+      return lines.join('\n');
     }
 
     function render(r, user) {
@@ -148,6 +183,7 @@
           <button type="button" data-period="all" aria-pressed="${lifetime}">Lifetime</button>
         </div>
         <p class="period">${esc(r.periodLabel)} · Eastern time</p>
+        <p><button class="btn btn-outline" type="button" data-monday>Copy Monday summary</button> <span class="key" data-monday-note role="status"></span></p>
         <section class="card">
           <h3>${lifetime ? 'Lifetime' : 'New in the last 7 days'}</h3>
           <div class="tiles">
@@ -268,6 +304,26 @@
           btn.textContent = 'Try again';
         }
       };
+      out.querySelector('[data-monday]')?.addEventListener('click', async (e) => {
+        const note = out.querySelector('[data-monday-note]');
+        const btn = e.currentTarget;
+        btn.disabled = true;
+        note.textContent = 'Building…';
+        try {
+          const week = r.period === '7d' ? r : await callServer('signupStats', { period: '7d' });
+          const text = mondaySummary(week);
+          try { await navigator.clipboard.writeText(text); note.textContent = 'Copied. Paste it into the marketing chat.'; }
+          catch { note.textContent = 'Couldn’t copy automatically; select the text below.'; }
+          let pre = out.querySelector('[data-monday-text]');
+          if (!pre) { pre = document.createElement('pre'); pre.dataset.mondayText = ''; pre.className = 'monday-text'; btn.closest('p').after(pre); }
+          pre.textContent = text;
+        } catch (error) {
+          console.error(error);
+          note.textContent = 'The summary couldn’t be built just now. Try again.';
+        } finally {
+          btn.disabled = false;
+        }
+      });
       out.querySelector('[data-firstweek-test]')?.addEventListener('click', async (e) => {
         const btn = e.currentTarget;
         const note = out.querySelector('[data-firstweek-note]');

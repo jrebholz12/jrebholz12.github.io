@@ -14,7 +14,7 @@ import { samplePhotoFor } from '../data/samples.js';
 import { openQuickLook, quickLookRecipe, refreshQuickLook } from '../ui/quickLook.js';
 import { getMade } from '../data/made.js';
 import { getRatings, ratingFor, starLabel } from '../data/ratings.js';
-import { notePurchase, noteSamplePrompt, hasMadeList } from '../data/milestones.js';
+import { notePurchase, noteSamplePrompt, hasMadeList, noteGuide } from '../data/milestones.js';
 import { myConsents, setEmailPreference } from '../data/consents.js';
 import { getNotices, dismissNotice } from '../data/profile.js';
 
@@ -197,7 +197,7 @@ $('[data-load-samples]').addEventListener('click', async (event) => {
     await addSampleRecipes(uid);
     samplesJustAdded = true; // let them explore first; "Now make it your own" waits for a later visit
     await loadCookbook();
-    $('[data-grid-note]').textContent = 'Added 3 sample recipes. Try “Add to menu” on a couple, then make your grocery list.';
+    startGuide();
   } catch (error) {
     console.error(error);
     button.disabled = false;
@@ -514,7 +514,50 @@ function renderMenu() {
   document.querySelectorAll('[data-clear-menu]').forEach((b) => { b.hidden = !items.length; });
   hasMenu = items.length > 0;
   updateFloat();
+  renderGuide();
 }
+
+// ---------- Guided first list (M001): after "Try 3 sample recipes", two on the menu, then the list ----------
+// Lives in sessionStorage, so it carries over to the grocery list page and never outlasts this visit.
+const GUIDE_KEY = 'rebzlist.guide';
+const guideOn = () => { try { return sessionStorage.getItem(GUIDE_KEY) === 'on'; } catch { return false; } };
+function setGuide(on) {
+  try { on ? sessionStorage.setItem(GUIDE_KEY, 'on') : sessionStorage.removeItem(GUIDE_KEY); } catch { /* private mode */ }
+}
+
+function startGuide() {
+  setGuide(true);
+  noteGuide(uid, 'start').catch(() => {});
+  renderGuide();
+  $('[data-guide]').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+}
+
+function renderGuide() {
+  const box = $('[data-guide]');
+  const on = guideOn() && !!uid;
+  box.hidden = !on;
+  document.body.classList.toggle('guide-menu', false);
+  document.body.classList.toggle('guide-list', false);
+  if (!on) return;
+  const count = menu.length;
+  if (count < 2) {
+    $('[data-guide-step]').textContent = 'Step 1 of 3';
+    $('[data-guide-text]').innerHTML = count === 1
+      ? 'Nice. Tap <strong>+ Menu</strong> on one more recipe.'
+      : 'Tap <strong>+ Menu</strong> on two recipes you’d make this week.';
+    document.body.classList.add('guide-menu');
+  } else {
+    $('[data-guide-step]').textContent = 'Step 2 of 3';
+    $('[data-guide-text]').innerHTML = 'Now tap <strong>Make my grocery list</strong>. Shared ingredients get added up for you.';
+    document.body.classList.add('guide-list');
+  }
+}
+
+$('[data-guide-skip]').addEventListener('click', () => {
+  setGuide(false);
+  noteGuide(uid, 'skip').catch(() => {});
+  renderGuide();
+});
 
 function menuLine({ recipe, times }) {
   const li = document.createElement('li');

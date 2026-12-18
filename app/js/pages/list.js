@@ -14,7 +14,7 @@ import { parseIngredientLine, formatAmount } from '../lib/quantity.js';
 import { unitLabel } from '../lib/units.js';
 import { openQuickLook } from '../ui/quickLook.js';
 import { noteMade } from '../data/made.js';
-import { reachMilestone, noteListGenerated, listIsPersonal, markOnce, noteSharedAction, noteInvitePrompt } from '../data/milestones.js';
+import { reachMilestone, noteListGenerated, listIsPersonal, markOnce, noteSharedAction, noteInvitePrompt, noteGuide } from '../data/milestones.js';
 import { planFor } from '../data/plan.js';
 import { getNotices, snoozeInvitePrompt } from '../data/profile.js';
 import { requirePlus } from '../ui/upgrade.js';
@@ -140,8 +140,20 @@ onUser(async (user) => {
   render();
   watchForChanges();
   if (rebuiltNote) toast(`${rebuiltNote}.`);
+  finishGuide();
   setUpInvitePrompt(user);
 });
+
+// Guided first list (M001): the last step lands here.
+function finishGuide() {
+  let on = false;
+  try { on = sessionStorage.getItem('rebzlist.guide') === 'on'; sessionStorage.removeItem('rebzlist.guide'); } catch { /* private mode */ }
+  if (!on || !list?.items?.length) return;
+  $('[data-guide-done]').hidden = false;
+  invite.guide = true; // the invite card waits for the next visit
+  noteGuide(uid, 'list').catch(() => {});
+}
+$('[data-guide-done-close]').addEventListener('click', () => { $('[data-guide-done]').hidden = true; });
 
 let rebuiltNote = '';
 
@@ -915,7 +927,7 @@ function toast(text, action = null) {
 // ---------- "Shopping with someone? Put them on this list." (M001) ----------
 // For the box owner with a list, nobody else in the box yet and no invitation waiting.
 
-let invite = { show: false, notices: {}, user: null };
+let invite = { show: false, notices: {}, user: null, guide: false };
 
 async function setUpInvitePrompt(user) {
   try {
@@ -923,6 +935,7 @@ async function setUpInvitePrompt(user) {
     const household = box.household;
     if (box.role !== 'owner' || (household?.members?.length || 1) > 1 || Object.keys(household?.pending || {}).length) return;
     if (!list?.items?.some((i) => i.state !== 'removed')) return;
+    if (invite.guide) return; // one thing at a time: just finished the guided first list
     const notices = await getNotices(user.uid);
     const snooze = notices.invitePrompt;
     if (snooze?.forGood) return;

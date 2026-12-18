@@ -106,6 +106,12 @@ async function gather() {
       plusUsed: msMap(m.plusUsed),
       plusUsedPlan: m.plusUsedPlan || {},
       samplePrompt: sp ? { version: sp.version || null, firstShownAt: ms(sp.firstShownAt), action: sp.action || null, actionAt: ms(sp.actionAt) } : null,
+      // M001: first grocery list time, the guided first list and the invite prompt
+      list: ms(m.list),
+      guide: m.onboarding?.guide ? msMap({ startedAt: m.onboarding.guide.startedAt, skippedAt: m.onboarding.guide.skippedAt, listAt: m.onboarding.guide.listAt }) : null,
+      invitePrompt: m.onboarding?.invitePrompt ? { firstShownAt: ms(m.onboarding.invitePrompt.firstShownAt), action: m.onboarding.invitePrompt.action || null } : null,
+      invited: ms(m.plusUsed?.familyInvite),
+      joined: ms(m.plusUsed?.familyJoined),
     };
   });
   const cfg = await db.doc('config/app').get();

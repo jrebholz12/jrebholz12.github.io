@@ -253,6 +253,14 @@ export async function hasMadeList(box) {
   }
 }
 
+export const GUIDE_VERSION = 'G1';
+/** The guided first list (M001): started, skipped, or reached the list. Each set once. */
+export function noteGuide(box, event) {
+  const at = { start: 'startedAt', skip: 'skippedAt', list: 'listAt' }[event];
+  if (!at) return Promise.resolve(false);
+  return markOnce(box, `onboarding.guide.${at}`, event === 'start' ? { 'onboarding.guide.version': GUIDE_VERSION } : {});
+}
+
 export const SAMPLE_PROMPT_VERSION = 'E1';
 export const INVITE_PROMPT_VERSION = 'I1';
 
