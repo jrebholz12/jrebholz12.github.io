@@ -916,6 +916,17 @@ function inboxGroup(items) {
     return row;
   }));
   li.append(head, list);
+  // Long sends: show the first few, with a link to open the rest.
+  const SHOW = 5;
+  if (items.length > SHOW + 1) {
+    const rows = [...list.children];
+    rows.slice(SHOW).forEach((r) => { r.hidden = true; });
+    const more = button(`Show all ${items.length}`, 'btn-link inbox-show-all', () => {
+      rows.forEach((r) => { r.hidden = false; });
+      more.remove();
+    });
+    li.append(more);
+  }
   return li;
 }
 

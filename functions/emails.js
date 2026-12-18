@@ -159,7 +159,11 @@ function recipesSent({ fromName, titles, note, hasAccount }) {
   const where = hasAccount
     ? 'They’re waiting in your Cookbook under “Sent to you.” Have a look, then save the ones you want to your own recipe box.'
     : 'To see them, create a free RebzList account with this email address. The recipes will be waiting for you in your new Cookbook.';
-  const list = `<span style="display:block;margin:0;padding:0 0 0 18px;">${names.map((n) => `&bull; <em>${escapeHtml(n)}</em>`).join('<br>')}</span>`;
+  // Long sends list the first few names, then how many more.
+  const SHOW = 8;
+  const shown = count > SHOW + 1 ? names.slice(0, SHOW) : names;
+  const more = count - shown.length;
+  const list = `<span style="display:block;margin:0;padding:0 0 0 18px;">${shown.map((n) => `&bull; <em>${escapeHtml(n)}</em>`).join('<br>')}${more ? `<br>…and ${more} more` : ''}</span>`;
   return {
     subject: `${from} sent you ${count} recipes`,
     html: layout({
@@ -176,7 +180,7 @@ function recipesSent({ fromName, titles, note, hasAccount }) {
     }),
     text: plain([
       `${from} sent you ${count} recipes:`,
-      names.map((n) => `- ${n}`).join('\n'),
+      shown.map((n) => `- ${n}`).join('\n') + (more ? `\n…and ${more} more` : ''),
       noteText ? `“${noteText}”` : null,
       where,
       hasAccount ? APP_URL : `${APP_URL}?signup`,

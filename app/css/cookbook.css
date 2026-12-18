@@ -360,3 +360,4 @@ main { padding-bottom: 96px; } /* room so the floating bar never covers the last
 .inbox-group-list .inbox-item { gap: 6px 14px; }
 .inbox-group-list .inbox-actions { gap: 4px 18px; }
 .inbox-save-link { font-weight: 700; }
+.inbox-show-all { margin: 6px 0 0 24px; }
