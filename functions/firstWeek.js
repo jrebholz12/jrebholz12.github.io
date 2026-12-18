@@ -62,6 +62,7 @@ async function firstNameOf(uid) {
 async function runDaily(send, now = Date.now()) {
   const cfg = (await db().doc('config/app').get()).data() || {};
   if (cfg.firstWeekEmails !== 'on') return { skipped: 'off' };
+  if (!emails.hasPostalAddress()) return { skipped: 'no postal address in the footer yet' }; // required by law
   const [optedIn, isTest] = await Promise.all([
     db().collection('consents').where('marketing.status', '==', 'opted_in').get(),
     consents.testBoxes(),

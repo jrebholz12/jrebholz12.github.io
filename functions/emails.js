@@ -218,10 +218,12 @@ function familyInvite({ fromName, hasAccount }) {
 // ---------- First-week emails (M001; opted-in people only). Copy: M001-decisions-and-email-copy.md ----------
 
 const greet = (firstName) => `Hi ${oneLine(firstName, 40) || 'there'},`;
-// Postal address required in marketing email (CAN-SPAM): RebzList LLC's registered agent address.
-const POSTAL = 'RebzList LLC, 6545 Market Ave North, Suite 100, Canton, OH 44721';
-const why = (unsubUrl) => `You’re getting this because you asked for RebzList tips. <a href="${escapeHtml(unsubUrl)}" style="color:${COLORS.soft};">Unsubscribe</a><br>${POSTAL}`;
-const whyText = (unsubUrl) => `You’re getting this because you asked for RebzList tips. Unsubscribe: ${unsubUrl}\n${POSTAL}`;
+// Postal address required in marketing email (CAN-SPAM). Not chosen yet: until it is, the daily
+// job sends nothing (see firstWeek.js) and test copies show a placeholder.
+const POSTAL = '';
+const postalLine = () => POSTAL ? `RebzList LLC, ${POSTAL}` : '[Postal address goes here]';
+const why = (unsubUrl) => `You’re getting this because you asked for RebzList tips. <a href="${escapeHtml(unsubUrl)}" style="color:${COLORS.soft};">Unsubscribe</a><br>${escapeHtml(postalLine())}`;
+const whyText = (unsubUrl) => `You’re getting this because you asked for RebzList tips. Unsubscribe: ${unsubUrl}\n${postalLine()}`;
 const SIGN_JUSTIN = '— Justin';
 
 function firstListEmail({ firstName, unsubUrl }) {
@@ -303,4 +305,4 @@ function trialEndingEmail({ firstName, endDate, unsubUrl }) {
   };
 }
 
-module.exports = { welcome, confirmEmail, passwordReset, recipeSent, recipesSent, familyInvite, firstListEmail, inviteEmail, trialEndingEmail, escapeHtml, oneLine };
+module.exports = { welcome, confirmEmail, passwordReset, recipeSent, recipesSent, familyInvite, firstListEmail, inviteEmail, trialEndingEmail, hasPostalAddress: () => !!POSTAL, escapeHtml, oneLine };
