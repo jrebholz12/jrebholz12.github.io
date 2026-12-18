@@ -17,7 +17,7 @@ function oneLine(value, max = 80) {
 }
 
 /** The shared look: a recipe card on a cream table, a big button, and the sign-off. */
-function layout({ preheader, heading, paragraphs, button, after = [], footnote }) {
+function layout({ preheader, heading, paragraphs, button, after = [], footnote, signoff = null }) {
   const p = (html) => `<p style="margin:0 0 16px;font-size:17px;line-height:1.6;color:${COLORS.ink};">${html}</p>`;
   const btn = button
     ? `<table role="presentation" cellspacing="0" cellpadding="0" style="margin:8px 0 24px;"><tr><td style="border-radius:999px;background:${COLORS.accent};">
@@ -36,7 +36,7 @@ function layout({ preheader, heading, paragraphs, button, after = [], footnote }
       ${paragraphs.map(p).join('\n')}
       ${btn}
       ${after.map(p).join('\n')}
-      <p style="margin:24px 0 0;font-size:17px;line-height:1.5;color:${COLORS.ink};">Happy cooking,<br><em>The RebzList Team</em></p>
+      <p style="margin:24px 0 0;font-size:17px;line-height:1.5;color:${COLORS.ink};">${signoff ?? 'Happy cooking,<br><em>The RebzList Team</em>'}</p>
     </td></tr>
     <tr><td style="padding:16px 8px;font-size:13px;line-height:1.5;color:${COLORS.soft};">
       ${footnote ? `${footnote}<br>` : ''}
@@ -48,8 +48,8 @@ function layout({ preheader, heading, paragraphs, button, after = [], footnote }
 }
 
 /** The plain-text twin of each email, for mail apps that don't show HTML. */
-function plain(lines) {
-  return `${lines.filter((l) => l !== null).join('\n\n')}\n\nHappy cooking,\nThe RebzList Team\nrebzlist.com\n`;
+function plain(lines, signoff = 'Happy cooking,\nThe RebzList Team') {
+  return `${lines.filter((l) => l !== null).join('\n\n')}\n\n${signoff}\nrebzlist.com\n`;
 }
 
 // ---------- The emails ----------
@@ -215,4 +215,90 @@ function familyInvite({ fromName, hasAccount }) {
   };
 }
 
-module.exports = { welcome, confirmEmail, passwordReset, recipeSent, recipesSent, familyInvite, escapeHtml, oneLine };
+// ---------- First-week emails (M001; opted-in people only). Copy: M001-decisions-and-email-copy.md ----------
+
+const greet = (firstName) => `Hi ${oneLine(firstName, 40) || 'there'},`;
+const why = (unsubUrl) => `You’re getting this because you asked for RebzList tips. <a href="${escapeHtml(unsubUrl)}" style="color:${COLORS.soft};">Unsubscribe</a>`;
+const whyText = (unsubUrl) => `You’re getting this because you asked for RebzList tips. Unsubscribe: ${unsubUrl}`;
+const SIGN_JUSTIN = '— Justin';
+
+function firstListEmail({ firstName, unsubUrl }) {
+  return {
+    subject: 'Your first grocery list takes about a minute',
+    html: layout({
+      preheader: 'Two recipes in, one list out.',
+      heading: 'Your first grocery list takes about a minute',
+      paragraphs: [
+        escapeHtml(greet(firstName)),
+        'Welcome to the family table. Here’s the fastest way to see what RebzList does:',
+        '1. Open your Cookbook and tap <strong>Try 3 sample recipes</strong> (or add one of your own).<br>2. Tap <strong>+ Menu</strong> on two of them.<br>3. Tap <strong>Make my grocery list</strong>.',
+        'Your list comes out sorted by store section, with shared ingredients added up. If two recipes both need onions, you get one line with the right total, so nothing gets written down once and bought short.',
+      ],
+      button: { label: 'Make my first list', url: APP_URL },
+      signoff: `${SIGN_JUSTIN}<br><span style="font-size:15px;color:${COLORS.soft};">(I built RebzList at our kitchen table because we kept coming home missing things.)</span>`,
+      footnote: why(unsubUrl),
+    }),
+    text: plain([
+      greet(firstName),
+      'Welcome to the family table. Here’s the fastest way to see what RebzList does:',
+      '1. Open your Cookbook and tap Try 3 sample recipes (or add one of your own).\n2. Tap + Menu on two of them.\n3. Tap Make my grocery list.',
+      'Your list comes out sorted by store section, with shared ingredients added up. If two recipes both need onions, you get one line with the right total, so nothing gets written down once and bought short.',
+      `Make my first list: ${APP_URL}`,
+    ], `${SIGN_JUSTIN}\n(I built RebzList at our kitchen table because we kept coming home missing things.)\n\n${whyText(unsubUrl)}`),
+  };
+}
+
+function inviteEmail({ firstName, unsubUrl }) {
+  return {
+    subject: 'Who do you shop with?',
+    html: layout({
+      preheader: 'Same list, both phones.',
+      heading: 'Who do you shop with?',
+      paragraphs: [
+        escapeHtml(greet(firstName)),
+        'You’ve made a list. Nice. Now put the person you shop with on it.',
+        'With a family box, everyone shares one recipe box, one menu and one grocery list, for up to 6 people. When one of you checks something off in the store, it’s checked off on the other phone too. No more texting separate lists.',
+        'To invite them, go to <strong>Account → Family box</strong> and enter their email. The family box is part of Plus, and it’s included in your free trial.',
+      ],
+      button: { label: 'Invite someone', url: APP_URL },
+      signoff: SIGN_JUSTIN,
+      footnote: why(unsubUrl),
+    }),
+    text: plain([
+      greet(firstName),
+      'You’ve made a list. Nice. Now put the person you shop with on it.',
+      'With a family box, everyone shares one recipe box, one menu and one grocery list, for up to 6 people. When one of you checks something off in the store, it’s checked off on the other phone too. No more texting separate lists.',
+      'To invite them, go to Account → Family box and enter their email. The family box is part of Plus, and it’s included in your free trial.',
+      `Invite someone: ${APP_URL}`,
+    ], `${SIGN_JUSTIN}\n\n${whyText(unsubUrl)}`),
+  };
+}
+
+function trialEndingEmail({ firstName, endDate, unsubUrl }) {
+  const date = oneLine(endDate, 40);
+  return {
+    subject: 'Your Plus trial ends in 3 days (nothing will be charged)',
+    html: layout({
+      preheader: 'Here’s exactly what happens next.',
+      heading: 'Your Plus trial ends in 3 days',
+      paragraphs: [
+        escapeHtml(greet(firstName)),
+        `Your 14-day Plus trial ends on ${escapeHtml(date)}. You don’t need to do anything:`,
+        '&bull; <strong>Nothing is charged.</strong> We never asked for a card.<br>&bull; <strong>Your account moves to Free automatically.</strong> Your recipes and photos stay.<br>&bull; <strong>Free includes</strong> up to 25 recipe cards, the menu, the grocery list with pantry check, star ratings, and sharing recipes.',
+        'If you’d like to keep Plus (unlimited cards, snap a recipe card, fill in a card from a link, the family box and all six themes), it’s <strong>$29 a year or $3.99 a month, plus applicable tax</strong>, one price for the whole family.',
+      ],
+      button: { label: 'See Plus plans', url: APP_URL },
+      signoff: `Thanks for trying it with us.<br>${SIGN_JUSTIN}`,
+      footnote: why(unsubUrl),
+    }),
+    text: plain([
+      greet(firstName),
+      `Your 14-day Plus trial ends on ${date}. You don’t need to do anything:`,
+      '- Nothing is charged. We never asked for a card.\n- Your account moves to Free automatically. Your recipes and photos stay.\n- Free includes up to 25 recipe cards, the menu, the grocery list with pantry check, star ratings, and sharing recipes.',
+      'If you’d like to keep Plus (unlimited cards, snap a recipe card, fill in a card from a link, the family box and all six themes), it’s $29 a year or $3.99 a month, plus applicable tax, one price for the whole family.',
+      `See Plus plans: ${APP_URL}`,
+    ], `Thanks for trying it with us.\n${SIGN_JUSTIN}\n\n${whyText(unsubUrl)}`),
+  };
+}
+
+module.exports = { welcome, confirmEmail, passwordReset, recipeSent, recipesSent, familyInvite, firstListEmail, inviteEmail, trialEndingEmail, escapeHtml, oneLine };

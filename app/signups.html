@@ -8,7 +8,7 @@
   <link rel="icon" type="image/png" sizes="32x32" href="../favicon-32.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Lora:wght@400;600&family=Special+Elite&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../css/base.css?v=202612172208">
+  <link rel="stylesheet" href="../css/base.css?v=202612172217">
   <style>
     main { max-width: 760px; margin: 0 auto; padding: 24px 16px 64px; }
     h1 { font-family: var(--font-display); font-size: 34px; margin: 12px 0 4px; }
@@ -79,7 +79,7 @@
     </section>
   </main>
   <script type="module">
-    import { onUser, callServer } from './js/auth.js?v=202612172208';
+    import { onUser, callServer } from './js/auth.js?v=202612172217';
     const note = document.querySelector('[data-note]');
     const out = document.querySelector('[data-out]');
     const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -204,6 +204,10 @@
           <p class="key">Genuine accounts only. Accounts that never chose are not opted in.</p>
           <button class="btn btn-outline" type="button" data-email-list>Download email list (opted in only)</button>
           <p class="key" data-email-list-note></p>
+          <h3>First-week emails</h3>
+          <p class="key">Three emails to opted-in people only: first list (day 1), invite someone (day 3) and trial ending (3 days before). They send once a day only while Firestore <code>config/app.firstWeekEmails</code> is <code>on</code>.</p>
+          <button class="btn btn-outline" type="button" data-firstweek-test>Send me test copies</button>
+          <p class="key" data-firstweek-note></p>
           <details class="review">
             <summary>Check before sending</summary>
             <p class="key">Paste the addresses you’re about to email. Only send to the ones marked OK. Check again each time you send.</p>
@@ -264,6 +268,20 @@
           btn.textContent = 'Try again';
         }
       };
+      out.querySelector('[data-firstweek-test]')?.addEventListener('click', async (e) => {
+        const btn = e.currentTarget;
+        const note = out.querySelector('[data-firstweek-note]');
+        btn.disabled = true;
+        note.textContent = 'Sending…';
+        try {
+          const { sentTo, count } = await callServer('sendFirstWeekTests');
+          note.textContent = `Sent ${count} test emails, marked [Test], to ${sentTo}. Nothing was sent to anyone else.`;
+        } catch (error) {
+          note.textContent = error?.message?.includes('enough') ? 'That’s enough test sends for today.' : 'The test emails couldn’t be sent just now. Try again.';
+        } finally {
+          btn.disabled = false;
+        }
+      });
       out.querySelector('[data-email-list]')?.addEventListener('click', async (e) => {
         const btn = e.currentTarget;
         const note = out.querySelector('[data-email-list-note]');

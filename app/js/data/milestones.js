@@ -242,6 +242,17 @@ export function noteSharedAction(box) {
   return notePlusUse(box, 'familyShared');
 }
 
+/** Has this household made a grocery list (now or before tracking began)? */
+export async function hasMadeList(box) {
+  try {
+    const snap = await getDoc(doc(db, 'users', box, 'settings', 'milestones'));
+    const m = snap.exists() ? snap.data() : {};
+    return !!(m.list || m.before?.list);
+  } catch {
+    return false;
+  }
+}
+
 export const SAMPLE_PROMPT_VERSION = 'E1';
 export const INVITE_PROMPT_VERSION = 'I1';
 

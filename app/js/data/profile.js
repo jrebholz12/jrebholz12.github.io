@@ -34,7 +34,7 @@ export async function getNotices(uid) {
   }
 }
 
-const NOTICES = new Set(['trialEnded', 'samplePrompt']);
+const NOTICES = new Set(['trialEnded', 'samplePrompt', 'emailPrompt']);
 
 /** "Not now" on the invite prompt: hidden for 7 days the first time, for good the second. */
 export function snoozeInvitePrompt(uid, previous) {

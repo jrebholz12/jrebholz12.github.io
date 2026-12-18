@@ -90,7 +90,7 @@ const TEMPLATE = `
         <legend class="label">Email preferences</legend>
         <div class="check-row">
           <input type="checkbox" id="email-optin" data-email-optin>
-          <label for="email-optin">Tips, product updates and occasional offers</label>
+          <label for="email-optin">Yes, email me tips for my first week, a heads-up before my trial ends, and occasional updates and offers. Unsubscribe anytime.</label>
         </div>
         <p class="muted small">Account, security and billing emails are always sent.</p>
         <p class="message" data-email-message role="status"></p>

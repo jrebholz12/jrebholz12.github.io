@@ -14,7 +14,8 @@ import { samplePhotoFor } from '../data/samples.js';
 import { openQuickLook, quickLookRecipe, refreshQuickLook } from '../ui/quickLook.js';
 import { getMade } from '../data/made.js';
 import { getRatings, ratingFor, starLabel } from '../data/ratings.js';
-import { notePurchase, noteSamplePrompt } from '../data/milestones.js';
+import { notePurchase, noteSamplePrompt, hasMadeList } from '../data/milestones.js';
+import { myConsents, setEmailPreference } from '../data/consents.js';
 import { getNotices, dismissNotice } from '../data/profile.js';
 
 initHeader();
@@ -1240,7 +1241,44 @@ async function showLifecycleCards(user) {
   const showPrompt = hasSample && !hasOwn && !notices.samplePrompt && !samplesJustAdded;
   prompt.hidden = !showPrompt;
   if (showPrompt) noteSamplePrompt(uid, 'shown');
+  // After the household's first list: a one-time, optional email opt-in (M001), when no other card is showing.
+  const emailCard = $('[data-email-card]');
+  emailCard.hidden = true;
+  if (!trialCard.hidden || showPrompt || notices.emailPrompt) return;
+  if (!(await hasMadeList(uid))) return;
+  const consents = await myConsents();
+  if (!consents || consents.marketing?.status === 'opted_in') return;
+  emailBasedOn = consents.marketing?.at ?? null;
+  emailCard.hidden = false;
 }
+
+let emailBasedOn = null;
+$('[data-email-card-yes]').addEventListener('click', async (event) => {
+  const button = event.currentTarget;
+  const note = $('[data-email-card-message]');
+  button.disabled = true;
+  try {
+    await setEmailPreference(true, emailBasedOn, 'card');
+    $('[data-email-card-actions]').hidden = true;
+    $('[data-email-card-text]').hidden = true;
+    note.className = 'message success';
+    note.textContent = 'Done. You can turn emails off anytime in Account, or from any email.';
+    const user = currentUserFromInbox;
+    if (user) dismissNotice(user.uid, 'emailPrompt').catch(() => {});
+  } catch (error) {
+    console.error(error);
+    button.disabled = false;
+    note.className = 'message error';
+    note.textContent = error?.code === 'functions/aborted'
+      ? 'Your email setting changed on another device. Check Account to see it.'
+      : 'That didn’t save just now. Try again.';
+  }
+});
+$('[data-email-card-no]').addEventListener('click', () => {
+  $('[data-email-card]').hidden = true;
+  const user = currentUserFromInbox;
+  if (user) dismissNotice(user.uid, 'emailPrompt').catch((error) => console.warn('Not saved', error));
+});
 
 $('[data-trial-ended-plans]').addEventListener('click', () => openUpgrade('plan'));
 $('[data-trial-ended-free]').addEventListener('click', () => {

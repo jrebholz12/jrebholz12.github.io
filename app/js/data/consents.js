@@ -71,8 +71,8 @@ export function acceptTerms(marketing) {
  * The Account screen's switch. `basedOn` is the time of the setting the screen was showing, so a
  * change made elsewhere in the meantime isn't silently overwritten (the server answers 'aborted').
  */
-export function setEmailPreference(optIn, basedOn) {
-  return callServer('setEmailPreference', { optIn: !!optIn, basedOn: basedOn ?? null });
+export function setEmailPreference(optIn, basedOn, source = 'account') {
+  return callServer('setEmailPreference', { optIn: !!optIn, basedOn: basedOn ?? null, source });
 }
 
 /** Accounts created on or after this moment must accept the Terms before using the app (config/app). */
@@ -88,4 +88,5 @@ export async function consentRequiredFrom() {
 
 export const TERMS_LINK = '../terms.html';
 export const PRIVACY_LINK = '../privacy.html';
-export const MARKETING_TEXT = 'Email me helpful tips, product updates and occasional offers from RebzList. I can unsubscribe at any time. (Optional)';
+// Must match MARKETING_TEXT['mkt-v2'] in functions/consents.js (the server records which wording was shown).
+export const MARKETING_TEXT = 'Yes, email me tips for my first week, a heads-up before my trial ends, and occasional updates and offers. Unsubscribe anytime. (Optional)';

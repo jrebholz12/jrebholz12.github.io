@@ -23,9 +23,10 @@ const crypto = require('crypto');
 
 const TERMS_VERSION = '2026-12-14';
 const PRIVACY_VERSION = '2026-12-17'; // must match privacy.html "Last updated"
-const MARKETING_WORDING = 'mkt-v1';
+const MARKETING_WORDING = 'mkt-v2'; // the wording shown where people say yes (must match app/js/data/consents.js)
 const MARKETING_TEXT = {
   'mkt-v1': 'Email me helpful tips, product updates and occasional offers from RebzList. I can unsubscribe at any time. (Optional)',
+  'mkt-v2': 'Yes, email me tips for my first week, a heads-up before my trial ends, and occasional updates and offers. Unsubscribe anytime. (Optional)',
 };
 const TOKEN = /^[A-Za-z0-9_-]{43}$/; // 32 random bytes, base64url
 const ONE_CLICK_URL = 'https://us-central1-rebzlist.cloudfunctions.net/unsubscribeOneClick';
@@ -133,6 +134,7 @@ exports.setEmailPreference = onCall(async (request) => {
   if (typeof request.data?.optIn !== 'boolean') throw new HttpsError('invalid-argument', 'Choose on or off.');
   const status = request.data.optIn ? 'opted_in' : 'opted_out';
   const basedOn = typeof request.data.basedOn === 'number' ? request.data.basedOn : null;
+  const source = request.data?.source === 'card' ? 'card' : 'account'; // Account switch, or the one-time card (M001)
   const outcome = await db().runTransaction(async (tx) => {
     const snap = await tx.get(ref(uid));
     const current = snap.exists ? snap.data() : {};
@@ -141,10 +143,10 @@ exports.setEmailPreference = onCall(async (request) => {
     if (current.marketing?.status === status) return 'same';
     const token = ensureToken(tx, uid, current);
     tx.set(ref(uid), {
-      marketing: { status, at: now(), source: 'account', wording: MARKETING_WORDING },
+      marketing: { status, at: now(), source, wording: MARKETING_WORDING },
       ...(current.unsubToken ? {} : { unsubToken: token }),
     }, { merge: true });
-    tx.set(history(uid).doc(), { type: 'marketing', value: status, wording: MARKETING_WORDING, source: 'account', at: now() });
+    tx.set(history(uid).doc(), { type: 'marketing', value: status, wording: MARKETING_WORDING, source, at: now() });
     return 'saved';
   });
   const view = publicView((await ref(uid).get()).data());
@@ -313,6 +315,6 @@ exports.checkEligibility = onCall(async (request) => {
 module.exports = {
   ...exports,
   TERMS_VERSION, PRIVACY_VERSION, MARKETING_WORDING, MARKETING_TEXT,
-  marketingAllowed, marketingHeaders, unsubscribePageLink, requireTerms,
+  marketingAllowed, marketingHeaders, unsubscribePageLink, requireTerms, testBoxes,
   _test: { unsubscribeToken, publicView, TOKEN },
 };

@@ -6,6 +6,7 @@
 const functionsV1 = require('firebase-functions/v1');
 const { onCall, HttpsError } = require('firebase-functions/https');
 const { onDocumentCreated } = require('firebase-functions/firestore');
+const { onSchedule } = require('firebase-functions/scheduler');
 const { defineSecret } = require('firebase-functions/params');
 const logger = require('firebase-functions/logger');
 const admin = require('firebase-admin');
@@ -25,7 +26,7 @@ async function send(to, message) {
   const response = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: { Authorization: `Bearer ${RESEND_API_KEY.value()}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ from: FROM, to: [to], subject: message.subject, html: message.html, text: message.text }),
+    body: JSON.stringify({ from: FROM, to: [to], subject: message.subject, html: message.html, text: message.text, ...(message.headers ? { headers: message.headers } : {}) }),
   });
   if (!response.ok) {
     throw new Error(`Resend refused the email (${response.status}): ${await response.text()}`);
@@ -167,6 +168,26 @@ exports.familyInviteEmail = onDocumentCreated({ document: 'familyInvites/{id}', 
   } catch (error) {
     logger.error('Family invite email not sent', { id: event.params.id, error: String(error) });
   }
+});
+
+// ---------- First-week emails (M001): opted-in people only; off until config/app.firstWeekEmails = "on" ----------
+
+const firstWeek = require('./firstWeek');
+exports.firstWeekEmails = onSchedule({ schedule: 'every day 10:00', timeZone: 'America/New_York', secrets: [RESEND_API_KEY] }, async () => {
+  const summary = await firstWeek.runDaily(send);
+  logger.info('First-week emails', summary);
+});
+
+/** Admin only: sends the three first-week emails, marked [Test], to the admin's own address. */
+exports.sendFirstWeekTests = onCall({ secrets: [RESEND_API_KEY] }, async (request) => {
+  if (!request.auth) throw new HttpsError('unauthenticated', 'Sign in first.');
+  if (!(await admin.firestore().collection('admins').doc(request.auth.uid).get()).exists) {
+    throw new HttpsError('permission-denied', 'Not an admin account.');
+  }
+  if (!(await allowed(`firstweek_test_${request.auth.uid}`, { perDay: 5 }))) {
+    throw new HttpsError('resource-exhausted', 'That’s enough test sends for today.');
+  }
+  return firstWeek.sendTests(send, request.auth.uid);
 });
 
 // ---------- RebzList Plus (plans and Stripe) ----------
