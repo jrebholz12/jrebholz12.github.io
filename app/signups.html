@@ -8,7 +8,7 @@
   <link rel="icon" type="image/png" sizes="32x32" href="../favicon-32.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Lora:wght@400;600&family=Special+Elite&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../css/base.css?v=202612172153">
+  <link rel="stylesheet" href="../css/base.css?v=202612172203">
   <style>
     main { max-width: 760px; margin: 0 auto; padding: 24px 16px 64px; }
     h1 { font-family: var(--font-display); font-size: 34px; margin: 12px 0 4px; }
@@ -79,11 +79,11 @@
     </section>
   </main>
   <script type="module">
-    import { onUser, callServer } from './js/auth.js?v=202612172153';
+    import { onUser, callServer } from './js/auth.js?v=202612172203';
     const note = document.querySelector('[data-note]');
     const out = document.querySelector('[data-out]');
     const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-    const SOURCES = { instagram: 'Instagram', facebook: 'Facebook', pinterest: 'Pinterest', tiktok: 'TikTok', direct: 'Direct', 'not tracked': 'Before tracking' };
+    const SOURCES = { instagram: 'Instagram', facebook: 'Facebook', pinterest: 'Pinterest', tiktok: 'TikTok', meta_adc: 'Meta ad: One kitchen', meta_founder: 'Meta ad: Founder video', direct: 'Direct', 'not tracked': 'Before tracking' };
     const TYPES = { genuine: 'Genuine', friends: 'Friends & family', founder: 'Founder', test: 'Test', other: 'Other' };
     const STATUS = { founding: 'Founding (free)', paying: 'Paying', trial: 'Trial', free: 'Free' };
     const money = (cents, cur) => new Intl.NumberFormat('en-US', { style: 'currency', currency: cur || 'USD' }).format(cents / 100);
