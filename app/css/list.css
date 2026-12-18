@@ -225,3 +225,15 @@
 .guide-step { margin: 0; font-family: var(--font-label, var(--font-display)); font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: var(--pen); }
 .guide-text { margin: 0; flex: 1 1 16em; font-size: 16px; line-height: 1.45; }
 .guide-skip { margin-left: auto; }
+
+/* Ordering pickup or delivery: per-item store search links (only when turned on) */
+.list-foot .store-open { font-size: 15px; }
+.store-link, .store-link:visited { display: inline-block; margin-top: 2px; font-size: 14px; color: var(--pen); text-decoration: underline; text-underline-offset: 2px; }
+.item.got .store-link { display: none; }
+.store-dialog { width: min(440px, calc(100vw - 24px)); }
+.store-dialog p { margin: 0 0 12px; line-height: 1.45; }
+.store-choices { border: 0; padding: 0; margin: 0 0 12px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 12px; }
+.store-choices legend { margin-bottom: 6px; }
+.store-choice { display: flex; align-items: center; gap: 8px; min-height: 40px; font-size: 16px; }
+.store-fine { font-size: 14px; font-style: italic; color: var(--ink-soft); }
+@media print { .store-link { display: none !important; } }

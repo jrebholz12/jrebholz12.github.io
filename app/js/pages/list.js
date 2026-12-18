@@ -16,7 +16,8 @@ import { openQuickLook } from '../ui/quickLook.js';
 import { noteMade } from '../data/made.js';
 import { reachMilestone, noteListGenerated, listIsPersonal, markOnce, noteSharedAction, noteInvitePrompt, noteGuide } from '../data/milestones.js';
 import { planFor } from '../data/plan.js';
-import { getNotices, snoozeInvitePrompt } from '../data/profile.js';
+import { getNotices, snoozeInvitePrompt, getShopStore, setShopStore } from '../data/profile.js';
+import { STORES, storeById, storeSearchUrl } from '../lib/stores.js';
 import { requirePlus } from '../ui/upgrade.js';
 import { openFamilyDialog } from '../ui/familyDialog.js';
 import { showTip, tipSeen, markTipSeen, markVisitMessage, visitHasMessage } from '../ui/spotlight.js';
@@ -144,6 +145,7 @@ onUser(async (user) => {
   watchForChanges();
   if (rebuiltNote) toast(`${rebuiltNote}.`);
   finishGuide();
+  loadShopStore();
   await setUpInvitePrompt(user);
   listTips(user).catch((error) => console.warn('Tip skipped', error));
 });
@@ -492,6 +494,7 @@ function itemElement(item) {
   main.append(itemText(item));
   const from = fromLine(item);
   if (from) main.append(from);
+  if (shopStore && item.state !== 'got') main.append(storeLink(item));
   label.append(box, main);
   // Computers get a "Have it" button on each item (phones swipe left instead).
   const have = document.createElement('button');
@@ -507,6 +510,58 @@ function itemElement(item) {
   });
   row.append(label, have, moreButton(item));
   return swipeable(row, item, 'have');
+}
+
+// ---------- Ordering pickup or delivery: per-item search links for the chosen store (off by default) ----------
+
+let shopStore = null;
+
+function storeLink(item) {
+  const a = document.createElement('a');
+  a.className = 'store-link no-print';
+  a.href = storeSearchUrl(shopStore, item.displayName);
+  a.target = '_blank';
+  a.rel = 'noopener noreferrer';
+  a.textContent = `Find at ${shopStore.name} ↗`;
+  a.setAttribute('aria-label', `Find ${item.displayName} at ${shopStore.name} (opens the store’s site)`);
+  return a;
+}
+
+async function loadShopStore() {
+  if (!currentUserForTips) return;
+  shopStore = storeById(await getShopStore(currentUserForTips.uid).catch(() => null));
+  $('[data-store-open]').textContent = shopStore ? `Store links: ${shopStore.name}` : 'Ordering pickup or delivery?';
+  if (shopStore && list) render();
+}
+
+const storeDialog = $('[data-store]');
+$('[data-store-open]').addEventListener('click', () => {
+  const box = $('[data-store-choices]');
+  box.querySelectorAll('label').forEach((l) => l.remove());
+  for (const s of STORES) {
+    const label = document.createElement('label');
+    label.className = 'store-choice';
+    const input = Object.assign(document.createElement('input'), { type: 'radio', name: 'store', value: s.id, checked: shopStore?.id === s.id });
+    label.append(input, ` ${s.name}`);
+    box.append(label);
+  }
+  $('[data-store-off]').hidden = !shopStore;
+  storeDialog.showModal();
+});
+$('[data-store-cancel]').addEventListener('click', () => storeDialog.close());
+$('[data-store-save]').addEventListener('click', async () => {
+  const picked = storeDialog.querySelector('input[name=store]:checked');
+  if (!picked) return toast('Choose your store first.');
+  await chooseStore(picked.value);
+});
+$('[data-store-off]').addEventListener('click', () => chooseStore(null));
+async function chooseStore(id) {
+  storeDialog.close();
+  shopStore = storeById(id);
+  $('[data-store-open]').textContent = shopStore ? `Store links: ${shopStore.name}` : 'Ordering pickup or delivery?';
+  render();
+  toast(shopStore ? `Each item now has a link to find it at ${shopStore.name}.` : 'Store links are off.');
+  try { await setShopStore(currentUserForTips.uid, id); } catch (error) { console.error('Store not saved', error); }
 }
 
 /** The ••• button: have it, change it, store section, always on hand, take it off. */

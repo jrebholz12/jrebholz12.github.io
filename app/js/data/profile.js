@@ -4,6 +4,15 @@ import { db } from '../firebase.js';
 import { doc, getDoc, setDoc } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
 
 /** Returns { familyName } for the account. Reads the old site's `lastName` field too. */
+/** The store picked for "Ordering pickup or delivery?" search links (per person; null = off). */
+export async function getShopStore(uid) {
+  const snap = await getDoc(doc(db, 'users', uid));
+  return snap.exists() ? snap.data().shopStore ?? null : null;
+}
+export function setShopStore(uid, id) {
+  return setDoc(doc(db, 'users', uid), { shopStore: id || null }, { merge: true });
+}
+
 export async function getProfile(uid) {
   const snap = await getDoc(doc(db, 'users', uid));
   const data = snap.exists() ? snap.data() : {};
