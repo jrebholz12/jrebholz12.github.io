@@ -110,6 +110,7 @@ async function gather() {
       list: ms(m.list),
       guide: m.onboarding?.guide ? msMap({ startedAt: m.onboarding.guide.startedAt, skippedAt: m.onboarding.guide.skippedAt, listAt: m.onboarding.guide.listAt }) : null,
       invitePrompt: m.onboarding?.invitePrompt ? { firstShownAt: ms(m.onboarding.invitePrompt.firstShownAt), action: m.onboarding.invitePrompt.action || null } : null,
+      tips: Object.fromEntries(Object.entries(m.onboarding?.tips || {}).map(([k, t]) => [k, { shownAt: ms(t?.shownAt), action: t?.action || null }])),
       invited: ms(m.plusUsed?.familyInvite),
       joined: ms(m.plusUsed?.familyJoined),
     };

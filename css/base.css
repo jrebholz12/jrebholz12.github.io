@@ -359,3 +359,12 @@ dialog::backdrop { background: var(--backdrop); }
 .email-prefs { border: 0; padding: 0; margin: 8px 0 0; display: grid; gap: 4px; }
 .email-prefs legend { padding: 0; margin-bottom: 4px; }
 .email-prefs .small { font-size: 13px; margin: 0; }
+
+/* Spotlight tips (M001): dim the page a little, keep one control bright, a one-sentence bubble */
+.spotlight { position: fixed; inset: 0; z-index: 60; pointer-events: none; }
+.spotlight-hole { position: fixed; border-radius: 12px; box-shadow: 0 0 0 9999px rgba(30, 20, 10, .38); outline: 3px solid var(--accent); pointer-events: none; transition: all .15s ease; }
+.spotlight-bubble { position: fixed; max-width: min(320px, calc(100vw - 24px)); background: var(--card, var(--paper)); color: var(--ink); border-radius: 14px; padding: 14px 16px 8px; box-shadow: var(--shadow); pointer-events: auto; }
+.spotlight-bubble p { margin: 0 0 4px; font-size: 16px; line-height: 1.45; }
+.spotlight-bubble .spotlight-note { font-size: 14px; font-style: italic; color: var(--ink-soft); }
+.spotlight-ok { display: block; margin-left: auto; min-height: 40px; }
+@media (prefers-reduced-motion: reduce) { .spotlight-hole { transition: none; } }

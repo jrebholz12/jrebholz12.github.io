@@ -16,6 +16,7 @@ import { getMade } from '../data/made.js';
 import { getRatings, ratingFor, starLabel } from '../data/ratings.js';
 import { notePurchase, noteSamplePrompt, hasMadeList, noteGuide } from '../data/milestones.js';
 import { myConsents, setEmailPreference } from '../data/consents.js';
+import { markVisitMessage } from '../ui/spotlight.js';
 import { getNotices, dismissNotice } from '../data/profile.js';
 
 initHeader();
@@ -536,6 +537,7 @@ function renderGuide() {
   const box = $('[data-guide]');
   const on = guideOn() && !!uid;
   box.hidden = !on;
+  if (on) markVisitMessage();
   document.body.classList.toggle('guide-menu', false);
   document.body.classList.toggle('guide-list', false);
   if (!on) return;
@@ -1235,6 +1237,7 @@ async function showPlanBanner(user) {
     $('[data-plan-banner-sub]').textContent = sub;
     $('[data-plan-banner-go]').hidden = !go;
     banner.hidden = false;
+    markVisitMessage();
   };
   if (params.has('upgraded')) {
     history.replaceState(null, '', location.pathname);
@@ -1284,6 +1287,7 @@ async function showLifecycleCards(user) {
   const showPrompt = hasSample && !hasOwn && !notices.samplePrompt && !samplesJustAdded;
   prompt.hidden = !showPrompt;
   if (showPrompt) noteSamplePrompt(uid, 'shown');
+  if (!trialCard.hidden || showPrompt) markVisitMessage(); // one message per visit (M001)
   // After the household's first list: a one-time, optional email opt-in (M001), when no other card is showing.
   const emailCard = $('[data-email-card]');
   emailCard.hidden = true;
@@ -1293,6 +1297,7 @@ async function showLifecycleCards(user) {
   if (!consents || consents.marketing?.status === 'opted_in') return;
   emailBasedOn = consents.marketing?.at ?? null;
   emailCard.hidden = false;
+  markVisitMessage();
 }
 
 let emailBasedOn = null;

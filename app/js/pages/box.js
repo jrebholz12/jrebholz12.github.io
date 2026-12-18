@@ -9,6 +9,8 @@ import { UNIT_SUGGESTIONS } from '../lib/units.js';
 import { shrinkPhoto, uploadPhoto, deletePhoto as deleteStoredPhoto, findImageFile, PhotoError } from '../data/photos.js';
 import { sharedPhotoPaths, sendRecipes, looksLikeEmail, normalEmail, MAX_BATCH } from '../data/sharing.js';
 import { getProfile } from '../data/profile.js';
+import { showTip, visitHasMessage } from '../ui/spotlight.js';
+import { planFor } from '../data/plan.js';
 import { boxFor } from '../data/family.js';
 import { canAddRecipe, FREE_RECIPE_LIMIT as FREE_LIMIT_FOR_MEASURE } from '../data/plan.js';
 import { requirePlus, openUpgrade } from '../ui/upgrade.js';
@@ -69,6 +71,7 @@ onUser(async (user) => {
   // box: show the card. Otherwise phones start on the list.
   if (current.id || startNew || !recipes.length) showCard({ push: false });
   else showList({ push: false });
+  if (startNew) setTimeout(snapTip, 300); // "Add a favorite recipe" and other links to a new card
 });
 
 // ---------- Phones: the list and the card are two screens ----------
@@ -136,6 +139,7 @@ async function openBox(user) {
   const box = await boxFor(user);
   uid = box.boxUid; // in a family box, the shared box
   inFamily = (box.household?.members?.length || 0) > 1;
+  boxOwner = box.role === 'owner';
   keepPhotos = await sharedPhotoPaths(uid);
   await refreshList();
   tidyDeleted();
@@ -271,7 +275,24 @@ $('[data-card-delete]').addEventListener('click', () => {
   actionsDialog.close();
   if (actionRecipe) deleteCard(actionRecipe);
 });
-$('[data-new]').addEventListener('click', () => switchTo(blankRecipe()));
+$('[data-new]').addEventListener('click', async () => {
+  await switchTo(blankRecipe());
+  snapTip();
+});
+
+// ---------- Spotlight tip (M001): "Snap a card", the first time someone opens a new, empty card ----------
+let boxOwner = false;
+async function snapTip() {
+  const user = currentUser();
+  if (!user || !boxOwner || current.id || visitHasMessage() || selecting) return; // owners only; a new card only
+  if (JSON.stringify(cleanRecipe(current)) !== savedSnapshot) return; // never over unsaved changes
+  const target = $('[data-snap-add]');
+  if (!target || target.offsetParent === null) return;
+  const plan = await planFor(user).catch(() => null);
+  const note = !plan?.live ? '' : plan.kind === 'trial' ? 'Included in your Plus trial.' : plan.kind === 'free' ? 'Plus' : '';
+  await showTip({ id: 'snap', uid: user.uid, box: uid, target,
+    text: 'Have a handwritten recipe? Snap a photo and we’ll type it up.', note });
+}
 
 // ---------- Loading a card into the editor ----------
 

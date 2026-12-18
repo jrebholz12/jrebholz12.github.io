@@ -290,9 +290,20 @@ function buildReport(data, { now = Date.now(), period = '7d' } = {}) {
       // M001: new households making a grocery list within 24 hours of signing up (only those signed up 24h+ ago)
       firstListIn24h: (() => {
         const old = cohort.filter((h) => now - h.created >= 864e5);
-        const n = old.filter((h) => typeof h.life?.list === 'number' && h.life.list - h.created <= 864e5).length;
-        return { n, of: old.length, pct: old.length ? Math.round((n / old.length) * 100) : 0 };
+        const quick = (h) => typeof h.life?.list === 'number' && h.life.list - h.created <= 864e5;
+        const part = (list) => ({ n: list.filter(quick).length, of: list.length });
+        const n = old.filter(quick).length;
+        return {
+          n, of: old.length, pct: old.length ? Math.round((n / old.length) * 100) : 0,
+          guided: part(old.filter((h) => h.life?.guide?.startedAt != null)),
+          notGuided: part(old.filter((h) => h.life?.guide?.startedAt == null)),
+        };
       })(),
+      tips: Object.fromEntries(['checkoff', 'pantry', 'snap'].map((id) => [id, {
+        shown: count(eligibleHH, (h) => h.life?.tips?.[id]?.shownAt != null),
+        tapped: count(eligibleHH, (h) => h.life?.tips?.[id]?.action === 'tap'),
+        closed: count(eligibleHH, (h) => h.life?.tips?.[id]?.action === 'close'),
+      }])),
       guide: {
         started: count(eligibleHH, (h) => h.life?.guide?.startedAt != null),
         skipped: count(eligibleHH, (h) => h.life?.guide?.skippedAt != null),
@@ -303,6 +314,7 @@ function buildReport(data, { now = Date.now(), period = '7d' } = {}) {
         tapped: count(eligibleHH, (h) => h.life?.invitePrompt?.action === 'tap'),
         dismissed: count(eligibleHH, (h) => h.life?.invitePrompt?.action === 'dismiss'),
         thenInvited: count(eligibleHH, (h) => h.life?.invitePrompt?.firstShownAt != null && h.life?.invited > h.life.invitePrompt.firstShownAt),
+        thenJoined: count(eligibleHH, (h) => h.life?.invitePrompt?.firstShownAt != null && h.life?.joined > h.life.invitePrompt.firstShownAt),
       },
       samplePrompt: {
         exposed: exposed.length,

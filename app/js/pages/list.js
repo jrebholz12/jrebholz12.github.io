@@ -19,6 +19,7 @@ import { planFor } from '../data/plan.js';
 import { getNotices, snoozeInvitePrompt } from '../data/profile.js';
 import { requirePlus } from '../ui/upgrade.js';
 import { openFamilyDialog } from '../ui/familyDialog.js';
+import { showTip, tipSeen, markTipSeen, markVisitMessage, visitHasMessage } from '../ui/spotlight.js';
 
 initHeader();
 
@@ -66,7 +67,9 @@ document.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('cli
 
 // ---------- Loading and building ----------
 
+let currentUserForTips = null;
 onUser(async (user) => {
+  currentUserForTips = user;
   uid = user?.uid ?? null;
   $('[data-loading]').hidden = true;
   $('[data-signed-out]').hidden = !!user;
@@ -141,8 +144,28 @@ onUser(async (user) => {
   watchForChanges();
   if (rebuiltNote) toast(`${rebuiltNote}.`);
   finishGuide();
-  setUpInvitePrompt(user);
+  await setUpInvitePrompt(user);
+  listTips(user).catch((error) => console.warn('Tip skipped', error));
 });
+
+// ---------- Spotlight tips on the list (M001): one per visit, only before anything is checked off ----------
+async function listTips(user) {
+  if (visitHasMessage() || !$('[data-invite-prompt]').hidden || !$('[data-all-done]').hidden) return;
+  const items = (list?.items || []).filter((i) => i.state !== 'removed');
+  if (!items.length || items.some((i) => i.state === 'got') || checkedHere) return;
+  if (!(await tipSeen(user.uid, 'checkoff'))) {
+    // First time on a list (people who came through the guide got this in its last note).
+    const first = document.querySelector('.sections .item:not(.got) .item-check');
+    await showTip({ id: 'checkoff', uid: user.uid, box: uid, target: first,
+      text: 'Tap an item to check it off. Anyone you share this list with sees it too.' });
+    return;
+  }
+  // A later visit, about to shop: the pantry check (while it hasn't been started).
+  const start = $('[data-pantry-start]');
+  if ($('[data-pantry-strip]').hidden || start.textContent !== 'Start') return;
+  await showTip({ id: 'pantry', uid: user.uid, box: uid, target: start,
+    text: 'Before you shop, tap Start and choose “Have it” for anything already in your cupboard.' });
+}
 
 // Guided first list (M001): the last step lands here.
 function finishGuide() {
@@ -151,7 +174,10 @@ function finishGuide() {
   if (!on || !list?.items?.length) return;
   $('[data-guide-done]').hidden = false;
   invite.guide = true; // the invite card waits for the next visit
+  markVisitMessage();
   noteGuide(uid, 'list').catch(() => {});
+  // Its note includes the check-off tip, so that one counts as seen.
+  if (currentUserForTips) markTipSeen(currentUserForTips.uid, 'checkoff').catch(() => {});
 }
 $('[data-guide-done-close]').addEventListener('click', () => { $('[data-guide-done]').hidden = true; });
 
@@ -948,6 +974,7 @@ async function setUpInvitePrompt(user) {
       el.className = label === 'PLUS' ? 'plus-tag' : 'invite-plan';
     });
     invite = { show: true, notices, user };
+    markVisitMessage();
     showInvitePrompt();
     noteInvitePrompt(uid, 'shown').catch(() => {});
   } catch (error) {

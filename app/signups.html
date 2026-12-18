@@ -8,7 +8,7 @@
   <link rel="icon" type="image/png" sizes="32x32" href="../favicon-32.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Lora:wght@400;600&family=Special+Elite&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../css/base.css?v=202612181133">
+  <link rel="stylesheet" href="../css/base.css?v=202612181156">
   <style>
     main { max-width: 760px; margin: 0 auto; padding: 24px 16px 64px; }
     h1 { font-family: var(--font-display); font-size: 34px; margin: 12px 0 4px; }
@@ -80,7 +80,7 @@
     </section>
   </main>
   <script type="module">
-    import { onUser, callServer } from './js/auth.js?v=202612181133';
+    import { onUser, callServer } from './js/auth.js?v=202612181156';
     const note = document.querySelector('[data-note]');
     const out = document.querySelector('[data-out]');
     const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -134,10 +134,11 @@
         </div>
         ${l.firstListIn24h ? `<h3 class="subhead">First week (M001)</h3>
         <div class="tiles">
-          ${tile(`${l.firstListIn24h.n} of ${l.firstListIn24h.of}`, 'First list within 24 hours', `${l.firstListIn24h.pct}% of the new cohort signed up 24h+ ago`)}
+          ${tile(`${l.firstListIn24h.n} of ${l.firstListIn24h.of}`, 'First list within 24 hours', `${l.firstListIn24h.pct}% of the new cohort signed up 24h+ ago${l.firstListIn24h.guided ? ` · guided ${l.firstListIn24h.guided.n}/${l.firstListIn24h.guided.of}, not guided ${l.firstListIn24h.notGuided.n}/${l.firstListIn24h.notGuided.of}` : ''}`)}
           ${tile(`${l.guide.started} · ${l.guide.skipped} · ${l.guide.reachedList}`, 'Guided first list', 'started · skipped · reached the list')}
           ${tile(`${l.invitePrompt.shown} · ${l.invitePrompt.tapped} · ${l.invitePrompt.dismissed}`, 'Invite prompt', 'shown · tapped · not now')}
-          ${tile(l.invitePrompt.thenInvited, 'Invited after the prompt', 'not proof of cause')}
+          ${tile(`${l.invitePrompt.thenInvited} · ${l.invitePrompt.thenJoined ?? 0}`, 'After the prompt: invited · joined', 'not proof of cause')}
+          ${l.tips ? [['checkoff', 'Tip: check off'], ['pantry', 'Tip: pantry check'], ['snap', 'Tip: Snap a card']].map(([k, label]) => tile(`${l.tips[k].shown} · ${l.tips[k].tapped} · ${l.tips[k].closed}`, label, 'shown · tapped · closed')).join('') : ''}
         </div>` : ''}`;
     }
 
