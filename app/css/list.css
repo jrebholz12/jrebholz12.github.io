@@ -209,3 +209,13 @@
 @media print {
   #site-header, .no-print, .pill, .edit-btn, .quick-sections { display: none !important; }
 }
+
+/* "Shopping with someone? Put them on this list." (M001 invite prompt) */
+.invite-prompt { background: var(--tint); border-radius: 12px; padding: 16px 18px; margin: 4px 0 14px; display: flex; flex-direction: column; gap: 8px; }
+.invite-title { margin: 0; font-family: var(--font-display); font-weight: 600; font-size: 19px; line-height: 1.3; }
+.invite-sub { margin: 0; font-size: 15px; line-height: 1.45; color: var(--ink-soft); }
+.invite-plan { font-style: italic; }
+.invite-buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; }
+.all-done-invite { margin: 10px 0 0; padding-top: 12px; border-top: 1px dashed var(--border); display: flex; flex-direction: column; align-items: center; gap: 0; font-size: 15px; }
+.all-done-invite p { margin: 0; }
+.all-done-invite .invite-plan { font-size: 14px; color: var(--ink-soft); }

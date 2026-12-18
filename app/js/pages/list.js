@@ -14,7 +14,11 @@ import { parseIngredientLine, formatAmount } from '../lib/quantity.js';
 import { unitLabel } from '../lib/units.js';
 import { openQuickLook } from '../ui/quickLook.js';
 import { noteMade } from '../data/made.js';
-import { reachMilestone, noteListGenerated, listIsPersonal, markOnce, noteSharedAction } from '../data/milestones.js';
+import { reachMilestone, noteListGenerated, listIsPersonal, markOnce, noteSharedAction, noteInvitePrompt } from '../data/milestones.js';
+import { planFor } from '../data/plan.js';
+import { getNotices, snoozeInvitePrompt } from '../data/profile.js';
+import { requirePlus } from '../ui/upgrade.js';
+import { openFamilyDialog } from '../ui/familyDialog.js';
 
 initHeader();
 
@@ -136,6 +140,7 @@ onUser(async (user) => {
   render();
   watchForChanges();
   if (rebuiltNote) toast(`${rebuiltNote}.`);
+  setUpInvitePrompt(user);
 });
 
 let rebuiltNote = '';
@@ -905,3 +910,55 @@ function toast(text, action = null) {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => el.remove(), action ? 6000 : 4000);
 }
+
+
+// ---------- "Shopping with someone? Put them on this list." (M001) ----------
+// For the box owner with a list, nobody else in the box yet and no invitation waiting.
+
+let invite = { show: false, notices: {}, user: null };
+
+async function setUpInvitePrompt(user) {
+  try {
+    const box = await boxFor(user);
+    const household = box.household;
+    if (box.role !== 'owner' || (household?.members?.length || 1) > 1 || Object.keys(household?.pending || {}).length) return;
+    if (!list?.items?.some((i) => i.state !== 'removed')) return;
+    const notices = await getNotices(user.uid);
+    const snooze = notices.invitePrompt;
+    if (snooze?.forGood) return;
+    const until = snooze?.until?.toMillis?.() ?? (snooze?.until ? new Date(snooze.until).getTime() : 0);
+    if (until && until > Date.now()) return;
+    const plan = await planFor(user).catch(() => null);
+    const label = !plan?.live ? '' : plan.kind === 'trial' ? 'Included in your Plus trial.' : plan.kind === 'free' ? 'PLUS' : '';
+    document.querySelectorAll('[data-invite-plan]').forEach((el) => {
+      el.textContent = label === 'PLUS' ? 'Plus' : label;
+      el.className = label === 'PLUS' ? 'plus-tag' : 'invite-plan';
+    });
+    invite = { show: true, notices, user };
+    showInvitePrompt();
+    noteInvitePrompt(uid, 'shown').catch(() => {});
+  } catch (error) {
+    console.warn('Invite prompt skipped', error);
+  }
+}
+
+function showInvitePrompt() {
+  const allDoneShowing = !$('[data-all-done]').hidden;
+  $('[data-invite-prompt]').hidden = !invite.show || allDoneShowing;
+  $('[data-all-done-invite]').hidden = !invite.show || !allDoneShowing;
+}
+// Keep the card and the "All done!" line in step as the list changes.
+new MutationObserver(showInvitePrompt).observe($('[data-all-done]'), { attributes: true, attributeFilter: ['hidden'] });
+
+document.querySelectorAll('[data-invite-open]').forEach((b) => b.addEventListener('click', async () => {
+  noteInvitePrompt(uid, 'tap').catch(() => {});
+  if (!(await requirePlus('family'))) return; // Free: the Plus window explains the family box
+  await openFamilyDialog(invite.user);
+}));
+
+$('[data-invite-later]').addEventListener('click', async () => {
+  invite.show = false;
+  showInvitePrompt();
+  noteInvitePrompt(uid, 'dismiss').catch(() => {});
+  snoozeInvitePrompt(invite.user.uid, invite.notices.invitePrompt).catch((error) => console.error('Not saved', error));
+});

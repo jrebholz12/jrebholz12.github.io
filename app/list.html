@@ -26,7 +26,7 @@
   <meta property="og:title" content="RebzList">
   <meta property="og:description" content="Your family recipe box, menu and grocery list. Sign in to open your cookbook.">
   <meta property="og:url" content="https://rebzlist.com/app/">
-  <meta property="og:image" content="https://rebzlist.com/og-image.png?v=202612172101">
+  <meta property="og:image" content="https://rebzlist.com/og-image.png?v=202612172153">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="RebzList: Your family recipe box. A recipe card for Weeknight Spaghetti and a grocery list.">
@@ -43,9 +43,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,400&family=Lora:ital,wght@0,400;0,600;1,400&family=Special+Elite&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../css/base.css?v=202612172101">
-  <link rel="stylesheet" href="css/themes.css?v=202612172101">
-  <link rel="stylesheet" href="css/list.css?v=202612172101">
+  <link rel="stylesheet" href="../css/base.css?v=202612172153">
+  <link rel="stylesheet" href="css/themes.css?v=202612172153">
+  <link rel="stylesheet" href="css/list.css?v=202612172153">
 </head>
 <body>
   <div class="page">
@@ -95,12 +95,26 @@
           <button class="btn-link strip-button" type="button" data-pantry-start>Start</button>
         </div>
 
+        <div class="invite-prompt no-print" data-invite-prompt hidden>
+          <p class="invite-title">Shopping with someone? Put them on this list.</p>
+          <p class="invite-sub">Invite them to your family box, and you’ll both see the same list. Check something off and it’s checked on their phone too. <span data-invite-plan></span></p>
+          <div class="invite-buttons">
+            <button class="btn" type="button" data-invite-open>Invite someone</button>
+            <button class="btn-link" type="button" data-invite-later>Not now</button>
+          </div>
+        </div>
+
         <div class="all-done no-print" data-all-done hidden>
           <p class="all-done-mark" aria-hidden="true">🛒</p>
           <p class="all-done-title">All done!</p>
           <p class="all-done-text" data-all-done-text></p>
           <a class="btn" href="./">Plan your next menu</a>
           <button class="btn-link" type="button" data-all-done-keep>Keep this list</button>
+          <div class="all-done-invite" data-all-done-invite hidden>
+            <p>Shopping with someone?</p>
+            <button class="btn-link" type="button" data-invite-open>Put them on this list</button>
+            <span data-invite-plan></span>
+          </div>
         </div>
 
         <div class="no-print">
@@ -180,6 +194,6 @@
     </div>
   </dialog>
 
-  <script type="module" src="js/pages/list.js?v=202612172101"></script>
+  <script type="module" src="js/pages/list.js?v=202612172153"></script>
 </body>
 </html>

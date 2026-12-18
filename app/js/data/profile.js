@@ -35,6 +35,13 @@ export async function getNotices(uid) {
 }
 
 const NOTICES = new Set(['trialEnded', 'samplePrompt']);
+
+/** "Not now" on the invite prompt: hidden for 7 days the first time, for good the second. */
+export function snoozeInvitePrompt(uid, previous) {
+  const count = (previous?.count || 0) + 1;
+  const until = count >= 2 ? null : new Date(Date.now() + 7 * 864e5);
+  return setDoc(doc(db, 'users', uid), { notices: { invitePrompt: { count, until, forGood: count >= 2 } } }, { merge: true });
+}
 export function dismissNotice(uid, key) {
   if (!NOTICES.has(key)) return Promise.resolve();
   return setDoc(doc(db, 'users', uid), { notices: { [key]: new Date() } }, { merge: true });

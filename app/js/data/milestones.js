@@ -243,6 +243,18 @@ export function noteSharedAction(box) {
 }
 
 export const SAMPLE_PROMPT_VERSION = 'E1';
+export const INVITE_PROMPT_VERSION = 'I1';
+
+/** The invite-your-family prompt (M001): first shown, then the first action ('tap' or 'dismiss'). */
+export async function noteInvitePrompt(box, event) {
+  if (event === 'shown') {
+    return markOnce(box, 'onboarding.invitePrompt.firstShownAt', { 'onboarding.invitePrompt.version': INVITE_PROMPT_VERSION });
+  }
+  if (event === 'tap' || event === 'dismiss') {
+    return markOnce(box, 'onboarding.invitePrompt.actionAt', { 'onboarding.invitePrompt.action': event });
+  }
+  return false;
+}
 
 /** The sample-to-personal prompt: first shown, then the first action ('add' or 'dismiss'). */
 export async function noteSamplePrompt(box, event) {
