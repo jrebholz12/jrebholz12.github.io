@@ -26,7 +26,7 @@
   <meta property="og:title" content="RebzList">
   <meta property="og:description" content="Your family recipe box, menu and grocery list. Sign in to open your cookbook.">
   <meta property="og:url" content="https://rebzlist.com/app/">
-  <meta property="og:image" content="https://rebzlist.com/og-image.png?v=202612172049">
+  <meta property="og:image" content="https://rebzlist.com/og-image.png?v=202612172100">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="RebzList: Your family recipe box. A recipe card for Weeknight Spaghetti and a grocery list.">
@@ -43,9 +43,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,400&family=Lora:ital,wght@0,400;0,600;1,400&family=Special+Elite&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../css/base.css?v=202612172049">
-  <link rel="stylesheet" href="css/themes.css?v=202612172049">
-  <link rel="stylesheet" href="css/box.css?v=202612172049">
+  <link rel="stylesheet" href="../css/base.css?v=202612172100">
+  <link rel="stylesheet" href="css/themes.css?v=202612172100">
+  <link rel="stylesheet" href="css/box.css?v=202612172100">
 </head>
 <body>
   <div class="page">
@@ -63,12 +63,12 @@
       <div class="box-layout" data-signed-in data-screen="list" hidden>
         <aside class="box-index" aria-label="Your recipe cards">
           <button class="btn" type="button" data-new>+ New recipe card</button>
+          <button class="btn-link select-open" type="button" data-select-open>Send several recipes</button>
+          <p class="index-tip select-tip" data-select-tip hidden>Tap the recipes you want to send (up to 30).</p>
           <label class="label" for="box-search">Find a card</label>
           <input class="field" id="box-search" type="search" placeholder="Recipe title…" style="border-radius:22px" autocomplete="off">
           <nav class="index-list" data-index aria-label="Recipe cards, A to Z"></nav>
           <p class="index-tip" data-index-tip><span class="hint-phone">Press and hold</span><span class="hint-computer">Right-click</span> a card to share or delete it.</p>
-          <p class="index-tip select-tip" data-select-tip hidden>Tap the recipes you want to send (up to 30).</p>
-          <button class="btn-link select-open" type="button" data-select-open>Send several recipes</button>
           <button class="btn-link trash-open" type="button" data-trash-open hidden>Recently deleted</button>
         </aside>
 
@@ -279,6 +279,6 @@
     </main>
   </div>
 
-  <script type="module" src="js/pages/box.js?v=202612172049"></script>
+  <script type="module" src="js/pages/box.js?v=202612172100"></script>
 </body>
 </html>

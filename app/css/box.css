@@ -204,7 +204,8 @@
 }
 
 /* Send several recipes: choosing cards in the index, the bottom bar and the send window */
-.select-open { align-self: flex-start; }
+.select-open { align-self: center; margin-top: -4px; }
+.select-tip { text-align: center; margin: -4px 0 0; }
 .select-tip { font-style: normal; color: var(--ink); }
 .selecting .index-item { position: relative; padding-left: 40px; }
 .selecting .index-item::before {
