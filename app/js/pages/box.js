@@ -1253,7 +1253,7 @@ function togglePick(recipe, item) {
 
 function updateSelectBar() {
   const n = picked.size;
-  $('[data-select-count]').textContent = n ? `${n} selected` : 'Tap recipes to choose them';
+  $('[data-select-count]').textContent = n ? `${n} selected` : 'None selected';
   $('[data-select-send]').disabled = !n;
   $('[data-select-delete]').disabled = !n;
 }

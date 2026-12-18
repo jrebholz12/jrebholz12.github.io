@@ -225,7 +225,11 @@
   background: var(--card, var(--paper)); border: 1px solid var(--border); border-radius: 28px;
   padding: 8px 10px 8px 20px; box-shadow: var(--shadow); max-width: calc(100vw - 24px);
 }
-.select-count { font-size: 15px; }
+.select-count { font-size: 15px; flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 480px) {
+  .select-bar { left: 8px; right: 8px; transform: none; max-width: none; gap: 8px; padding: 6px 8px 6px 16px; justify-content: space-between; }
+  .select-bar .btn { padding-left: 18px; padding-right: 18px; }
+}
 .select-cancel, .select-delete { min-height: 44px; }
 .select-delete { color: var(--error); }
 .select-delete:disabled { color: var(--ink-soft); text-decoration: none; opacity: .6; }
