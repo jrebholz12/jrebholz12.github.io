@@ -220,7 +220,7 @@ function familyInvite({ fromName, hasAccount }) {
 const greet = (firstName) => `Hi ${oneLine(firstName, 40) || 'there'},`;
 // Postal address required in marketing email (CAN-SPAM). Not chosen yet: until it is, the daily
 // job sends nothing (see firstWeek.js) and test copies show a placeholder.
-const POSTAL = '';
+const POSTAL = '1121 Worthington Woods Blvd, PMB 6324, Columbus, OH 43085';
 const postalLine = () => POSTAL ? `RebzList LLC, ${POSTAL}` : '[Postal address goes here]';
 const why = (unsubUrl) => `You’re getting this because you asked for RebzList tips. <a href="${escapeHtml(unsubUrl)}" style="color:${COLORS.soft};">Unsubscribe</a><br>${escapeHtml(postalLine())}`;
 const whyText = (unsubUrl) => `You’re getting this because you asked for RebzList tips. Unsubscribe: ${unsubUrl}\n${postalLine()}`;
