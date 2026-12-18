@@ -507,6 +507,7 @@ function renderMenu() {
   const count = items.length ? `${items.length} recipe${items.length === 1 ? '' : 's'}` : '';
   $('[data-menu-meta]').textContent = count;
   $('[data-float-count]').textContent = count;
+  $('[data-float-badge]').textContent = items.length || '';
   $('[data-menu-loading]').hidden = true; // the menu has loaded
   $('[data-menu-empty]').hidden = !!items.length;
   $('[data-menu-hint]').hidden = !!items.length || !recipes.length; // phones: the hint above the recipes
@@ -644,7 +645,7 @@ const panelOpen = () => panelEl.classList.contains('open');
 function setPanel(open) {
   clearTimeout(closeTimer);
   $('[data-float-toggle]').setAttribute('aria-expanded', String(open));
-  $('[data-float-toggle-text]').classList.toggle('is-open', open); // "See menu" fades into "Hide"
+  $('[data-menu-float]').classList.toggle('is-open', open); // bar and menu join into one sheet; the arrow flips
   panelEl.style.transition = '';
   panelEl.style.transform = ''; // a finger-drag hands over to the slide from where it is
   if (open) {
