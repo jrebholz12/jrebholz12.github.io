@@ -218,8 +218,10 @@ function familyInvite({ fromName, hasAccount }) {
 // ---------- First-week emails (M001; opted-in people only). Copy: M001-decisions-and-email-copy.md ----------
 
 const greet = (firstName) => `Hi ${oneLine(firstName, 40) || 'there'},`;
-const why = (unsubUrl) => `You’re getting this because you asked for RebzList tips. <a href="${escapeHtml(unsubUrl)}" style="color:${COLORS.soft};">Unsubscribe</a>`;
-const whyText = (unsubUrl) => `You’re getting this because you asked for RebzList tips. Unsubscribe: ${unsubUrl}`;
+// Postal address required in marketing email (CAN-SPAM): RebzList LLC's registered agent address.
+const POSTAL = 'RebzList LLC, 6545 Market Ave North, Suite 100, Canton, OH 44721';
+const why = (unsubUrl) => `You’re getting this because you asked for RebzList tips. <a href="${escapeHtml(unsubUrl)}" style="color:${COLORS.soft};">Unsubscribe</a><br>${POSTAL}`;
+const whyText = (unsubUrl) => `You’re getting this because you asked for RebzList tips. Unsubscribe: ${unsubUrl}\n${POSTAL}`;
 const SIGN_JUSTIN = '— Justin';
 
 function firstListEmail({ firstName, unsubUrl }) {
