@@ -26,7 +26,7 @@
   <meta property="og:title" content="RebzList">
   <meta property="og:description" content="Your family recipe box, menu and grocery list. Sign in to open your cookbook.">
   <meta property="og:url" content="https://rebzlist.com/app/">
-  <meta property="og:image" content="https://rebzlist.com/og-image.png?v=202612181221">
+  <meta property="og:image" content="https://rebzlist.com/og-image.png?v=202612181230">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="RebzList: Your family recipe box. A recipe card for Weeknight Spaghetti and a grocery list.">
@@ -43,9 +43,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,400&family=Lora:ital,wght@0,400;0,600;1,400&family=Special+Elite&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../css/base.css?v=202612181221">
-  <link rel="stylesheet" href="css/themes.css?v=202612181221">
-  <link rel="stylesheet" href="css/list.css?v=202612181221">
+  <link rel="stylesheet" href="../css/base.css?v=202612181230">
+  <link rel="stylesheet" href="css/themes.css?v=202612181230">
+  <link rel="stylesheet" href="css/list.css?v=202612181230">
 </head>
 <body>
   <div class="page">
@@ -132,6 +132,7 @@
             <select class="field add-select" id="add-section"></select>
             <button class="btn btn-quiet" type="submit">Add</button>
           </form>
+          <button class="btn-link store-open" type="button" data-store-open>Ordering pickup or delivery?</button>
         </div>
 
         <div class="sections" data-sections></div>
@@ -144,7 +145,6 @@
         <div class="list-foot no-print">
           <p class="save-status" data-save-status role="status"></p>
           <button class="btn-link" type="button" data-start-over>Start the list over</button>
-          <button class="btn-link store-open" type="button" data-store-open>Ordering pickup or delivery?</button>
         </div>
       </section>
     </main>
@@ -157,7 +157,7 @@
     </div>
     <p>Add a search link for your store next to each item. Tap one to find it on the store’s site or app, add it to your cart there, then check it off here.</p>
     <fieldset class="store-choices" data-store-choices><legend class="label">Your store</legend></fieldset>
-    <p class="store-fine">RebzList doesn’t connect to your store account. Each link just opens the store’s own search for that item.</p>
+    <p class="store-fine">RebzList doesn’t connect to your store account. Each link opens the store’s own search for that item.</p>
     <div class="send-buttons">
       <button class="btn" type="button" data-store-save>Show store links</button>
       <button class="btn-link" type="button" data-store-off hidden>Turn off store links</button>
@@ -216,6 +216,6 @@
     </div>
   </dialog>
 
-  <script type="module" src="js/pages/list.js?v=202612181221"></script>
+  <script type="module" src="js/pages/list.js?v=202612181230"></script>
 </body>
 </html>

@@ -227,7 +227,7 @@
 .guide-skip { margin-left: auto; }
 
 /* Ordering pickup or delivery: per-item store search links (only when turned on) */
-.list-foot .store-open { font-size: 15px; }
+.store-open { display: block; font-size: 13px; font-weight: 400; min-height: 32px; color: var(--ink-soft); }
 .store-link, .store-link:visited { display: inline-block; margin-top: 2px; font-size: 14px; color: var(--pen); text-decoration: underline; text-underline-offset: 2px; }
 .item.got .store-link { display: none; }
 .store-dialog { width: min(440px, calc(100vw - 24px)); }
