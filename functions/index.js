@@ -131,11 +131,22 @@ exports.recipeSentEmail = onDocumentCreated({ document: 'sharedRecipes/{id}', se
   if (!EMAIL.test(to)) return;
   try {
     // Limits per sender and per recipient keep this from being used to send spam.
+    // Several recipes sent together: one email, from the batch's lead recipe, listing them all.
+    let titles = null;
+    if (data.batch) {
+      if (data.batch.lead !== true) return;
+      const together = await admin.firestore().collection('sharedRecipes')
+        .where('batch.id', '==', String(data.batch.id)).limit(30).get();
+      titles = together.docs.map((d) => d.data())
+        .filter((d) => d.fromUid === data.fromUid && normalEmail(d.toEmail) === to)
+        .map((d) => d.recipe?.title || 'A recipe');
+    }
     if (!(await allowed(`send_${data.fromUid}`, { perDay: 30 }))) return;
     if (!(await allowed(`to_${to}`, { perDay: 10 }))) return;
-    const message = emails.recipeSent({
-      fromName: data.fromName, title: data.recipe?.title, note: data.note, hasAccount: await hasAccount(to),
-    });
+    const hasAcct = await hasAccount(to);
+    const message = titles && titles.length > 1
+      ? emails.recipesSent({ fromName: data.fromName, titles, note: data.note, hasAccount: hasAcct })
+      : emails.recipeSent({ fromName: data.fromName, title: data.recipe?.title, note: data.note, hasAccount: hasAcct });
     await send(to, message);
   } catch (error) {
     logger.error('Recipe email not sent', { id: event.params.id, error: String(error) });

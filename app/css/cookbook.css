@@ -347,3 +347,16 @@ main { padding-bottom: 96px; } /* room so the floating bar never covers the last
 .notice-card p { margin: 0 0 10px; line-height: 1.5; }
 .notice-card .notice-price { font-weight: 600; }
 .notice-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; margin-top: 6px; }
+
+/* Several recipes sent together: one group with Save all */
+.inbox-group { padding: 12px 0; border-top: 1px solid var(--line); }
+.inbox-group:first-child { border-top: 0; }
+.inbox-group-head { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.inbox-group-head .message { margin: 0; }
+.inbox-group-list { margin: 8px 0 0 12px; padding-left: 12px; border-left: 3px solid var(--line); }
+.inbox-group-list .inbox-item { padding: 8px 0; }
+.inbox-group-list .inbox-name { font-size: 18px; }
+.inbox-group-list .inbox-thumb { width: 48px; height: 48px; }
+.inbox-group-list .inbox-item { gap: 6px 14px; }
+.inbox-group-list .inbox-actions { gap: 4px 18px; }
+.inbox-save-link { font-weight: 700; }

@@ -151,6 +151,40 @@ function recipeSent({ fromName, title, note, hasAccount }) {
   };
 }
 
+function recipesSent({ fromName, titles, note, hasAccount }) {
+  const from = oneLine(fromName, 60) || 'Someone';
+  const names = (titles || []).map((t) => oneLine(t, 100) || 'A recipe').slice(0, 30);
+  const count = names.length;
+  const noteText = oneLine(note, 300);
+  const where = hasAccount
+    ? 'They’re waiting in your Cookbook under “Sent to you.” Have a look, then save the ones you want to your own recipe box.'
+    : 'To see them, create a free RebzList account with this email address. The recipes will be waiting for you in your new Cookbook.';
+  const list = `<span style="display:block;margin:0;padding:0 0 0 18px;">${names.map((n) => `&bull; <em>${escapeHtml(n)}</em>`).join('<br>')}</span>`;
+  return {
+    subject: `${from} sent you ${count} recipes`,
+    html: layout({
+      preheader: `${from} shared ${count} recipes with you.`,
+      heading: 'Recipes just for you',
+      paragraphs: [
+        `<strong>${escapeHtml(from)}</strong> sent you ${count} recipes:`,
+        list,
+        ...(noteText ? [`<span style="display:block;padding:12px 16px;border-left:3px solid ${COLORS.accent};background:${COLORS.paper};font-style:italic;">“${escapeHtml(noteText)}”</span>`] : []),
+        where,
+      ],
+      button: { label: hasAccount ? 'Open my Cookbook' : 'Get the recipes', url: hasAccount ? APP_URL : `${APP_URL}?signup` },
+      footnote: 'You’re getting this because someone entered your email address on RebzList to share recipes.',
+    }),
+    text: plain([
+      `${from} sent you ${count} recipes:`,
+      names.map((n) => `- ${n}`).join('\n'),
+      noteText ? `“${noteText}”` : null,
+      where,
+      hasAccount ? APP_URL : `${APP_URL}?signup`,
+      'You’re getting this because someone entered your email address on RebzList to share recipes.',
+    ]),
+  };
+}
+
 function familyInvite({ fromName, hasAccount }) {
   const from = oneLine(fromName, 60) || 'A family';
   const next = hasAccount
@@ -177,4 +211,4 @@ function familyInvite({ fromName, hasAccount }) {
   };
 }
 
-module.exports = { welcome, confirmEmail, passwordReset, recipeSent, familyInvite, escapeHtml, oneLine };
+module.exports = { welcome, confirmEmail, passwordReset, recipeSent, recipesSent, familyInvite, escapeHtml, oneLine };

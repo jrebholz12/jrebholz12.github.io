@@ -85,7 +85,13 @@ service cloud.firestore {
     match /sharedRecipes/{id} {
       allow create: if signedIn()
         && request.resource.data.fromUid == request.auth.uid
-        && request.resource.data.keys().hasOnly(['toEmail', 'fromUid', 'fromName', 'note', 'recipe', 'sentAt'])
+        && request.resource.data.keys().hasOnly(['toEmail', 'fromUid', 'fromName', 'note', 'recipe', 'sentAt', 'batch'])
+        && (!('batch' in request.resource.data) || (
+          request.resource.data.batch is map
+          && request.resource.data.batch.keys().hasOnly(['id', 'count', 'lead'])
+          && request.resource.data.batch.id is string && request.resource.data.batch.id.size() <= 40
+          && request.resource.data.batch.count is int && request.resource.data.batch.count >= 2 && request.resource.data.batch.count <= 30
+          && request.resource.data.batch.lead is bool))
         && request.resource.data.toEmail is string
         && request.resource.data.toEmail.size() < 200
         && request.resource.data.toEmail == request.resource.data.toEmail.lower();

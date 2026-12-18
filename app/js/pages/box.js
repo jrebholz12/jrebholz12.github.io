@@ -7,7 +7,8 @@ import { parseIngredientLines } from '../lib/quantity.js';
 import { parseRecipeText } from '../lib/recipeText.js';
 import { UNIT_SUGGESTIONS } from '../lib/units.js';
 import { shrinkPhoto, uploadPhoto, deletePhoto as deleteStoredPhoto, findImageFile, PhotoError } from '../data/photos.js';
-import { sharedPhotoPaths } from '../data/sharing.js';
+import { sharedPhotoPaths, sendRecipes, looksLikeEmail, normalEmail, MAX_BATCH } from '../data/sharing.js';
+import { getProfile } from '../data/profile.js';
 import { boxFor } from '../data/family.js';
 import { canAddRecipe, FREE_RECIPE_LIMIT as FREE_LIMIT_FOR_MEASURE } from '../data/plan.js';
 import { requirePlus, openUpgrade } from '../ui/upgrade.js';
@@ -179,7 +180,12 @@ function renderIndex() {
     item.dataset.id = r.id;
     item.textContent = r.title;
     if (r.id === current.id) item.setAttribute('aria-current', 'true');
+    if (selecting) {
+      item.classList.toggle('is-picked', picked.has(r.id));
+      item.setAttribute('aria-pressed', String(picked.has(r.id)));
+    }
     item.addEventListener('click', (event) => {
+      if (selecting) return togglePick(r, item);
       if (pressedOpen) { // the press-and-hold menu just opened; this is the end of that press
         pressedOpen = false;
         event.preventDefault();
@@ -221,6 +227,7 @@ function holdToOpen(item, recipe) {
     if (event.pointerType === 'mouse') return; // a mouse uses right-click instead
     start = { x: event.clientX, y: event.clientY };
     item.classList.add('pressing');
+    if (selecting) return; // choosing cards to send: a tap just ticks it
     timer = setTimeout(() => {
       cancel();
       pressedOpen = true;
@@ -1181,4 +1188,127 @@ function confirmDialog({ title, text, yes, no = 'Cancel' }) {
     dialog.onclose = () => resolve(false);
     dialog.showModal();
   });
+}
+
+
+// ---------- Send several recipes at once ----------
+
+const SEND_RECENT = 'rebzlist.sendRecent'; // shared with the single-recipe Send on the recipe page
+const SEND_FROM = 'rebzlist.sendFrom';
+let selecting = false;
+const picked = new Map(); // id -> recipe, in the order chosen
+const batchDialog = $('[data-batch-send]');
+
+function remembered(key, fallback) {
+  try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; }
+}
+function keep(key, value) {
+  try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* private mode */ }
+}
+
+function setSelecting(on) {
+  selecting = on;
+  picked.clear();
+  document.querySelector('.box-index').classList.toggle('selecting', on);
+  document.body.classList.toggle('has-select-bar', on);
+  $('[data-select-bar]').hidden = !on;
+  $('[data-select-open]').hidden = on;
+  $('[data-select-tip]').hidden = !on;
+  $('[data-index-tip]').hidden = on;
+  updateSelectBar();
+  renderIndex();
+}
+
+function togglePick(recipe, item) {
+  if (picked.has(recipe.id)) picked.delete(recipe.id);
+  else if (picked.size >= MAX_BATCH) {
+    $('[data-select-count]').textContent = `Up to ${MAX_BATCH} at a time`;
+    return;
+  } else picked.set(recipe.id, recipe);
+  item.classList.toggle('is-picked', picked.has(recipe.id));
+  item.setAttribute('aria-pressed', String(picked.has(recipe.id)));
+  updateSelectBar();
+}
+
+function updateSelectBar() {
+  const n = picked.size;
+  $('[data-select-count]').textContent = n ? `${n} selected` : 'Tap recipes to choose them';
+  $('[data-select-send]').disabled = !n;
+}
+
+$('[data-select-open]').addEventListener('click', () => {
+  // On a phone the list and the card are two screens: choosing happens on the list.
+  if (document.querySelector('.box-layout')?.dataset.screen === 'card') $('[data-back]')?.click();
+  setSelecting(true);
+});
+$('[data-select-cancel]').addEventListener('click', () => setSelecting(false));
+
+$('[data-select-send]').addEventListener('click', async () => {
+  const list = [...picked.values()];
+  if (!list.length) return;
+  const what = $('[data-batch-what]');
+  const names = list.slice(0, 4).map((r) => r.title || 'Untitled');
+  what.replaceChildren(`${list.length} recipe${list.length === 1 ? '' : 's'}: `);
+  names.forEach((n, i) => {
+    const em = document.createElement('em');
+    em.textContent = n;
+    what.append(em, i < names.length - 1 ? ', ' : '');
+  });
+  if (list.length > names.length) what.append(` and ${list.length - names.length} more`);
+  $('[data-batch-heading]').textContent = list.length === 1 ? 'Send a recipe' : `Send ${list.length} recipes`;
+  $('[data-batch-submit]').textContent = list.length === 1 ? 'Send recipe' : 'Send recipes';
+  $('#batch-recent').replaceChildren(...remembered(SEND_RECENT, []).map((e) => new Option(e)));
+  $('#batch-note').value = '';
+  batchMessage('');
+  $('[data-batch-form]').hidden = false;
+  $('[data-batch-done]').hidden = true;
+  let from = remembered(SEND_FROM, '');
+  if (!from) {
+    const { familyName } = await getProfile(uid).catch(() => ({}));
+    from = familyName ? `The ${familyName} family` : '';
+  }
+  $('#batch-from').value = from;
+  batchDialog.showModal();
+  $('#batch-to').focus();
+});
+
+batchDialog.querySelectorAll('[data-batch-close]').forEach((b) => b.addEventListener('click', () => batchDialog.close()));
+batchDialog.addEventListener('close', () => {
+  if (!$('[data-batch-done]').hidden) setSelecting(false); // sent: leave choosing mode
+});
+
+$('[data-batch-form]').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const user = currentUser();
+  const to = normalEmail($('#batch-to').value);
+  const fromName = $('#batch-from').value.trim();
+  if (!looksLikeEmail(to)) return batchMessage('Enter their email address, like sue@example.com.', 'error', '#batch-to');
+  if (to === normalEmail(user?.email)) return batchMessage('That’s your own email. Enter the address of the person you’re sending to.', 'error', '#batch-to');
+  if (!fromName) return batchMessage('Add who they’re from, so they know.', 'error', '#batch-from');
+  const list = [...picked.values()];
+  const button = $('[data-batch-submit]');
+  button.disabled = true;
+  batchMessage('Sending…');
+  try {
+    await sendRecipes(user, uid, list, { toEmail: to, fromName, note: $('#batch-note').value });
+    keep(SEND_FROM, fromName);
+    keep(SEND_RECENT, [to, ...remembered(SEND_RECENT, []).filter((e) => e !== to)].slice(0, 8));
+    $('[data-batch-done-text]').textContent = list.length === 1
+      ? `Sent “${list[0].title}” to ${to}.`
+      : `Sent ${list.length} recipes to ${to}. They’ll find them together under “Sent to you.”`;
+    $('[data-batch-form]').hidden = true;
+    $('[data-batch-done]').hidden = false;
+  } catch (error) {
+    console.error(error);
+    batchMessage('They couldn’t be sent just now. Check your connection and try again.', 'error');
+  } finally {
+    button.disabled = false;
+  }
+});
+
+function batchMessage(text, kind = '', focus = '') {
+  const el = $('[data-batch-message]');
+  el.textContent = text;
+  el.className = `message ${kind}`.trim();
+  if (focus) $(focus).focus();
 }

@@ -26,7 +26,7 @@
   <meta property="og:title" content="RebzList">
   <meta property="og:description" content="Your family recipe box, menu and grocery list. Sign in to open your cookbook.">
   <meta property="og:url" content="https://rebzlist.com/app/">
-  <meta property="og:image" content="https://rebzlist.com/og-image.png?v=202612171815">
+  <meta property="og:image" content="https://rebzlist.com/og-image.png?v=202612172040">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="RebzList: Your family recipe box. A recipe card for Weeknight Spaghetti and a grocery list.">
@@ -43,9 +43,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,400&family=Lora:ital,wght@0,400;0,600;1,400&family=Special+Elite&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../css/base.css?v=202612171815">
-  <link rel="stylesheet" href="css/themes.css?v=202612171815">
-  <link rel="stylesheet" href="css/box.css?v=202612171815">
+  <link rel="stylesheet" href="../css/base.css?v=202612172040">
+  <link rel="stylesheet" href="css/themes.css?v=202612172040">
+  <link rel="stylesheet" href="css/box.css?v=202612172040">
 </head>
 <body>
   <div class="page">
@@ -66,7 +66,9 @@
           <label class="label" for="box-search">Find a card</label>
           <input class="field" id="box-search" type="search" placeholder="Recipe title…" style="border-radius:22px" autocomplete="off">
           <nav class="index-list" data-index aria-label="Recipe cards, A to Z"></nav>
-          <p class="index-tip"><span class="hint-phone">Press and hold</span><span class="hint-computer">Right-click</span> a card to share or delete it.</p>
+          <p class="index-tip" data-index-tip><span class="hint-phone">Press and hold</span><span class="hint-computer">Right-click</span> a card to share or delete it.</p>
+          <p class="index-tip select-tip" data-select-tip hidden>Tap the recipes you want to send (up to 30).</p>
+          <button class="btn-link select-open" type="button" data-select-open>Send several recipes</button>
           <button class="btn-link trash-open" type="button" data-trash-open hidden>Recently deleted</button>
         </aside>
 
@@ -226,6 +228,45 @@
           <button class="btn btn-quiet" type="button" data-confirm-no>Cancel</button>
         </div>
       </dialog>
+      <div class="select-bar" data-select-bar hidden role="region" aria-label="Sending several recipes">
+        <span class="select-count" data-select-count role="status">Tap recipes to choose them</span>
+        <button class="btn" type="button" data-select-send disabled>Send</button>
+        <button class="btn-link select-cancel" type="button" data-select-cancel>Cancel</button>
+      </div>
+      <dialog class="send-dialog batch-send" data-batch-send aria-labelledby="batch-title">
+        <div class="dialog-head">
+          <h2 id="batch-title" data-batch-heading>Send recipes</h2>
+          <button type="button" class="close-x" data-batch-close aria-label="Close"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+        </div>
+        <form class="dialog-form" data-batch-form novalidate>
+          <p class="batch-what" data-batch-what></p>
+          <div class="stack">
+            <label class="label" for="batch-to">Their email</label>
+            <input class="field" id="batch-to" type="email" inputmode="email" autocomplete="email" list="batch-recent" required>
+            <datalist id="batch-recent"></datalist>
+          </div>
+          <div class="stack">
+            <label class="label" for="batch-from">From</label>
+            <input class="field" id="batch-from" maxlength="60" placeholder="Mom, Aunt Sue, the Smiths…" required>
+          </div>
+          <div class="stack">
+            <label class="label" for="batch-note">Note (optional)</label>
+            <textarea class="field send-note" id="batch-note" maxlength="300" rows="2" placeholder="Grandma’s Christmas favorites!"></textarea>
+          </div>
+          <p class="send-hint">They’ll show up together in their Cookbook under “Sent to you,” ready to save, and we’ll email them one note to let them know. No account yet? They’ll be waiting when they sign up with this email.</p>
+          <p class="message" data-batch-message role="status"></p>
+          <div class="send-buttons">
+            <button class="btn" type="submit" data-batch-submit>Send recipes</button>
+            <button class="btn-link" type="button" data-batch-close>Cancel</button>
+          </div>
+        </form>
+        <div class="send-done" data-batch-done hidden>
+          <p class="send-done-text" data-batch-done-text></p>
+          <div class="send-buttons">
+            <button class="btn" type="button" data-batch-close>Done</button>
+          </div>
+        </div>
+      </dialog>
       <dialog class="trash-dialog" data-trash aria-labelledby="trash-title">
         <div class="dialog-head">
           <h2 id="trash-title">Recently deleted</h2>
@@ -238,6 +279,6 @@
     </main>
   </div>
 
-  <script type="module" src="js/pages/box.js?v=202612171815"></script>
+  <script type="module" src="js/pages/box.js?v=202612172040"></script>
 </body>
 </html>

@@ -3,7 +3,7 @@
 import { initHeader, openSignIn, openSignUp } from '../ui/header.js';
 import { onUser, refreshVerified, sendVerification } from '../auth.js';
 import { listIncoming, acceptIncoming, declineIncoming } from '../data/sharing.js';
-import { planFor, refreshPlan, canAddRecipe } from '../data/plan.js';
+import { planFor, refreshPlan, canAddRecipe, FREE_RECIPE_LIMIT } from '../data/plan.js';
 import { openUpgrade } from '../ui/upgrade.js';
 import { boxFor, myInvites, joinFamily, compareRecipes, bringRecipes, finishJoin, declineInvite, FamilyError } from '../data/family.js';
 import { unitLabel } from '../lib/units.js';
@@ -865,10 +865,123 @@ function familyInviteItem(user, invite) {
 
 function renderInbox() {
   $('[data-inbox]').hidden = !inbox.length;
-  $('[data-inbox-list]').replaceChildren(...inbox.map(inboxItem));
+  // Recipes sent together (same batch) appear as one group with "Save all".
+  const groups = new Map();
+  const rows = [];
+  for (const item of inbox) {
+    const id = item.batch?.id;
+    if (!id) { rows.push(inboxItem(item)); continue; }
+    if (!groups.has(id)) { groups.set(id, []); rows.push(id); }
+    groups.get(id).push(item);
+  }
+  $('[data-inbox-list]').replaceChildren(...rows.map((row) => {
+    if (typeof row !== 'string') return row;
+    const items = groups.get(row);
+    return items.length > 1 ? inboxGroup(items) : inboxItem(items[0]);
+  }));
 }
 
-function inboxItem(item) {
+function inboxGroup(items) {
+  const li = document.createElement('li');
+  li.className = 'inbox-group';
+  const head = document.createElement('div');
+  head.className = 'inbox-group-head';
+  const text = document.createElement('div');
+  text.className = 'inbox-text';
+  const from = document.createElement('p');
+  from.className = 'inbox-from';
+  from.textContent = `From ${items[0].fromName || 'someone'}`;
+  const count = document.createElement('p');
+  count.className = 'inbox-name';
+  count.textContent = `${items.length} recipes`;
+  text.append(from, count);
+  const note = items.find((i) => i.note)?.note;
+  if (note) {
+    const p = document.createElement('p');
+    p.className = 'inbox-note';
+    p.textContent = `“${note}”`;
+    text.append(p);
+  }
+  const actions = document.createElement('div');
+  actions.className = 'inbox-actions';
+  const all = button('Save all to my box', 'btn', () => saveAllIncoming(li));
+  const none = button('No thanks to all', 'btn-link', () => declineAll(li));
+  actions.append(all, none);
+  head.append(text, actions);
+  const list = document.createElement('ul');
+  list.className = 'inbox-list inbox-group-list';
+  list.append(...items.map((item) => {
+    const row = inboxItem(item, { compact: true });
+    row._item = item;
+    return row;
+  }));
+  li.append(head, list);
+  return li;
+}
+
+/** Saves every recipe still waiting in the group, as many as the plan allows. */
+async function saveAllIncoming(group) {
+  const rows = [...group.querySelectorAll('.inbox-group-list > .inbox-item')].filter((r) => r._item && r.querySelector('.inbox-actions'));
+  const buttons = group.querySelectorAll('.inbox-group-head button');
+  buttons.forEach((b) => { b.disabled = true; });
+  group.querySelector('.inbox-group-head .message')?.remove();
+  let saved = 0;
+  let stoppedForLimit = false;
+  for (const row of rows) {
+    if (!(await canAddRecipe(currentUserFromInbox, recipes))) { stoppedForLimit = true; break; }
+    row.querySelectorAll('button').forEach((b) => { b.disabled = true; });
+    try {
+      await acceptIncoming(uid, row._item);
+      inbox = inbox.filter((i) => i.id !== row._item.id);
+      const done = document.createElement('p');
+      done.className = 'inbox-done';
+      done.textContent = 'Saved to your box.';
+      row.querySelector('.inbox-actions').replaceWith(done);
+      recipes = [...recipes, { ...row._item.recipe, sample: false }]; // counts toward the Free limit right away
+      saved += 1;
+    } catch (error) {
+      console.error(error);
+      row.querySelectorAll('button').forEach((b) => { b.disabled = false; });
+      alertInline(row, 'Couldn’t save this one just now. Try it again.');
+    }
+  }
+  const left = rows.length - saved;
+  const msg = document.createElement('p');
+  msg.className = 'message';
+  msg.style.flexBasis = '100%';
+  if (stoppedForLimit) {
+    msg.append(`Saved ${saved}. Your box is full on the Free plan (${FREE_RECIPE_LIMIT} recipes), so ${left} ${left === 1 ? 'is' : 'are'} still waiting here. `);
+    const plus = button('See Plus', 'btn-link', () => openUpgrade('recipes'));
+    msg.append(plus);
+    buttons.forEach((b) => { b.disabled = false; });
+  } else if (left) {
+    msg.textContent = `Saved ${saved} of ${rows.length}. The rest are still here to try again.`;
+    buttons.forEach((b) => { b.disabled = false; });
+  } else {
+    msg.textContent = `Saved all ${saved} to your box.`;
+    group.querySelector('.inbox-group-head .inbox-actions').remove();
+  }
+  group.querySelector('.inbox-group-head').append(msg);
+  await loadCookbook();
+}
+
+async function declineAll(group) {
+  const rows = [...group.querySelectorAll('.inbox-group-list > .inbox-item')].filter((r) => r._item && r.querySelector('.inbox-actions'));
+  group.querySelectorAll('button').forEach((b) => { b.disabled = true; });
+  try {
+    for (const row of rows) {
+      await declineIncoming(row._item);
+      inbox = inbox.filter((i) => i.id !== row._item.id);
+    }
+    renderInbox();
+  } catch (error) {
+    console.error(error);
+    group.querySelectorAll('button').forEach((b) => { b.disabled = false; });
+    alertInline(group.querySelector('.inbox-group-head'), 'Couldn’t remove them just now. Try again.');
+  }
+}
+
+function inboxItem(item, { compact = false } = {}) {
   const li = document.createElement('li');
   li.className = 'inbox-item';
   const photo = safeUrl(item.recipe?.photoUrl);
@@ -888,8 +1001,9 @@ function inboxItem(item) {
   const name = document.createElement('p');
   name.className = 'inbox-name';
   name.textContent = item.recipe?.title || 'A recipe';
-  text.append(from, name);
-  if (item.note) {
+  if (compact) text.append(name);
+  else text.append(from, name);
+  if (item.note && !compact) {
     const note = document.createElement('p');
     note.className = 'inbox-note';
     note.textContent = `“${item.note}”`;
@@ -897,11 +1011,14 @@ function inboxItem(item) {
   }
   const actions = document.createElement('div');
   actions.className = 'inbox-actions';
-  const save = button('Save to my box', 'btn', () => saveIncoming(item, li));
+  const save = compact
+    ? button('Save', 'btn-link inbox-save-link', () => saveIncoming(item, li))
+    : button('Save to my box', 'btn', () => saveIncoming(item, li));
   const look = button('Have a look', 'btn-link', () => preview(item, li));
   const no = button('No thanks', 'btn-link', () => decline(item, li));
   actions.append(save, look, no);
-  li.append(thumb, text, actions);
+  if (compact && !photo) li.append(text, actions);
+  else li.append(thumb, text, actions);
   return li;
 }
 

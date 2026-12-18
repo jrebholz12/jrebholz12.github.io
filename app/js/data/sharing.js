@@ -1,14 +1,15 @@
 // Sending a recipe to someone by email.
 //
 // A sent recipe waits at sharedRecipes/{id} until the person with that email opens RebzList:
-// { toEmail, fromUid, fromName, note, recipe, sentAt }
+// { toEmail, fromUid, fromName, note, recipe, sentAt, batch? }
+// Several sent together share batch { id, count, lead }: only the lead one triggers the email.
 // They can save their own copy (edits on either side then stay separate) or decline it.
 // Security rules let anyone signed in send one, and only the sender or the (email-confirmed)
 // recipient read or remove it.
 
 import { db } from '../firebase.js';
 import {
-  collection, doc, addDoc, getDocs, deleteDoc, setDoc, getDoc, query, where, serverTimestamp, arrayUnion,
+  collection, doc, addDoc, getDocs, deleteDoc, setDoc, getDoc, query, where, serverTimestamp, arrayUnion, writeBatch,
 } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
 import { cleanRecipe, saveRecipe } from './recipes.js';
 import { reachMilestone } from './milestones.js';
@@ -34,6 +35,34 @@ export async function sendRecipe(user, boxUid, recipe, { toEmail, fromName, note
   // An uploaded photo now appears in someone else's box too, so it is kept even if the sender replaces it.
   if (recipe.photoPath) {
     await setDoc(doc(db, 'users', boxUid, 'settings', 'sharedPhotos'), { paths: arrayUnion(recipe.photoPath) }, { merge: true });
+  }
+}
+
+export const MAX_BATCH = 30;
+
+/** Sends copies of several recipes in one go: they arrive together and the person gets one email. */
+export async function sendRecipes(user, boxUid, list, { toEmail, fromName, note }) {
+  const picked = list.slice(0, MAX_BATCH);
+  if (picked.length === 1) return sendRecipe(user, boxUid, picked[0], { toEmail, fromName, note });
+  const batchId = crypto.randomUUID().replace(/-/g, '').slice(0, 20);
+  const writes = writeBatch(db);
+  picked.forEach((recipe, i) => {
+    const copy = cleanRecipe(recipe);
+    delete copy.photoPath;
+    writes.set(doc(shared), {
+      toEmail: normalEmail(toEmail),
+      fromUid: user.uid,
+      fromName: String(fromName ?? '').trim().slice(0, 60),
+      note: String(note ?? '').trim().slice(0, 300),
+      recipe: copy,
+      sentAt: serverTimestamp(),
+      batch: { id: batchId, count: picked.length, lead: i === 0 },
+    });
+  });
+  await writes.commit();
+  const photos = picked.map((r) => r.photoPath).filter(Boolean);
+  if (photos.length) {
+    await setDoc(doc(db, 'users', boxUid, 'settings', 'sharedPhotos'), { paths: arrayUnion(...photos) }, { merge: true });
   }
 }
 
